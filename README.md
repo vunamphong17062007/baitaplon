@@ -1,3 +1,6 @@
+## Phân chia công việc
+📄 **Chi tiết phân công:** [Nhấn vào đây để xem hoặc tải file PDF Phân Chia Nhiệm Vụ](PhanChiaNhiemVu.pdf)
+
 # Sơ đồ Kiến trúc Hệ thống Đấu giá (BIDDINGXXX)
 
 Dưới đây là sơ đồ lớp (Class Diagram) thực tế của hệ thống, được thiết kế theo mô hình Client - Server và Data Access Object (DAO):
