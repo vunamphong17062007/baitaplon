@@ -1,5 +1,34 @@
+
 ## Phân chia công việc
-📄 **Chi tiết phân công:** [Nhấn vào đây để xem hoặc tải file PDF Phân Chia Nhiệm Vụ](PhanChiaNhiemVu.pdf)
+Core Server & Database - Thông
+●Thư mục phụ trách: server.dao, server.model, server.util.
+●Công việc chính:
+○Thiết kế DB, viết code kết nối database (DatabaseConnection).
+○Tạo các đối tượng dữ liệu (Item, User).
+○Viết các hàm truy vấn thêm/xóa/sửa dữ liệu (ItemDAO, UserDAO).
+○Thiết lập file chạy chính của server (ServerMain).
+
+Giao diện (Front-end Designer) - Thành
+●Thư mục phụ trách: view (các file .fxml và .css).
+●Công việc chính:
+○Thiết kế toàn bộ giao diện người dùng (Login, Dashboard, Admin, Seller...) bằng Scene Builder.
+○Viết file style.css để định dạng màu sắc, font chữ đồng bộ cho app.
+○Ðảm bảo các ID (fx:id) trong FXML được đặt tên chuẩn để người làm Controller dễ gắn kết nối.
+
+Phía Người dùng & Seller (Client Logic A)- Phong
+●Thư mục phụ trách: Một phần của controller.
+●Công việc chính:
+○HomeController: Hiển thị danh sách sản phẩm.
+○ProductController & SellerController: Xử lý việc đăng bán, xem chi tiết sản phẩm.
+○LoginController & UserSession: Xử lý đăng nhập và lưu phiên làm việc của người dùng.
+
+Quản trị & Ðiều hướng (Client Logic B & Admin) - Sơn
+●Thư mục phụ trách: Phần còn lại của controller, ClientApp, RunClient.
+●Công việc chính:
+○AdminController & AdminDashboard: Các tính năng duyệt bài, quản lý người dùng.
+○DashboardController: Thống kê hoặc trang tổng quan chung.
+○ClientApp: Cấu hình chuyển đổi giữa các màn hình (Scene switching).
+○SettingsController: Các cài đặt cá nhân hoặc hệ thống.
 
 # Sơ đồ Kiến trúc Hệ thống Đấu giá (BIDDINGXXX)
 
