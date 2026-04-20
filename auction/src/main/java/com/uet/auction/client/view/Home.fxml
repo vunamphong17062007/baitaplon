@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<HBox prefHeight="730.0" prefWidth="1160.0" style="-fx-background-color: #03071E;" stylesheets="@style.css" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.uet.auction.client.controller.HomeController">
+   <children>
+      <ScrollPane fitToWidth="true" style="-fx-background: #03071E; -fx-border-color: #03071E;" HBox.hgrow="ALWAYS">
+         <content>
+            <VBox spacing="25.0" style="-fx-background-color: #03071E;">
+               <padding><Insets bottom="40.0" left="40.0" right="40.0" top="40.0" /></padding>
+               <children>
+                  <Label style="-fx-text-fill: white; -fx-font-size: 36px; -fx-font-weight: 900;" text="SÀN ĐẤU GIÁ TRỰC TUYẾN" />
+                  
+                  <HBox spacing="15.0">
+                     <Button prefHeight="40.0" prefWidth="150.0" styleClass="neo-btn-red" text="ĐANG DIỄN RA" />
+                     <Button prefHeight="40.0" prefWidth="120.0" styleClass="neo-btn-dark" text="SẮP KẾT THÚC" />
+                     <Button prefHeight="40.0" prefWidth="100.0" styleClass="neo-btn-dark" text="ĐÃ LƯU" />
+                  </HBox>
+                  
+                  <VBox fx:id="vboxAuctionList" spacing="20.0">
+                     </VBox>
+
+               </children>
+            </VBox>
+         </content>
+      </ScrollPane>
+
+      <VBox prefWidth="420.0" spacing="20.0" styleClass="right-pane">
+         <padding><Insets bottom="30.0" left="25.0" right="25.0" top="30.0" /></padding>
+         <children>
+            <HBox alignment="CENTER" style="-fx-background-color: #1A1A2E; -fx-border-color: black; -fx-border-width: 3px; -fx-padding: 15px; -fx-effect: dropshadow(one-pass-box, black, 0, 1.0, 4, 4);">
+               <Label style="-fx-text-fill: #00A86B; -fx-font-weight: 900; -fx-font-size: 16px;" text="SẴN SÀNG ĐẶT GIÁ" />
+            </HBox>
+            
+           <VBox spacing="5.0">
+               <Label fx:id="lblProductName" style="-fx-text-fill: white; -fx-font-size: 24px; -fx-font-weight: 900;" text="CHỌN 1 SẢN PHẨM" />
+               <Label style="-fx-text-fill: #8c8c8c; -fx-font-weight: bold; -fx-font-size: 12px;" text="ĐỂ XEM CHI TIẾT PHIÊN ĐẤU GIÁ" />
+            </VBox>
+            
+            <HBox spacing="15.0">
+               <VBox styleClass="neo-box" HBox.hgrow="ALWAYS">
+                  <Label style="-fx-text-fill: #8c8c8c; -fx-font-weight: bold; -fx-font-size: 10px;" text="GIÁ HIỆN TẠI" />
+                  <Label fx:id="lblCurrentPrice" style="-fx-text-fill: #D00000; -fx-font-size: 24px; -fx-font-weight: 900;" text="0 VNĐ" />
+               </VBox>
+            </HBox>
+            
+            <Region VBox.vgrow="ALWAYS" />
+            
+            <VBox spacing="15.0" styleClass="neo-box">
+               <Label alignment="CENTER" maxWidth="Infinity" style="-fx-text-fill: white; -fx-font-weight: 900;" text="NÂNG MỨC GIÁ ĐẤU" />
+               <HBox spacing="10.0">
+                  <Button maxWidth="Infinity" onAction="#add100K" prefHeight="40.0" styleClass="neo-btn-dark" text="+100K" HBox.hgrow="ALWAYS" />
+                  <Button maxWidth="Infinity" onAction="#add500K" prefHeight="40.0" styleClass="neo-btn-dark" text="+500K" HBox.hgrow="ALWAYS" />
+                  <Button maxWidth="Infinity" onAction="#add1M" prefHeight="40.0" styleClass="neo-btn-dark" text="+1M" HBox.hgrow="ALWAYS" />
+               </HBox>
+               
+               <StackPane alignment="CENTER_RIGHT">
+                   <TextField fx:id="txtBidAmount" styleClass="neo-input-dark" text="0" />
+                   <Label style="-fx-text-fill: #8c8c8c; -fx-font-weight: bold; -fx-padding: 0 15 0 0;" text="VNĐ" />
+               </StackPane>
+               
+               <Button onAction="#handlePlaceBid" maxWidth="Infinity" prefHeight="60.0" style="-fx-font-size: 24px;" styleClass="neo-btn-red" text="ĐẶT GIÁ NGAY •••" />
+            </VBox>
+         </children>
+      </VBox>
+   </children>
+</HBox>
