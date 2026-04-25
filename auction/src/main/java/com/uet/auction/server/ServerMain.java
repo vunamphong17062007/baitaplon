@@ -1,0 +1,212 @@
+package com.uet.auction.server;
+import com.uet.auction.server.model.Product;
+import com.uet.auction.server.model.Vehicle;
+import com.uet.auction.server.model.FineArt;
+import com.uet.auction.server.model.Electronics;
+// (Thêm import các lớp con khác nếu bạn có tạo)
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.io.PrintWriter;
+import java.net.ServerSocket;
+import java.net.Socket;
+
+import com.uet.auction.server.dao.UserDAO;
+import com.uet.auction.server.dao.ProductDAO; // Sửa Import
+import com.uet.auction.server.model.User;
+
+public class ServerMain {
+    public static void main(String[] args) {
+        int port = 8080;
+        UserDAO userDAO = new UserDAO();
+        ProductDAO productDAO = new ProductDAO(); // Đổi tên Object
+
+        new Thread(() -> {
+            while (true) {
+                try {
+                    userDAO.settleExpiredAuctions();
+                    Thread.sleep(10000); 
+                } catch (Exception e) { e.printStackTrace(); }
+            }
+        }).start();
+
+        try (ServerSocket serverSocket = new ServerSocket(port)) {
+            System.out.println("=== SERVER ĐẤU GIÁ ĐANG CHẠY TẠI PORT " + port + " ===");
+
+            while (true) {
+                Socket clientSocket = serverSocket.accept();
+                new Thread(() -> {
+                    try {
+                        BufferedReader in = new BufferedReader(new InputStreamReader(clientSocket.getInputStream()));
+                        PrintWriter out = new PrintWriter(clientSocket.getOutputStream(), true);
+
+                        String request = in.readLine();
+                        if (request != null) {
+                            System.out.println("=> [SERVER ĐÃ NHẬN LỆNH]: " + request);
+                    
+                    if (request.startsWith("LOGIN")) {
+                        String[] parts = request.split(";");
+                        if (parts.length == 3) {
+                            User loggedInUser = userDAO.login(parts[1], parts[2]);
+                            if (loggedInUser != null) out.println("SUCCESS;" + loggedInUser.getRole());
+                            else out.println("FAIL;Sai tài khoản hoặc mật khẩu");
+                        }
+                    } 
+                    else if (request.startsWith("REGISTER")) {
+                        String[] parts = request.split(";");
+                        if (parts.length == 4) {
+                            boolean isSuccess = userDAO.register(parts[1], parts[2], parts[3]);
+                            if (isSuccess) out.println("SUCCESS;Đăng ký thành công");
+                            else out.println("FAIL;Tài khoản đã tồn tại");
+                        }
+                    } 
+                    // 🔴 ĐÃ ĐỔI TÊN LỆNH THÀNH ADD_PRODUCT
+                    // 3. ĐĂNG BÁN SẢN PHẨM (Chuẩn OOP Model)
+                    else if (request.startsWith("ADD_PRODUCT")) {
+                        String[] parts = request.split(";");
+                        if (parts.length >= 8) {
+                            String category = parts[1];
+                            String name = parts[2];
+                            long price = Long.parseLong(parts[3]);
+                            int duration = Integer.parseInt(parts[4]);
+                            String seller = parts[5];
+                            String imageName = parts[6];
+                            String specificDetails = parts[7]; // VD: "Điện|5000"
+                            
+                            String realRole = userDAO.getUserRole(seller);
+                            if (realRole.equals("SELLER") || realRole.equals("ADMIN")) {
+                                
+                                Product newProduct = null;
+                                String[] details = specificDetails.split("\\|");
+                                
+                                // BƯỚC KHỞI TẠO ĐỐI TƯỢNG (DÙNG ĐA HÌNH)
+                                try {
+                                    if (category.equals("VEHICLE")) {
+                                        // Thuộc tính riêng: engineType (String), mileage (int)
+                                        newProduct = new Vehicle(name, price, null, seller, details[0], Integer.parseInt(details[1]));
+                                    } 
+                                    else if (category.equals("ART")) {
+                                        // Thuộc tính riêng: artist (String), creationYear (int)
+                                        newProduct = new FineArt(name, price, null, seller, details[0], Integer.parseInt(details[1]));
+                                    }
+                                    else if (category.equals("ELECTRONICS")) {
+                                        // Thuộc tính riêng: brand (String), warranty (int)
+                                        newProduct = new Electronics(name, price, null, seller, details[0], Integer.parseInt(details[1]));
+                                    }
+                                } catch (Exception e) {
+                                    out.println("FAIL;Lỗi dữ liệu đặc thù không đúng định dạng!");
+                                    return;
+                                }
+
+                                // Ném thẳng Object vừa tạo xuống DAO
+                                if (newProduct != null) {
+                                    String result = productDAO.addProduct(newProduct, duration, imageName);
+                                    out.println(result);
+                                } else {
+                                    out.println("FAIL;Danh mục sản phẩm không được hỗ trợ!");
+                                }
+
+                            } else {
+                                out.println("FAIL;Chỉ tài khoản người bán mới được đăng sản phẩm!");
+                            }
+                        }
+                    }
+                    else if (request.startsWith("GET_ALL_USERS")) {
+                        out.println("SUCCESS;" + userDAO.getAllUsers());
+                    } 
+                    else if (request.startsWith("DELETE_USER")) {
+                        String[] parts = request.split(";");
+                        if (parts.length == 2) {
+                            if (userDAO.deleteUser(parts[1])) out.println("SUCCESS;Đã xóa tài khoản");
+                            else out.println("FAIL;Không thể xóa tài khoản này!");
+                        }
+                    }
+                    else if (request.startsWith("PLACE_BID")) {
+                        String[] parts = request.split(";");
+                        if (parts.length == 4) {
+                            String realRole = userDAO.getUserRole(parts[3]);
+                            if (realRole.equals("BIDDER") || realRole.equals("ADMIN")) {
+                                out.println(productDAO.placeBid(Integer.parseInt(parts[1]), Long.parseLong(parts[2]), parts[3]));
+                            } else {
+                                out.println("FAIL;Chỉ tài khoản người mua mới được quyền đặt giá!");
+                            }
+                        }
+                    }
+                    // 🔴 ĐÃ ĐỔI TÊN LỆNH THÀNH GET_MY_PRODUCTS
+                    else if (request.startsWith("GET_MY_PRODUCTS")) {
+                        String[] parts = request.split(";");
+                        if (parts.length == 2) out.println("SUCCESS;" + productDAO.getMyProducts(parts[1]));
+                    } 
+                    else if (request.startsWith("GET_ALL_AUCTIONS")) {
+                        out.println("SUCCESS;" + productDAO.getAllActiveProducts());
+                    } 
+                    // 🔴 ĐÃ ĐỔI TÊN LỆNH THÀNH DELETE_PRODUCT
+                    else if (request.startsWith("DELETE_PRODUCT")) {
+                        String[] parts = request.split(";");
+                        if (parts.length == 2) {
+                            if (productDAO.deleteProduct(Integer.parseInt(parts[1]))) out.println("SUCCESS;Xóa thành công");
+                            else out.println("FAIL;Lỗi khi xóa");
+                        }
+                    }
+                    else if (request.startsWith("UPLOAD_IMAGE")) {
+                        String[] parts = request.split(";");
+                        if (parts.length == 4) {
+                            try {
+                                int productId = Integer.parseInt(parts[1]);
+                                String fileName = parts[2];
+                                String fileContentBase64 = parts[3];
+
+                                java.nio.file.Path uploadDir = java.nio.file.Paths.get("uploads");
+                                if (!java.nio.file.Files.exists(uploadDir)) java.nio.file.Files.createDirectories(uploadDir);
+
+                                byte[] fileBytes = java.util.Base64.getDecoder().decode(fileContentBase64);
+                                String newFileName = productId + "_" + fileName;
+                                java.nio.file.Path filePath = uploadDir.resolve(newFileName);
+                                java.nio.file.Files.write(filePath, fileBytes);
+                                
+                                if (productDAO.updateImage(productId, "uploads/" + newFileName)) out.println("SUCCESS;Tải lên thành công!");
+                                else out.println("FAIL;Lỗi lưu đường dẫn vào database.");
+                                
+                            } catch (Exception e) { out.println("FAIL;Lỗi hệ thống khi lưu ảnh"); }
+                        }
+                    }
+                    else if (request.startsWith("GET_BALANCE")) {
+                        String[] parts = request.split(";");
+                        if (parts.length == 2) out.println("SUCCESS;" + userDAO.getBalance(parts[1]));
+                    }
+                    else if (request.startsWith("REQUEST_DEPOSIT")) {
+                        String[] parts = request.split(";");
+                        if (parts.length == 3) {
+                            if (userDAO.requestDeposit(parts[1], Long.parseLong(parts[2]))) out.println("SUCCESS;Yêu cầu nạp tiền đã được gửi!");
+                            else out.println("FAIL;Lỗi hệ thống.");
+                        }
+                    }
+                    else if (request.startsWith("GET_PENDING_DEPOSITS")) {
+                        out.println("SUCCESS;" + userDAO.getPendingDeposits());
+                    }
+                    else if (request.startsWith("PROCESS_DEPOSIT")) {
+                        String[] parts = request.split(";");
+                        if (parts.length == 3) {
+                            if (userDAO.processDeposit(Integer.parseInt(parts[1]), parts[2].equals("APPROVE"))) out.println("SUCCESS;Đã xử lý đơn nạp!");
+                            else out.println("FAIL;Lỗi khi xử lý.");
+                        }
+                    }
+                    else if (request.startsWith("REQUEST_WITHDRAW")) {
+                        String[] parts = request.split(";");
+                        if (parts.length == 3) out.println(userDAO.requestWithdraw(parts[1], Long.parseLong(parts[2])));
+                    }
+                    else if (request.startsWith("PROCESS_WITHDRAW")) {
+                        String[] parts = request.split(";");
+                        if (parts.length == 3) {
+                            if (userDAO.processWithdraw(Integer.parseInt(parts[1]), parts[2].equals("APPROVE"))) out.println("SUCCESS;Đã xử lý đơn rút!");
+                            else out.println("FAIL;Lỗi khi xử lý.");
+                        }
+                    }
+                }
+                clientSocket.close();
+        } catch (Exception e) { e.printStackTrace(); }
+    }).start();
+}
+        } catch (Exception e) { e.printStackTrace(); }
+    }
+}
