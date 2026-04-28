@@ -121,15 +121,30 @@ public class ServerMain {
                             else out.println("FAIL;Không thể xóa tài khoản này!");
                         }
                     }
+                    // ... các lệnh khác ...
                     else if (request.startsWith("PLACE_BID")) {
+                        System.out.println("📦 Dữ liệu Đặt giá thô: [" + request + "]");
                         String[] parts = request.split(";");
-                        if (parts.length == 4) {
-                            String realRole = userDAO.getUserRole(parts[3]);
-                            if (realRole.equals("BIDDER") || realRole.equals("ADMIN")) {
-                                out.println(productDAO.placeBid(Integer.parseInt(parts[1]), Long.parseLong(parts[2]), parts[3]));
-                            } else {
-                                out.println("FAIL;Chỉ tài khoản người mua mới được quyền đặt giá!");
+                        
+                        if (parts.length >= 4) {
+                            try {
+                                // 1. Dùng .trim() để cắt gọt mọi khoảng trắng thừa ở hai đầu
+                                int productId = Integer.parseInt(parts[1].trim());
+                                String bidderUsername = parts[2].trim();
+                                
+                                // 2. Kỹ thuật Sanitize cực mạnh: Xóa TẤT CẢ mọi thứ không phải là số (0-9)
+                                // Nhờ vậy dù có dính chữ "VNĐ" hay dấu phẩy "150,000" cũng biến thành "150000"
+                                String rawPrice = parts[3].replaceAll("[^0-9]", ""); 
+                                long bidAmount = Long.parseLong(rawPrice);
+
+                                String result = productDAO.placeBid(productId, bidderUsername, bidAmount);
+                                out.println(result);
+                                
+                            } catch (NumberFormatException e) {
+                                out.println("FAIL;Lỗi định dạng số. Dữ liệu thực tế Server nhận được là: " + parts[3]);
                             }
+                        } else {
+                            out.println("FAIL;Thiếu tham số đặt giá! Số lượng tham số gửi lên: " + parts.length);
                         }
                     }
                     // 🔴 ĐÃ ĐỔI TÊN LỆNH THÀNH GET_MY_PRODUCTS

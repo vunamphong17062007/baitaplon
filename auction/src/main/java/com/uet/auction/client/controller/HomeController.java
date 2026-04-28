@@ -59,8 +59,8 @@ public class HomeController implements Initializable {
 
     private void loadLiveAuctions() {
         new Thread(() -> {
-            // Lưu ý: Hãy kiểm tra IP 192.168.1.35 có đúng là IP máy Server hiện tại không nhé!
-            try (Socket socket = new Socket("192.168.1.35", 8080); 
+            // Lưu ý: Hãy kiểm tra IP 192.168.1.10 có đúng là IP máy Server hiện tại không nhé!
+            try (Socket socket = new Socket("192.168.1.10", 8080); 
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -238,12 +238,12 @@ public class HomeController implements Initializable {
             long bidAmount = Long.parseLong(txtBidAmount.getText().trim());
             
             // Gửi lệnh lên Server
-            try (Socket socket = new Socket("192.168.1.35", 8080); // Đổi IP nếu chạy 2 máy
+            try (Socket socket = new Socket("192.168.1.10", 8080); // Đổi IP nếu chạy 2 máy
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
                 // Cú pháp: PLACE_BID ; ID_Sản_Phẩm ; Giá_Mới ; Tên_Người_Dùng
-                out.println("PLACE_BID;" + selectedProductId + ";" + bidAmount + ";" + UserSession.currentUser);
+                out.println("PLACE_BID;" + selectedProductId + ";" + UserSession.currentUser + ";" + txtBidAmount.getText().trim());
                 String response = in.readLine();
 
                 if (response != null && response.startsWith("SUCCESS")) {
@@ -312,8 +312,9 @@ public class HomeController implements Initializable {
         }
     }   
     public void loadBalance() {
+        loadBalanceRealTime();
         new Thread(() -> {
-            try (Socket socket = new Socket("192.168.1.35", 8080);
+            try (Socket socket = new Socket("192.168.1.10", 8080);
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -348,7 +349,7 @@ public class HomeController implements Initializable {
                 long amount = Long.parseLong(result.get());
                 if (amount <= 0) throw new NumberFormatException();
                 
-                try (Socket socket = new Socket("192.168.1.35", 8080);
+                try (Socket socket = new Socket("192.168.1.10", 8080);
                      PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                      BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
                      
@@ -375,7 +376,7 @@ public class HomeController implements Initializable {
                 long amount = Long.parseLong(result.get());
                 if (amount <= 0) throw new NumberFormatException();
                 
-                try (Socket socket = new Socket("192.168.1.35", 8080);
+                try (Socket socket = new Socket("192.168.1.10", 8080);
                      PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                      BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
                      
@@ -395,7 +396,7 @@ public class HomeController implements Initializable {
     }
     private void loadBalanceRealTime() {
         new Thread(() -> {
-            try (Socket socket = new Socket("192.168.1.35", 8080);
+            try (Socket socket = new Socket("192.168.1.10", 8080);
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 

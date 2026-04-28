@@ -42,7 +42,7 @@ public class SellerController implements Initializable {
     @FXML private VBox paneUploadImage;
     @FXML private Label lblSellerBalance;
 
-    private final String SERVER_IP = "192.168.1.35"; // Đổi thành IP LAN nếu chạy 2 máy
+    private final String SERVER_IP = "192.168.1.10"; // Đổi thành IP LAN nếu chạy 2 máy
     private final int SERVER_PORT = 8080;
     private File selectedImageFile = null;
     private String lastBalanceData = "";
@@ -315,7 +315,7 @@ public class SellerController implements Initializable {
     // 1. Hàm cập nhật số dư thời gian thực
     private void loadSellerBalance() {
         new Thread(() -> {
-            try (Socket socket = new Socket("192.168.1.35", 8080);
+            try (Socket socket = new Socket("192.168.1.10", 8080);
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
                  
@@ -350,7 +350,7 @@ public class SellerController implements Initializable {
 
     // --- Hàm phụ trợ gửi lệnh lên Server ---
     private void sendFinanceRequest(String command, String amount) {
-        try (Socket socket = new Socket("192.168.1.35", 8080);
+        try (Socket socket = new Socket("192.168.1.10", 8080);
              PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
              BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
             

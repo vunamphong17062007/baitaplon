@@ -116,82 +116,103 @@ public class ProductDAO { // Đã đổi tên class
     }
 
     // 6. Hàm xử lý Đặt giá (Giữ nguyên logic cực xịn của bạn)
-    public String placeBid(int productId, long bidAmount, String bidder) {
+    // HÀM ĐẶT GIÁ CHỐNG TRANH CHẤP DỮ LIỆU (ANTI-RACE CONDITION)
+    // HÀM ĐẶT GIÁ TỐI THƯỢNG (ANTI-RACE CONDITION + XỬ LÝ TÀI CHÍNH TỰ ĐỘNG)
+    public String placeBid(int productId, String bidderUsername, long bidAmount) {
+        String result = "FAIL;Lỗi hệ thống";
         Connection conn = null;
+        
         try {
             conn = DatabaseConnection.getConnection();
-            conn.setAutoCommit(false); 
+            conn.setAutoCommit(false); // BẮT ĐẦU TRANSACTION GIAO DỊCH
 
-            String checkSql = "SELECT current_price, seller_username, highest_bidder FROM products WHERE id = ? FOR UPDATE";
-            long currentPrice = 0;
-            String seller = "";
-            String prevBidder = "";
+            // 1. KHÓA SẢN PHẨM ĐỂ KIỂM TRA GIÁ VÀ NGƯỜI ĐANG TOP 1
+            String selectProductSql = "SELECT current_price, highest_bidder, status FROM products WHERE id = ? FOR UPDATE";
+            try (PreparedStatement stmtProd = conn.prepareStatement(selectProductSql)) {
+                stmtProd.setInt(1, productId);
+                ResultSet rsProd = stmtProd.executeQuery();
+                
+                if (rsProd.next()) {
+                    long currentDbPrice = rsProd.getLong("current_price");
+                    String previousBidder = rsProd.getString("highest_bidder");
+                    String status = rsProd.getString("status");
 
-            try (PreparedStatement checkStmt = conn.prepareStatement(checkSql)) {
-                checkStmt.setInt(1, productId);
-                try (ResultSet rs = checkStmt.executeQuery()) {
-                    if (rs.next()) {
-                        currentPrice = rs.getLong("current_price");
-                        seller = rs.getString("seller_username");
-                        prevBidder = rs.getString("highest_bidder");
-                    } else {
-                        return "FAIL;Sản phẩm không tồn tại!";
+                    if (!"ACTIVE".equals(status)) {
+                        conn.rollback();
+                        return "FAIL;Phiên đấu giá này đã kết thúc!";
                     }
+
+                    if (bidAmount <= currentDbPrice) {
+                        conn.rollback();
+                        return "FAIL;Đã có người trả giá cao hơn bạn trong tíc tắc!";
+                    }
+
+                    // 2. KIỂM TRA VÍ TIỀN NGƯỜI MUA MỚI (VÀ KHÓA VÍ NÀY LẠI)
+                    String checkWalletSql = "SELECT balance FROM users WHERE username = ? FOR UPDATE";
+                    try (PreparedStatement stmtWallet = conn.prepareStatement(checkWalletSql)) {
+                        stmtWallet.setString(1, bidderUsername);
+                        ResultSet rsWallet = stmtWallet.executeQuery();
+                        
+                        if (rsWallet.next()) {
+                            long myBalance = rsWallet.getLong("balance");
+                            if (myBalance < bidAmount) {
+                                conn.rollback();
+                                return "FAIL;Số dư của bạn không đủ để đặt mức giá này!";
+                            }
+                        } else {
+                            conn.rollback();
+                            return "FAIL;Lỗi không tìm thấy tài khoản của bạn!";
+                        }
+                    }
+
+                    // 3. TRỪ TIỀN NGƯỜI MUA MỚI
+                    String deductSql = "UPDATE users SET balance = balance - ? WHERE username = ?";
+                    try (PreparedStatement stmtDeduct = conn.prepareStatement(deductSql)) {
+                        stmtDeduct.setLong(1, bidAmount);
+                        stmtDeduct.setString(2, bidderUsername);
+                        stmtDeduct.executeUpdate();
+                    }
+
+                    // 4. HOÀN TIỀN CHO NGƯỜI TOP 1 CŨ (NẾU CÓ)
+                    if (previousBidder != null && !previousBidder.equals("CHƯA CÓ") && !previousBidder.equals(bidderUsername)) {
+                        String refundSql = "UPDATE users SET balance = balance + ? WHERE username = ?";
+                        try (PreparedStatement stmtRefund = conn.prepareStatement(refundSql)) {
+                            // Hoàn lại đúng số tiền mà người cũ đã cược (chính là currentDbPrice hiện tại)
+                            stmtRefund.setLong(1, currentDbPrice); 
+                            stmtRefund.setString(2, previousBidder);
+                            stmtRefund.executeUpdate();
+                        }
+                    }
+
+                    // 5. CẬP NHẬT GIÁ MỚI VÀ NGƯỜI CHIẾN THẮNG MỚI LÊN SẢN PHẨM
+                    String updateProdSql = "UPDATE products SET current_price = ?, highest_bidder = ? WHERE id = ?";
+                    try (PreparedStatement stmtUpdateProd = conn.prepareStatement(updateProdSql)) {
+                        stmtUpdateProd.setLong(1, bidAmount);
+                        stmtUpdateProd.setString(2, bidderUsername);
+                        stmtUpdateProd.setInt(3, productId);
+                        stmtUpdateProd.executeUpdate();
+                    }
+
+                    // 6. CHỐT TOÀN BỘ GIAO DỊCH (COMMIT)
+                    conn.commit();
+                    result = "SUCCESS;Đặt giá thành công! Đã tạm giữ " + bidAmount + " VNĐ.";
+
+                } else {
+                    conn.rollback();
+                    result = "FAIL;Sản phẩm không tồn tại!";
                 }
             }
-
-            if (seller.equals(bidder)) return "FAIL;Bạn không thể tự đặt giá cho sản phẩm của mình!";
-            if (bidAmount <= currentPrice) return "FAIL;Mức giá phải lớn hơn giá hiện tại (" + currentPrice + "đ)";
-            
-            String checkBalanceSql = "SELECT balance FROM users WHERE username = ? FOR UPDATE";
-            long bidderBalance = 0;
-            try (PreparedStatement balStmt = conn.prepareStatement(checkBalanceSql)) {
-                balStmt.setString(1, bidder);
-                try (ResultSet rs = balStmt.executeQuery()) {
-                    if (rs.next()) bidderBalance = rs.getLong("balance");
-                    else return "FAIL;Không tìm thấy tài khoản ví!";
-                }
-            }
-
-            if (bidderBalance < bidAmount) return "FAIL;Số dư không đủ (" + bidderBalance + "đ)! Vui lòng nạp thêm tiền.";
-
-            String deductSql = "UPDATE users SET balance = balance - ? WHERE username = ?";
-            try (PreparedStatement deductStmt = conn.prepareStatement(deductSql)) {
-                deductStmt.setLong(1, bidAmount);
-                deductStmt.setString(2, bidder);
-                deductStmt.executeUpdate();
-            }
-
-            if (prevBidder != null && !prevBidder.equals("CHƯA CÓ") && !prevBidder.isEmpty()) {
-                String refundSql = "UPDATE users SET balance = balance + ? WHERE username = ?";
-                try (PreparedStatement refundStmt = conn.prepareStatement(refundSql)) {
-                    refundStmt.setLong(1, currentPrice);
-                    refundStmt.setString(2, prevBidder);
-                    refundStmt.executeUpdate();
-                }
-            }
-
-            String updateProductSql = "UPDATE products SET current_price = ?, highest_bidder = ? WHERE id = ?";
-            try (PreparedStatement updateStmt = conn.prepareStatement(updateProductSql)) {
-                updateStmt.setLong(1, bidAmount);
-                updateStmt.setString(2, bidder);
-                updateStmt.setInt(3, productId);
-                updateStmt.executeUpdate();
-            }
-
-            conn.commit(); 
-            return "SUCCESS;Đặt giá thành công! Hệ thống đã tạm giữ " + bidAmount + "đ từ ví của bạn.";
-
         } catch (Exception e) {
             if (conn != null) {
                 try { conn.rollback(); } catch (SQLException ex) { ex.printStackTrace(); }
             }
             e.printStackTrace();
-            return "FAIL;Lỗi xử lý giao dịch cơ sở dữ liệu!";
+            result = "FAIL;Lỗi CSDL khi xử lý tài chính: " + e.getMessage();
         } finally {
             if (conn != null) {
                 try { conn.setAutoCommit(true); conn.close(); } catch (SQLException ex) { ex.printStackTrace(); }
             }
         }
+        return result;
     }
 }

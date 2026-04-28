@@ -15,6 +15,7 @@ import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import javafx.animation.KeyFrame;
@@ -39,7 +40,7 @@ public class AdminController implements Initializable {
     @FXML private Label lblDetailEmail;
     @FXML private Label lblDetailRole;
 
-    private final String SERVER_IP = "192.168.1.35"; // IP máy của bạn
+    private final String SERVER_IP = "192.168.1.10"; // IP máy của bạn
     private final int SERVER_PORT = 8080;
     private String lastUserData = "";
 
@@ -255,7 +256,7 @@ public class AdminController implements Initializable {
     // HÀM GỬI LỆNH XỬ LÝ TIỀN LÊN SERVER (ĐÃ VIẾT LẠI)
     // ==========================================
     private boolean handleProcessDeposit(String reqId, String action) {
-        try (Socket socket = new Socket("192.168.1.35", 8080); // Đổi thành IP LAN nếu cần
+        try (Socket socket = new Socket("192.168.1.10", 8080); // Đổi thành IP LAN nếu cần
              PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
              BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -361,7 +362,7 @@ public class AdminController implements Initializable {
         
         Optional<ButtonType> result = confirm.showAndWait();
         if (result.isPresent() && result.get() == ButtonType.OK) {
-            try (Socket socket = new Socket("192.168.1.35", 8080);
+            try (Socket socket = new Socket("192.168.1.10", 8080);
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
