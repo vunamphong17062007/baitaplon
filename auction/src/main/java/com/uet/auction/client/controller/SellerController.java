@@ -42,7 +42,7 @@ public class SellerController implements Initializable {
     @FXML private VBox paneUploadImage;
     @FXML private Label lblSellerBalance;
 
-    private final String SERVER_IP = "192.168.1.10"; // Đổi thành IP LAN nếu chạy 2 máy
+    private final String SERVER_IP = "192.168.1.16"; // Đổi thành IP LAN nếu chạy 2 máy
     private final int SERVER_PORT = 8080;
     private File selectedImageFile = null;
     private String lastBalanceData = "";
@@ -120,6 +120,8 @@ public class SellerController implements Initializable {
     @FXML
     void handlePostItem(ActionEvent event) {
         String name = txtProductName.getText().trim();
+        // 🛡️ LỚP KHIÊN BẢO VỆ 1: Lọc ký tự cấm trong Tên sản phẩm
+        name = name.replace(";", ",").replace("|", ",").replace("#", " No.");
         String price = txtStartPrice.getText().trim();
         String duration = txtDuration.getText().trim();
         String categorySelection = cbCategory.getValue(); // Lấy danh mục
@@ -144,8 +146,14 @@ public class SellerController implements Initializable {
             }
 
             // --- BƯỚC 2: GOM THÔNG TIN ĐẶC THÙ LẠI BẰNG DẤU | ---
-            String d1 = txtDetail1.getText().trim().isEmpty() ? "Trống" : txtDetail1.getText().trim();
-            String d2 = txtDetail2.getText().trim().isEmpty() ? "Trống" : txtDetail2.getText().trim();
+            String d1 = txtDetail1.getText().trim();
+            String d2 = txtDetail2.getText().trim();
+            // 🛡️ LỚP KHIÊN BẢO VỆ 2: Lọc ký tự cấm trong Chi tiết sản phẩm
+            d1 = d1.replace(";", ",").replace("|", ",").replace("#", " No.");
+            d2 = d2.replace(";", ",").replace("|", ",").replace("#", " No.");
+
+            d1 = d1.isEmpty() ? "Trống" : d1;
+            d2 = d2.isEmpty() ? "Trống" : d2;
             String specificDetails = d1 + "|" + d2;
 
             try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
@@ -157,6 +165,32 @@ public class SellerController implements Initializable {
                 
                 String response = in.readLine();
                 if (response != null && response.startsWith("SUCCESS")) {
+                    // Lấy ID sản phẩm vừa được Server tạo
+                    int newProductId = Integer.parseInt(response.split(";")[1]);
+
+                    // NẾU CÓ CHỌN ẢNH -> MỞ MỘT KẾT NỐI MỚI TOANH ĐỂ UPLOAD
+                    if (selectedImageFile != null) {
+                        try (Socket imgSocket = new Socket(SERVER_IP, SERVER_PORT); // 🔴 TẠO SOCKET MỚI
+                             PrintWriter imgOut = new PrintWriter(imgSocket.getOutputStream(), true);
+                             BufferedReader imgIn = new BufferedReader(new InputStreamReader(imgSocket.getInputStream()))) {
+                            
+                            // Đọc và mã hóa ảnh
+                            byte[] fileBytes = java.nio.file.Files.readAllBytes(selectedImageFile.toPath());
+                            String base64Image = java.util.Base64.getEncoder().encodeToString(fileBytes);
+                            
+                            // Gửi lệnh lên Server qua Socket mới
+                            imgOut.println("UPLOAD_IMAGE;" + newProductId + ";" + selectedImageFile.getName() + ";" + base64Image);
+                            String uploadResponse = imgIn.readLine();
+                            
+                            if (uploadResponse == null || !uploadResponse.startsWith("SUCCESS")) {
+                                System.out.println("⚠ Server báo lỗi khi lưu ảnh: " + uploadResponse);
+                            }
+                        } catch (Exception ex) {
+                            System.out.println("⚠ Lỗi mạng khi gửi file ảnh: " + ex.getMessage());
+                        }
+                    }
+
+                    // Cập nhật giao diện sau khi xong xuôi mọi thứ
                     showAlert(Alert.AlertType.INFORMATION, "Thành công", "Sản phẩm đã lên sàn đấu giá!");
                     
                     // Reset Form
@@ -315,7 +349,7 @@ public class SellerController implements Initializable {
     // 1. Hàm cập nhật số dư thời gian thực
     private void loadSellerBalance() {
         new Thread(() -> {
-            try (Socket socket = new Socket("192.168.1.10", 8080);
+            try (Socket socket = new Socket("192.168.1.16", 8080);
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
                  
@@ -350,7 +384,7 @@ public class SellerController implements Initializable {
 
     // --- Hàm phụ trợ gửi lệnh lên Server ---
     private void sendFinanceRequest(String command, String amount) {
-        try (Socket socket = new Socket("192.168.1.10", 8080);
+        try (Socket socket = new Socket("192.168.1.16", 8080);
              PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
              BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
             

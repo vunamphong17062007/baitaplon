@@ -43,6 +43,11 @@ public class LoginController {
     void handleLogin(ActionEvent event) {
         String username = txtUsername.getText().trim();
         String password = txtPassword.getText().trim();
+        if (username.contains(";") || password.contains(";")) {
+            lblMessage.setStyle("-fx-text-fill: #ff4d4d;");
+            lblMessage.setText("Tài khoản hoặc mật khẩu không hợp lệ!");
+            return;
+        }
 
         if (username.isEmpty() || password.isEmpty()) {
             lblMessage.setStyle("-fx-text-fill: #ff4d4d;"); // Màu đỏ báo lỗi
@@ -54,7 +59,7 @@ public class LoginController {
         lblMessage.setText("Đang kết nối đến Server...");
 
         // Kết nối qua mạng LAN với IP của máy chạy Server
-        try (Socket socket = new Socket("192.168.1.10", 8080);
+        try (Socket socket = new Socket("192.168.1.16", 8080);
              PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
              BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -119,6 +124,11 @@ public class LoginController {
     void handleRegister(ActionEvent event) {
         String email = txtRegEmail.getText().trim();
         String pass = txtRegPassword.getText().trim();
+        if (email.contains(";") || pass.contains(";")) {
+            lblRegMessage.setStyle("-fx-text-fill: #ff4d4d;");
+            lblRegMessage.setText("Tên và mật khẩu không được chứa dấu chấm phẩy (;)");
+            return;
+        }
         String confirm = txtRegConfirm.getText().trim();
         String role = rbBidder.isSelected() ? "BIDDER" : "SELLER";
 
@@ -134,7 +144,7 @@ public class LoginController {
             return;
         }
 
-        try (Socket socket = new Socket("192.168.1.10", 8080);
+        try (Socket socket = new Socket("192.168.1.16", 8080);
              PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
              BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 

@@ -114,12 +114,35 @@ public class UserDAO {
     }
 
     // 5. Xóa người dùng
+    // 5. Xóa người dùng (Đã nâng cấp: Kiểm tra ràng buộc dữ liệu)
     public boolean deleteUser(String username) {
-        String sql = "DELETE FROM users WHERE username = ?";
-        try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, username);
-            return stmt.executeUpdate() > 0;
+        // 🛡️ BƯỚC 1: Kiểm tra xem User có đang tham gia phiên đấu giá ACTIVE nào không
+        // (Bao gồm cả việc đang là Người bán hoặc đang là Top Bidder)
+        String checkSql = "SELECT id FROM products WHERE status = 'ACTIVE' AND (seller_username = ? OR highest_bidder = ?) LIMIT 1";
+        
+        // 🛡️ BƯỚC 2: Câu lệnh xóa nếu an toàn
+        String deleteSql = "DELETE FROM users WHERE username = ?";
+        
+        try (Connection conn = DatabaseConnection.getConnection()) {
+            
+            // Chạy kiểm tra ràng buộc trước
+            try (PreparedStatement checkStmt = conn.prepareStatement(checkSql)) {
+                checkStmt.setString(1, username);
+                checkStmt.setString(2, username);
+                try (ResultSet rs = checkStmt.executeQuery()) {
+                    if (rs.next()) {
+                        System.out.println("🚨 Từ chối xóa: Tài khoản " + username + " đang có giao dịch chưa hoàn tất!");
+                        return false; // Trả về false để ServerMain báo FAIL cho Admin
+                    }
+                }
+            }
+            
+            // Nếu không vướng bận gì, tiến hành xóa
+            try (PreparedStatement deleteStmt = conn.prepareStatement(deleteSql)) {
+                deleteStmt.setString(1, username);
+                return deleteStmt.executeUpdate() > 0;
+            }
+            
         } catch (Exception e) {
             e.printStackTrace();
             return false;
@@ -139,6 +162,10 @@ public class UserDAO {
     }
     // 2. Bidder gửi yêu cầu nạp tiền
     public boolean requestDeposit(String username, long amount) {
+        if (amount <= 0) {
+            System.out.println("🚨 CẢNH BÁO BẢO MẬT: Tài khoản " + username + " đang cố tình nạp số tiền âm!");
+            return false; 
+        }
         String sql = "INSERT INTO deposit_requests (username, amount) VALUES (?, ?)";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -203,6 +230,10 @@ public class UserDAO {
     }
     // --- 1. HÀM XIN RÚT TIỀN (Có cơ chế tạm khóa tiền) ---
     public String requestWithdraw(String username, long amount) {
+        if (amount <= 0) {
+            System.out.println("🚨 CẢNH BÁO BẢO MẬT: Tài khoản " + username + " đang cố tình rút số tiền âm!");
+            return "FAIL;Số tiền không hợp lệ! Vui lòng không hack hệ thống!";
+        }
         Connection conn = null;
         try {
             conn = DatabaseConnection.getConnection();

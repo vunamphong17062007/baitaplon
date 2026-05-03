@@ -11,15 +11,15 @@ import java.sql.SQLException;
 public class ProductDAO { // Đã đổi tên class
     
     // 1. Thêm sản phẩm (Đã nâng cấp hỗ trợ đa hình - Polymorphism)
+    // 1. Thêm sản phẩm (Đã nâng cấp trả về ID mới tạo)
     public String addProduct(Product product, int durationHours, String imageName) {
         String sql = "INSERT INTO products (name, start_price, current_price, end_time, seller_username, image_path, highest_bidder, category, specific_details) " +
                      "VALUES (?, ?, ?, DATE_ADD(NOW(), INTERVAL ? HOUR), ?, ?, 'CHƯA CÓ', ?, ?)";
         
         try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
+             // THÊM CỜ RETURN_GENERATED_KEYS VÀO ĐÂY
+             PreparedStatement stmt = conn.prepareStatement(sql, PreparedStatement.RETURN_GENERATED_KEYS)) {
             
-            // Lấy dữ liệu trực tiếp từ đối tượng Product
-            // (Lưu ý: Bạn cần thêm các hàm Getter vào file Product.java nếu chưa có nhé)
             stmt.setString(1, product.getName());
             stmt.setLong(2, product.getStartPrice());
             stmt.setLong(3, product.getStartPrice());
@@ -27,12 +27,18 @@ public class ProductDAO { // Đã đổi tên class
             stmt.setString(5, product.getSellerUsername());
             stmt.setString(6, imageName);
             stmt.setString(7, product.getCategory());
-            
-            // 🔥 ĐÂY LÀ SỨC MẠNH CỦA ĐA HÌNH (POLYMORPHISM)
-            // DAO không cần biết đây là Xe hay Tranh, nó chỉ gọi hàm này, lớp con sẽ tự nhả dữ liệu đúng format!
             stmt.setString(8, product.getSpecificDetails());
             
-            if (stmt.executeUpdate() > 0) return "SUCCESS;Đăng sản phẩm thành công!";
+            if (stmt.executeUpdate() > 0) {
+                // LẤY ID CỦA SẢN PHẨM VỪA ĐƯỢC TẠO RA TRONG DATABASE
+                try (ResultSet rs = stmt.getGeneratedKeys()) {
+                    if (rs.next()) {
+                        int newId = rs.getInt(1);
+                        return "SUCCESS;" + newId; // Trả về ID thay vì câu text chung chung
+                    }
+                }
+                return "SUCCESS;0";
+            }
             else return "FAIL;Không thể lưu sản phẩm vào cơ sở dữ liệu.";
         } catch (Exception e) {
             e.printStackTrace();
@@ -70,6 +76,7 @@ public class ProductDAO { // Đã đổi tên class
     }
 
     // 3. Lấy TOÀN BỘ sản phẩm đang đấu giá (Trang chủ)
+    // 3. Lấy TOÀN BỘ sản phẩm đang đấu giá (Trang chủ)
     public String getAllActiveProducts() {
         StringBuilder sb = new StringBuilder();
         String sql = "SELECT id, name, current_price, end_time, image_path, category, specific_details FROM products WHERE end_time > NOW() ORDER BY end_time ASC";       
@@ -77,18 +84,13 @@ public class ProductDAO { // Đã đổi tên class
              PreparedStatement stmt = conn.prepareStatement(sql);
              ResultSet rs = stmt.executeQuery()) {
             while (rs.next()) {
-                sb.append(rs.getInt("id")).append(",")
-                  .append(rs.getString("name")).append(",")
-                  .append(rs.getLong("current_price")).append(",")
-                  .append(rs.getTimestamp("end_time").toString()).append(",")
-                  
-                  // 🔴 ĐỔI DẤU ";" THÀNH DẤU "," Ở DÒNG NÀY
-                  .append(rs.getString("image_path")).append(",") 
-                  
-                  .append(rs.getString("category")).append(",")
-                  
-                  // 🟢 DẤU ";" CHỈ ĐƯỢC ĐẶT Ở DÒNG CUỐI CÙNG NÀY
-                  .append(rs.getString("specific_details")).append(";"); 
+                sb.append(rs.getInt("id")).append("#")                 // Đổi thành #
+                  .append(rs.getString("name")).append("#")            // Đổi thành #
+                  .append(rs.getLong("current_price")).append("#")     // Đổi thành #
+                  .append(rs.getTimestamp("end_time").toString()).append("#") // Đổi thành #
+                  .append(rs.getString("image_path")).append("#")      // Đổi thành #
+                  .append(rs.getString("category")).append("#")        // Đổi thành #
+                  .append(rs.getString("specific_details")).append(";"); // Giữ nguyên ; ở cuối cùng
             }
         } catch (Exception e) { e.printStackTrace(); }
         return sb.toString();
@@ -214,5 +216,29 @@ public class ProductDAO { // Đã đổi tên class
             }
         }
         return result;
+    }
+    // ============================================================
+    // LẤY LỊCH SỬ ĐẶT GIÁ (TOP 10 LẦN GẦN NHẤT)
+    // ============================================================
+    public String getBidHistory(int productId) {
+        StringBuilder sb = new StringBuilder();
+        String sql = "SELECT bidder_username, bid_amount, bid_time FROM bid_history " +
+                     "WHERE product_id = ? ORDER BY bid_time DESC LIMIT 10";
+        
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, productId);
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    String name = rs.getString("bidder_username");
+                    long price = rs.getLong("bid_amount");
+                    String time = rs.getTimestamp("bid_time").toString().substring(11, 19); // Lấy HH:mm:ss
+                    
+                    // Ghép thành chuỗi: thong,150000,10:30:05;
+                    sb.append(name).append(",").append(price).append(",").append(time).append(";");
+                }
+            }
+        } catch (Exception e) { e.printStackTrace(); }
+        return sb.toString();
     }
 }

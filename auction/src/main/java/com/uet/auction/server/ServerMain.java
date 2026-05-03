@@ -217,6 +217,13 @@ public class ServerMain {
                             else out.println("FAIL;Lỗi khi xử lý.");
                         }
                     }
+                    else if (request.startsWith("GET_BID_HISTORY")) {
+                            String[] p = request.split(";");
+                            if (p.length >= 2) {
+                                String history = productDAO.getBidHistory(Integer.parseInt(p[1]));
+                                out.println("SUCCESS;" + history);
+                            }
+                        }
                 }
                 clientSocket.close();
         } catch (Exception e) { e.printStackTrace(); }

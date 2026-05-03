@@ -24,6 +24,7 @@ import javafx.scene.layout.*;
 public class HomeController implements Initializable {
 
     @FXML private VBox vboxAuctionList;
+    @FXML private VBox vboxBidHistory;
     @FXML private TextField txtBidAmount;
     @FXML private Label lblBalance;
     @FXML private Label lblCategory;
@@ -59,8 +60,8 @@ public class HomeController implements Initializable {
 
     private void loadLiveAuctions() {
         new Thread(() -> {
-            // Lưu ý: Hãy kiểm tra IP 192.168.1.10 có đúng là IP máy Server hiện tại không nhé!
-            try (Socket socket = new Socket("192.168.1.10", 8080); 
+            // Lưu ý: Hãy kiểm tra IP 192.168.1.16 có đúng là IP máy Server hiện tại không nhé!
+            try (Socket socket = new Socket("192.168.1.16", 8080); 
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -79,7 +80,7 @@ public class HomeController implements Initializable {
                         if (!data.isEmpty()) {
                             String[] items = data.split(";", -1);
                             for (String itemStr : items) {
-                                String[] p = itemStr.split(",", -1);
+                                String[] p = itemStr.split("#", -1);
                                 // PHẢI KHỚP 7 CỘT: id(0), name(1), price(2), time(3), image(4), category(5), details(6)
                                 if(p.length >= 7) { 
                                     HBox card = createAuctionCard(
@@ -136,6 +137,7 @@ public class HomeController implements Initializable {
             } else {
                 lblSpecificDetails.setText(details);
             }
+            loadBidHistory(id);
         });
 
         // 1. Ảnh
@@ -220,7 +222,7 @@ public class HomeController implements Initializable {
         // 3. Nút
         Button btnDetail = new Button("XEM\nCHI TIẾT");
         btnDetail.setPrefSize(100, 50); btnDetail.getStyleClass().add("neo-btn-white"); btnDetail.setStyle("-fx-text-alignment: center;");
-        
+        btnDetail.setOnAction(event -> card.getOnMouseClicked().handle(null));
         card.getChildren().addAll(imageContainer, info, btnDetail);
         return card;
     }
@@ -238,7 +240,7 @@ public class HomeController implements Initializable {
             long bidAmount = Long.parseLong(txtBidAmount.getText().trim());
             
             // Gửi lệnh lên Server
-            try (Socket socket = new Socket("192.168.1.10", 8080); // Đổi IP nếu chạy 2 máy
+            try (Socket socket = new Socket("192.168.1.16", 8080); // Đổi IP nếu chạy 2 máy
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -314,7 +316,7 @@ public class HomeController implements Initializable {
     public void loadBalance() {
         loadBalanceRealTime();
         new Thread(() -> {
-            try (Socket socket = new Socket("192.168.1.10", 8080);
+            try (Socket socket = new Socket("192.168.1.16", 8080);
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -349,7 +351,7 @@ public class HomeController implements Initializable {
                 long amount = Long.parseLong(result.get());
                 if (amount <= 0) throw new NumberFormatException();
                 
-                try (Socket socket = new Socket("192.168.1.10", 8080);
+                try (Socket socket = new Socket("192.168.1.16", 8080);
                      PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                      BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
                      
@@ -376,7 +378,7 @@ public class HomeController implements Initializable {
                 long amount = Long.parseLong(result.get());
                 if (amount <= 0) throw new NumberFormatException();
                 
-                try (Socket socket = new Socket("192.168.1.10", 8080);
+                try (Socket socket = new Socket("192.168.1.16", 8080);
                      PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                      BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
                      
@@ -396,7 +398,7 @@ public class HomeController implements Initializable {
     }
     private void loadBalanceRealTime() {
         new Thread(() -> {
-            try (Socket socket = new Socket("192.168.1.10", 8080);
+            try (Socket socket = new Socket("192.168.1.16", 8080);
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -422,5 +424,54 @@ public class HomeController implements Initializable {
                 // Không in lỗi ra terminal mỗi 2 giây để tránh rác log nếu server sập
             }
         }).start();
+    }
+    private void loadBidHistory(int productId) {
+        // Kiểm tra xem giao diện đã nạp được cái hộp vboxBidHistory chưa
+        if (vboxBidHistory == null) {
+            System.err.println("❌ LỖI: Biến vboxBidHistory đang bị NULL. Hãy kiểm tra fx:id trong Home.fxml!");
+            return;
+        }
+
+        new Thread(() -> {
+            try (Socket socket = new Socket("localhost", 8080);
+                 PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
+                 BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
+
+                out.println("GET_BID_HISTORY;" + productId);
+                String response = in.readLine();
+
+                if (response != null && response.startsWith("SUCCESS;")) {
+                    String data = response.length() > 8 ? response.substring(8) : "";
+                    
+                    Platform.runLater(() -> {
+                        // Lệnh clear() bây giờ đã an toàn hơn
+                        vboxBidHistory.getChildren().clear();
+                        
+                        if (data.isEmpty()) {
+                            vboxBidHistory.getChildren().add(new Label("Chưa có lượt đặt giá."));
+                            return;
+                        }
+
+                        String[] records = data.split(";");
+                        for (String record : records) {
+                            String[] p = record.split(",");
+                            if (p.length == 3) {
+                                Label lbl = new Label("🔥 " + p[0] + ": " + formatNumber(p[1]) + "đ (" + p[2] + ")");
+                                lbl.setStyle("-fx-text-fill: white; -fx-padding: 5;");
+                                vboxBidHistory.getChildren().add(lbl);
+                            }
+                        }
+                    });
+                }
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }).start();
+    }
+    private String formatNumber(String numStr) {
+        try {
+            long num = Long.parseLong(numStr);
+            return String.format("%,d", num).replace(",", ".");
+        } catch (Exception e) { return numStr; }
     }
 }
