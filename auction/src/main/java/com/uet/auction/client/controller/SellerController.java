@@ -16,6 +16,12 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
+import javafx.stage.Modality;
+import javafx.collections.FXCollections;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.layout.StackPane;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -30,6 +36,7 @@ public class SellerController implements Initializable {
 
     // --- CÁC BIẾN LIÊN KẾT VỚI GIAO DIỆN ---
     @FXML private ComboBox<String> cbCategory;
+    @FXML private StackPane rootStackPane;
     @FXML private Label lblDetail1;
     @FXML private TextField txtDetail1;
     @FXML private Label lblDetail2;
@@ -42,7 +49,7 @@ public class SellerController implements Initializable {
     @FXML private VBox paneUploadImage;
     @FXML private Label lblSellerBalance;
 
-    private final String SERVER_IP = "192.168.1.16"; // Đổi thành IP LAN nếu chạy 2 máy
+    private final String SERVER_IP = "192.168.1.13"; // Đổi thành IP LAN nếu chạy 2 máy
     private final int SERVER_PORT = 8080;
     private File selectedImageFile = null;
     private String lastBalanceData = "";
@@ -349,7 +356,7 @@ public class SellerController implements Initializable {
     // 1. Hàm cập nhật số dư thời gian thực
     private void loadSellerBalance() {
         new Thread(() -> {
-            try (Socket socket = new Socket("192.168.1.16", 8080);
+            try (Socket socket = new Socket("192.168.1.13", 8080);
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
                  
@@ -368,23 +375,10 @@ public class SellerController implements Initializable {
         }).start();
     }
 
-    // 2. Hàm gửi yêu cầu Nạp tiền
-    @FXML
-    void handleRequestDeposit(ActionEvent event) {
-        String amount = showInputDialog("Nạp tiền", "Nhập số tiền muốn nạp:");
-        if (amount != null) sendFinanceRequest("REQUEST_DEPOSIT", amount);
-    }
-
-    // 3. Hàm gửi yêu cầu Rút tiền
-    @FXML
-    void handleRequestWithdraw(ActionEvent event) {
-        String amount = showInputDialog("Rút tiền", "Nhập số tiền muốn rút:");
-        if (amount != null) sendFinanceRequest("REQUEST_WITHDRAW", amount);
-    }
 
     // --- Hàm phụ trợ gửi lệnh lên Server ---
     private void sendFinanceRequest(String command, String amount) {
-        try (Socket socket = new Socket("192.168.1.16", 8080);
+        try (Socket socket = new Socket("192.168.1.13", 8080);
              PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
              BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
             
@@ -404,5 +398,61 @@ public class SellerController implements Initializable {
         dialog.setTitle(title);
         dialog.setHeaderText(header);
         return dialog.showAndWait().orElse(null);
+    }
+    // --- ĐIỀU HƯỚNG NẠP/RÚT QUA POPUP MỚI ---
+    @FXML
+    void handleRequestDeposit(ActionEvent event) {
+        openFinancePopup("DEPOSIT");
+    }
+
+    @FXML
+    void handleRequestWithdraw(ActionEvent event) {
+        openFinancePopup("WITHDRAW");
+    }
+
+    private void openFinancePopup(String type) {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/uet/auction/client/view/FinancePopup.fxml"));
+            VBox popupContent = loader.load();
+            popupContent.setMaxSize(500, 600);
+
+            Label lblTitle = (Label) popupContent.lookup("#lblPopupTitle");
+            Label lblCurrentBal = (Label) popupContent.lookup("#lblCurrentBalance");
+            TextField txtAmount = (TextField) popupContent.lookup("#txtPopupAmount");
+            ComboBox<String> cbMethod = (ComboBox<String>) popupContent.lookup("#cbPaymentMethod");
+            Button btnConfirm = (Button) popupContent.lookup("#btnPopupConfirm");
+            Button btnCancel = (Button) popupContent.lookup("#btnPopupCancel");
+
+            lblTitle.setText(type.equals("DEPOSIT") ? "NẠP TIỀN VÀO VÍ" : "RÚT TIỀN KHỎI VÍ");
+            // Lấy số dư hiện tại của Seller (Đảm bảo biến này đã được load)
+            lblCurrentBal.setText(lblSellerBalance != null ? lblSellerBalance.getText() : "0 VNĐ");
+            
+            cbMethod.setItems(FXCollections.observableArrayList("Ngân hàng", "Ví Momo", "Thẻ tín dụng"));
+            cbMethod.getSelectionModel().selectFirst();
+
+            // Tạo lớp nền mờ Dimmer
+            StackPane dimmer = new StackPane();
+            dimmer.setStyle("-fx-background-color: rgba(0, 0, 0, 0.75);");
+            dimmer.getChildren().add(popupContent);
+
+            rootStackPane.getChildren().add(dimmer);
+
+            btnCancel.setOnAction(e -> rootStackPane.getChildren().remove(dimmer));
+
+            btnConfirm.setOnAction(e -> {
+                String amountStr = txtAmount.getText().trim();
+                if (!amountStr.isEmpty()) {
+                    try {
+                        Long.parseLong(amountStr); // Kiểm tra định dạng số
+                        sendFinanceRequest(type.equals("DEPOSIT") ? "REQUEST_DEPOSIT" : "REQUEST_WITHDRAW", amountStr);
+                        rootStackPane.getChildren().remove(dimmer);
+                    } catch (NumberFormatException ex) {
+                        txtAmount.setStyle("-fx-border-color: #ff4d4d; -fx-background-color: #1a0a0a;");
+                    }
+                }
+            });
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 }

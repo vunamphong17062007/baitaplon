@@ -14,15 +14,22 @@ import java.time.format.DateTimeFormatter;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
 import javafx.fxml.Initializable;
 import javafx.geometry.Pos;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
+import javafx.stage.Modality;
+import javafx.stage.Stage;
+import javafx.stage.StageStyle;
+import javafx.collections.FXCollections;
 
 public class HomeController implements Initializable {
-
+    @FXML private StackPane rootStackPane;
     @FXML private VBox vboxAuctionList;
     @FXML private VBox vboxBidHistory;
     @FXML private TextField txtBidAmount;
@@ -60,8 +67,8 @@ public class HomeController implements Initializable {
 
     private void loadLiveAuctions() {
         new Thread(() -> {
-            // Lưu ý: Hãy kiểm tra IP 192.168.1.16 có đúng là IP máy Server hiện tại không nhé!
-            try (Socket socket = new Socket("192.168.1.16", 8080); 
+            // Lưu ý: Hãy kiểm tra IP 192.168.1.13 có đúng là IP máy Server hiện tại không nhé!
+            try (Socket socket = new Socket("192.168.1.13", 8080); 
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -240,7 +247,7 @@ public class HomeController implements Initializable {
             long bidAmount = Long.parseLong(txtBidAmount.getText().trim());
             
             // Gửi lệnh lên Server
-            try (Socket socket = new Socket("192.168.1.16", 8080); // Đổi IP nếu chạy 2 máy
+            try (Socket socket = new Socket("192.168.1.13", 8080); // Đổi IP nếu chạy 2 máy
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -316,7 +323,7 @@ public class HomeController implements Initializable {
     public void loadBalance() {
         loadBalanceRealTime();
         new Thread(() -> {
-            try (Socket socket = new Socket("192.168.1.16", 8080);
+            try (Socket socket = new Socket("192.168.1.13", 8080);
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -339,66 +346,9 @@ public class HomeController implements Initializable {
 
     // Gắn hàm này vào Nút "NẠP TIỀN" bên FXML
     @FXML
-    void handleRequestDeposit(ActionEvent event) {
-        // Có thể hiện một hộp thoại nhỏ (TextInputDialog) để Bidder nhập số tiền
-        TextInputDialog dialog = new TextInputDialog("100000");
-        dialog.setTitle("Nạp tiền vào Ví");
-        dialog.setHeaderText("Nhập số tiền bạn muốn nạp (VNĐ):");
-        
-        Optional<String> result = dialog.showAndWait();
-        if (result.isPresent()) {
-            try {
-                long amount = Long.parseLong(result.get());
-                if (amount <= 0) throw new NumberFormatException();
-                
-                try (Socket socket = new Socket("192.168.1.16", 8080);
-                     PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
-                     BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
-                     
-                    out.println("REQUEST_DEPOSIT;" + UserSession.currentUser + ";" + amount);
-                    String response = in.readLine();
-                    if (response != null && response.startsWith("SUCCESS")) {
-                        showAlert(Alert.AlertType.INFORMATION, "Đã gửi", "Yêu cầu đã được gửi. Vui lòng chờ Admin phê duyệt!");
-                    }
-                }
-            } catch (NumberFormatException e) {
-                showAlert(Alert.AlertType.ERROR, "Lỗi", "Số tiền không hợp lệ!");
-            } catch (Exception e) { e.printStackTrace(); }
-        }
-    }
-    @FXML
-    void handleRequestWithdraw(ActionEvent event) {
-        javafx.scene.control.TextInputDialog dialog = new javafx.scene.control.TextInputDialog("100000");
-        dialog.setTitle("Rút tiền khỏi Ví");
-        dialog.setHeaderText("Nhập số tiền bạn muốn rút về tài khoản (VNĐ):");
-        
-        java.util.Optional<String> result = dialog.showAndWait();
-        if (result.isPresent()) {
-            try {
-                long amount = Long.parseLong(result.get());
-                if (amount <= 0) throw new NumberFormatException();
-                
-                try (Socket socket = new Socket("192.168.1.16", 8080);
-                     PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
-                     BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
-                     
-                    out.println("REQUEST_WITHDRAW;" + UserSession.currentUser + ";" + amount);
-                    String response = in.readLine();
-                    if (response != null && response.startsWith("SUCCESS")) {
-                        showAlert(javafx.scene.control.Alert.AlertType.INFORMATION, "Thành công", response.split(";")[1]);
-                        loadBalance(); // Gọi để cập nhật số dư bị trừ ngay lập tức
-                    } else {
-                        showAlert(javafx.scene.control.Alert.AlertType.ERROR, "Thất bại", response.split(";")[1]);
-                    }
-                }
-            } catch (NumberFormatException e) {
-                showAlert(javafx.scene.control.Alert.AlertType.ERROR, "Lỗi", "Số tiền không hợp lệ!");
-            } catch (Exception e) { e.printStackTrace(); }
-        }
-    }
     private void loadBalanceRealTime() {
         new Thread(() -> {
-            try (Socket socket = new Socket("192.168.1.16", 8080);
+            try (Socket socket = new Socket("192.168.1.13", 8080);
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -473,5 +423,96 @@ public class HomeController implements Initializable {
             long num = Long.parseLong(numStr);
             return String.format("%,d", num).replace(",", ".");
         } catch (Exception e) { return numStr; }
+    }
+// --- 1. CÁC HÀM XỬ LÝ SỰ KIỆN NÚT BẤM ---
+    @FXML
+    void handleRequestDeposit(ActionEvent event) {
+        openFinancePopup("DEPOSIT");
+    }
+
+    @FXML
+    void handleRequestWithdraw(ActionEvent event) {
+        openFinancePopup("WITHDRAW");
+    }
+
+    // --- 2. HÀM MỞ GIAO DIỆN POPUP TÙY CHỈNH ---
+    private void openFinancePopup(String type) {
+        try {
+            // 1. Load giao diện Popup
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/uet/auction/client/view/FinancePopup.fxml"));
+            VBox popupContent = loader.load();
+            popupContent.setMaxSize(500, 600); // Giới hạn kích thước để nó không choán hết màn hình
+
+            // 2. Tìm các thành phần (giữ nguyên logic cũ của bạn)
+            Label lblTitle = (Label) popupContent.lookup("#lblPopupTitle");
+            Label lblCurrentBal = (Label) popupContent.lookup("#lblCurrentBalance");
+            TextField txtAmount = (TextField) popupContent.lookup("#txtPopupAmount");
+            ComboBox<String> cbMethod = (ComboBox<String>) popupContent.lookup("#cbPaymentMethod");
+            Button btnConfirm = (Button) popupContent.lookup("#btnPopupConfirm");
+            Button btnCancel = (Button) popupContent.lookup("#btnPopupCancel");
+
+            lblTitle.setText(type.equals("DEPOSIT") ? "NẠP TIỀN VÀO VÍ" : "RÚT TIỀN KHỎI VÍ");
+            lblCurrentBal.setText(lblBalance.getText());
+            cbMethod.setItems(FXCollections.observableArrayList("Ngân hàng", "Ví Momo", "Thẻ tín dụng"));
+            cbMethod.getSelectionModel().selectFirst();
+
+            // 3. Tạo lớp nền mờ (Dimmer) bao phủ toàn bộ cửa sổ
+            StackPane dimmer = new StackPane();
+            dimmer.setStyle("-fx-background-color: rgba(0, 0, 0, 0.75);"); // Làm tối nền phía sau
+            dimmer.getChildren().add(popupContent); // Đặt popup vào giữa lớp nền mờ
+
+            // 4. Đưa lớp mờ này vào StackPane chính của Home
+            rootStackPane.getChildren().add(dimmer);
+
+            // 5. Xử lý đóng Popup (Xóa lớp dimmer khỏi StackPane)
+            btnCancel.setOnAction(e -> rootStackPane.getChildren().remove(dimmer));
+
+            btnConfirm.setOnAction(e -> {
+                String amountStr = txtAmount.getText().trim();
+                if (!amountStr.isEmpty()) {
+                    try {
+                        long amount = Long.parseLong(amountStr);
+                        sendFinanceRequest(type.equals("DEPOSIT") ? "REQUEST_DEPOSIT" : "REQUEST_WITHDRAW", amountStr);
+                        rootStackPane.getChildren().remove(dimmer); // Đóng sau khi xác nhận
+                    } catch (NumberFormatException ex) {
+                        txtAmount.setStyle("-fx-border-color: #ff4d4d; -fx-background-color: #1a0a0a;");
+                    }
+                }
+            });
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    // --- 3. HÀM GỬI LỆNH LÊN SERVER ---
+    private void sendFinanceRequest(String command, String amount) {
+        new Thread(() -> {
+            try (Socket socket = new Socket("192.168.1.13", 8080);
+                 PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
+                 BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
+                
+                // Gửi: COMMAND;username;amount
+                out.println(command + ";" + UserSession.currentUser + ";" + amount);
+                String response = in.readLine();
+
+                Platform.runLater(() -> {
+                    if (response != null && response.startsWith("SUCCESS")) {
+                        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+                        alert.setTitle("Thành công");
+                        alert.setHeaderText(null);
+                        alert.setContentText(response.split(";")[1]);
+                        alert.showAndWait();
+                    } else {
+                        Alert alert = new Alert(Alert.AlertType.ERROR);
+                        alert.setTitle("Lỗi");
+                        alert.setContentText(response != null ? response.split(";")[1] : "Không phản hồi từ Server");
+                        alert.showAndWait();
+                    }
+                });
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }).start();
     }
 }
