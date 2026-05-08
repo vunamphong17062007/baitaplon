@@ -98,12 +98,39 @@ public class ProductDAO { // Đã đổi tên class
 
     // 4. Xóa sản phẩm
     public boolean deleteProduct(int productId) {
-        String sql = "DELETE FROM products WHERE id = ?";
-        try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setInt(1, productId);
-            return stmt.executeUpdate() > 0;
-        } catch (Exception e) { e.printStackTrace(); return false; }
+        String sqlCheck = "SELECT id FROM products WHERE id = ?";
+        String sqlDelete = "DELETE FROM products WHERE id = ?";
+        
+        try (Connection conn = DatabaseConnection.getConnection()) {
+            
+            // 1. Kiểm tra xem sản phẩm còn tồn tại không (Tránh lỗi bấm xóa 2 lần)
+            try (PreparedStatement checkStmt = conn.prepareStatement(sqlCheck)) {
+                checkStmt.setInt(1, productId);
+                if (!checkStmt.executeQuery().next()) {
+                    System.out.println("⚠ Bỏ qua: Sản phẩm #" + productId + " không tồn tại hoặc đã bị xóa trước đó.");
+                    return false;
+                }
+            }
+
+            // 2. Thực hiện xóa nếu sản phẩm còn tồn tại
+            try (PreparedStatement deleteStmt = conn.prepareStatement(sqlDelete)) {
+                deleteStmt.setInt(1, productId);
+                int rowsAffected = deleteStmt.executeUpdate();
+                
+                if (rowsAffected > 0) {
+                    System.out.println("✔ Đã xóa thành công sản phẩm #" + productId);
+                    return true;
+                }
+                return false;
+            }
+            
+        } catch (Exception e) { 
+            // 🛡️ LỚP KHIÊN: Tuyệt đối không dùng e.printStackTrace() ở đây.
+            // Việc dùng e.getMessage() sẽ chỉ in ra lỗi ngắn gọn (VD: Lỗi khóa ngoại)
+            // Ngăn chặn hoàn toàn việc Terminal bị ngập lụt bởi chuỗi ảnh Base64
+            System.err.println("❌ Lỗi CSDL khi xóa sản phẩm #" + productId + ": " + e.getMessage());
+            return false; 
+        }
     }
 
     // 5. Cập nhật ảnh

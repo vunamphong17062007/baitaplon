@@ -67,19 +67,21 @@
 
                   <HBox spacing="25.0" VBox.vgrow="ALWAYS">
                      <children>
-                        <VBox spacing="15.0" HBox.hgrow="ALWAYS">
+                        <VBox spacing="10.0" HBox.hgrow="ALWAYS">
                            <children>
-                              <HBox alignment="CENTER_LEFT" style="-fx-background-color: #1a1a2e; -fx-border-color: black; -fx-border-width: 3px; -fx-padding: 15px;">
+                              <HBox spacing="15.0" style="-fx-background-color: #1a1a2e; -fx-border-color: black; -fx-border-width: 3px; -fx-padding: 10 15;">
                                  <children>
-                                    <Label style="-fx-text-fill: white; -fx-font-weight: 900;" text="SẢN PHẨM ĐANG TRÊN SÀN" />
-                                    <Region HBox.hgrow="ALWAYS" />
-                                    <TextField promptText="Tìm kiếm mã phiên..." styleClass="neo-input-dark" style="-fx-max-width: 200px;" />
+                                    <Label prefWidth="60" style="-fx-text-fill: #8c8c8c; -fx-font-weight: 900; -fx-font-size: 10px;" text="MÃ ID" />
+                                    <Label maxWidth="Infinity" style="-fx-text-fill: #8c8c8c; -fx-font-weight: 900; -fx-font-size: 10px;" text="TÊN SẢN PHẨM" HBox.hgrow="ALWAYS" />
+                                    <Label prefWidth="130" style="-fx-text-fill: #8c8c8c; -fx-font-weight: 900; -fx-font-size: 10px;" text="GIÁ KHỞI ĐIỂM" />
+                                    <Label prefWidth="150" style="-fx-text-fill: #8c8c8c; -fx-font-weight: 900; -fx-font-size: 10px;" text="NGƯỜI ĐẶT CAO NHẤT" />
+                                    <Label prefWidth="120" style="-fx-text-fill: #8c8c8c; -fx-font-weight: 900; -fx-font-size: 10px;" text="TRẠNG THÁI" />
                                  </children>
                               </HBox>
                               
                               <ScrollPane fitToWidth="true" style="-fx-background: transparent; -fx-background-color: transparent;" VBox.vgrow="ALWAYS">
                                  <content>
-                                    <VBox fx:id="vboxMyItems" spacing="15.0" style="-fx-padding: 5px;" />
+                                    <VBox fx:id="vboxMyItems" spacing="10.0" style="-fx-padding: 5px;" />
                                  </content>
                               </ScrollPane>
                            </children>

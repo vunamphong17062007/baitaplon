@@ -59,7 +59,7 @@ public class LoginController {
         lblMessage.setText("Đang kết nối đến Server...");
 
         // Kết nối qua mạng LAN với IP của máy chạy Server
-        try (Socket socket = new Socket("192.168.1.13", 8080);
+        try (Socket socket = new Socket("192.168.71.15", 8080);
              PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
              BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -144,7 +144,7 @@ public class LoginController {
             return;
         }
 
-        try (Socket socket = new Socket("192.168.1.13", 8080);
+        try (Socket socket = new Socket("192.168.71.15", 8080);
              PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
              BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 

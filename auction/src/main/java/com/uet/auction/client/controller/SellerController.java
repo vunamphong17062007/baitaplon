@@ -1,5 +1,6 @@
 package com.uet.auction.client.controller;
 
+import javafx.animation.Timeline;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
@@ -13,15 +14,11 @@ import javafx.scene.control.*;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
-import javafx.stage.Modality;
 import javafx.collections.FXCollections;
-import javafx.scene.Parent;
-import javafx.scene.Scene;
-import javafx.fxml.FXMLLoader;
-import javafx.scene.layout.StackPane;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -49,10 +46,12 @@ public class SellerController implements Initializable {
     @FXML private VBox paneUploadImage;
     @FXML private Label lblSellerBalance;
 
-    private final String SERVER_IP = "192.168.1.13"; // Đổi thành IP LAN nếu chạy 2 máy
+    private final String SERVER_IP = "192.168.71.15"; // Đổi thành IP LAN nếu chạy 2 máy
     private final int SERVER_PORT = 8080;
     private File selectedImageFile = null;
     private String lastBalanceData = "";
+    private Timeline autoUpdateTimeline;
+    private String lastItemsData = ""; // Biến bộ nhớ đệm để so sánh dữ liệu cũ và mới
 
     @Override
     public void initialize(URL location, ResourceBundle resources) {
@@ -62,7 +61,7 @@ public class SellerController implements Initializable {
         // Tự động tải danh sách sản phẩm khi vừa vào trang
         loadMyItems();
         // Khởi tạo danh sách Menu mặt hàng
-        cbCategory.setItems(javafx.collections.FXCollections.observableArrayList(
+        cbCategory.setItems(FXCollections.observableArrayList(
             "Xe cộ", "Đồ điện tử", "Đồ mỹ thuật", "Đồ cổ", "Khác"
         ));
 
@@ -93,11 +92,15 @@ public class SellerController implements Initializable {
                 }
             }
         });
-        javafx.animation.Timeline balanceSync = new javafx.animation.Timeline(
-            new javafx.animation.KeyFrame(javafx.util.Duration.seconds(2), e -> loadSellerBalance())
+        autoUpdateTimeline = new Timeline(
+            new javafx.animation.KeyFrame(javafx.util.Duration.seconds(2), e -> {
+                loadMyItems();
+                loadSellerBalance(); 
+            })
         );
-        balanceSync.setCycleCount(javafx.animation.Timeline.INDEFINITE);
-        balanceSync.play();
+        autoUpdateTimeline.setCycleCount(Timeline.INDEFINITE);
+        autoUpdateTimeline.play();
+        
     }
 
     // ==========================================
@@ -209,6 +212,7 @@ public class SellerController implements Initializable {
                     lblPrompt.setStyle("-fx-text-fill: #b8b6d0; -fx-font-weight: bold; -fx-font-size: 12px;");
                     paneUploadImage.getChildren().add(lblPrompt);
 
+                    lastItemsData = ""; // Ép làm mới danh sách
                     loadMyItems();
                 } else {
                     showAlert(Alert.AlertType.ERROR, "Thất bại", response.split(";")[1]);
@@ -220,6 +224,7 @@ public class SellerController implements Initializable {
             showAlert(Alert.AlertType.ERROR, "Lỗi", "Không thể kết nối Server!");
         }
     }
+    
     // ==========================================
     // 3. TẢI DANH SÁCH SẢN PHẨM & VẼ GIAO DIỆN
     // ==========================================
@@ -235,26 +240,32 @@ public class SellerController implements Initializable {
                 if (response != null && response.startsWith("SUCCESS;")) {
                     String dataStr = response.length() > 8 ? response.substring(8) : "";
                     
-                    Platform.runLater(() -> {
-                        // Giữ lại Header (index 0), xóa các dòng cũ
-                        if (vboxMyItems.getChildren().size() > 1) {
-                            vboxMyItems.getChildren().remove(1, vboxMyItems.getChildren().size());
-                        }
+                    // Chỉ cập nhật nếu dữ liệu có thay đổi
+                    if (!dataStr.equals(lastItemsData)) {
+                        lastItemsData = dataStr;
+                        
+                        Platform.runLater(() -> {
+                            // 🔴 ĐÃ SỬA: Xóa sạch toàn bộ các thẻ cũ trong danh sách
+                            // Do thanh tiêu đề (Header) đã được chuyển ra ngoài file FXML nên không cần chừa lại index 0 nữa.
+                            vboxMyItems.getChildren().clear();
 
-                        if (dataStr.isEmpty()) return;
+                            if (dataStr.isEmpty()) return;
 
-                        String[] items = dataStr.split(";");
-                        for (String item : items) {
-                            String[] info = item.split(",");
-                            if (info.length >= 5) {
-                                // Gắn dữ liệu vào từng hàng
-                                HBox row = createItemRow(info[0], info[1], info[2], info[3], info[4]);
-                                vboxMyItems.getChildren().add(row);
+                            String[] items = dataStr.split(";");
+                            for (String item : items) {
+                                String[] info = item.split(",");
+                                if (info.length >= 5) {
+                                    // Gắn dữ liệu vào từng hàng
+                                    HBox row = createItemRow(info[0], info[1], info[2], info[3], info[4]);
+                                    vboxMyItems.getChildren().add(row);
+                                }
                             }
-                        }
-                    });
+                        });
+                    }
                 }
-            } catch (Exception e) { e.printStackTrace(); }
+            } catch (Exception e) { 
+                // Không in stack trace liên tục để tránh rác terminal nếu mất mạng
+            }
         }).start();
     }
 
@@ -285,7 +296,9 @@ public class SellerController implements Initializable {
 
         Button btnDelete = new Button("XÓA");
         btnDelete.setStyle("-fx-background-color: #D00000; -fx-text-fill: white; -fx-border-color: black; -fx-font-weight: 900; -fx-font-size: 9px; -fx-padding: 3 8; -fx-cursor: hand;");
-        btnDelete.setOnAction(e -> handleDeleteItem(id, name));
+        
+        // 🔴 ĐÃ SỬA Ở ĐÂY: Truyền thêm 'row' vào hàm xóa
+        btnDelete.setOnAction(e -> handleDeleteItem(id, name, row));
 
         actionBox.getChildren().addAll(btnView, btnDelete);
         row.getChildren().addAll(lblId, lblName, lblStart, lblCurrent, lblBidder, actionBox);
@@ -304,7 +317,8 @@ public class SellerController implements Initializable {
         alert.showAndWait();
     }
 
-    private void handleDeleteItem(String id, String name) {
+    // 🔴 ĐÃ SỬA Ở ĐÂY: Thêm tham số 'rowToRemove'
+    private void handleDeleteItem(String id, String name, HBox rowToRemove) {
         Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
         confirm.setTitle("Xác nhận xóa");
         confirm.setHeaderText("Bạn muốn xóa phiên đấu giá: " + name + "?");
@@ -312,20 +326,43 @@ public class SellerController implements Initializable {
 
         Optional<ButtonType> result = confirm.showAndWait();
         if (result.isPresent() && result.get() == ButtonType.OK) {
-            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
-                 PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
-                 BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
+            
+            // 🛡️ CHỐT CHẶN BẢO VỆ: XÓA NGAY LẬP TỨC TRÊN GIAO DIỆN
+            // Làm cho thẻ biến mất tức thì để người dùng không thể bấm 2 lần
+            vboxMyItems.getChildren().remove(rowToRemove);
 
-                out.println("DELETE_PRODUCT;" + id);
-                String response = in.readLine();
+            // 1. Chạy ngầm bằng Thread để kết nối Server
+            new Thread(() -> {
+                try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+                     PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
+                     BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
-                if (response != null && response.startsWith("SUCCESS")) {
-                    showAlert(Alert.AlertType.INFORMATION, "Thành công", "Đã xóa sản phẩm!");
-                    loadMyItems(); // Tải lại bảng ngay lập tức
-                } else {
-                    showAlert(Alert.AlertType.ERROR, "Lỗi", "Không thể xóa sản phẩm này.");
+                    // Gửi lệnh xóa
+                    out.println("DELETE_PRODUCT;" + id);
+                    String response = in.readLine();
+
+                    // 2. Quay lại luồng giao diện chính để thông báo
+                    Platform.runLater(() -> {
+                        if (response != null && response.startsWith("SUCCESS")) {
+                            lastItemsData = ""; // Xóa bộ nhớ đệm
+                            showAlert(Alert.AlertType.INFORMATION, "Thành công", "Đã xóa sản phẩm khỏi hệ thống!");
+                        } else {
+                            // Xóa lỗi: Khôi phục lại giao diện và báo lỗi
+                            lastItemsData = "";
+                            loadMyItems(); 
+                            String errorMsg = (response != null && response.contains(";")) ? response.split(";")[1] : "Không thể xóa sản phẩm này.";
+                            showAlert(Alert.AlertType.ERROR, "Lỗi", errorMsg);
+                        }
+                    });
+                } catch (Exception e) {
+                    e.printStackTrace();
+                    Platform.runLater(() -> {
+                        lastItemsData = "";
+                        loadMyItems(); // Khôi phục giao diện nếu mất mạng
+                        showAlert(Alert.AlertType.ERROR, "Lỗi kết nối", "Không thể kết nối tới Server để thực hiện lệnh xóa.");
+                    });
                 }
-            } catch (Exception e) { e.printStackTrace(); }
+            }).start();
         }
     }
 
@@ -333,8 +370,11 @@ public class SellerController implements Initializable {
     // 5. ĐĂNG XUẤT
     // ==========================================
     @FXML
-    void handleLogout(ActionEvent event) {
+    void handleLogout(MouseEvent event) {
         try {
+            if (autoUpdateTimeline != null) {
+                autoUpdateTimeline.stop(); // Dừng bộ đếm khi đăng xuất
+            }
             UserSession.currentUser = "";
             UserSession.role = "";
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/uet/auction/client/view/Login.fxml"));
@@ -353,10 +393,11 @@ public class SellerController implements Initializable {
         alert.setContentText(content);
         alert.showAndWait();
     }
+    
     // 1. Hàm cập nhật số dư thời gian thực
     private void loadSellerBalance() {
         new Thread(() -> {
-            try (Socket socket = new Socket("192.168.1.13", 8080);
+            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
                  
@@ -365,10 +406,10 @@ public class SellerController implements Initializable {
                 if (response != null && response.startsWith("SUCCESS;")) {
                     String balance = response.split(";")[1];
                     
-                    // Chỉ cập nhật giao diện nếu số dư có thay đổi (ví dụ: vừa bán được hàng)
+                    // Chỉ cập nhật giao diện nếu số dư có thay đổi
                     if (!balance.equals(lastBalanceData)) {
                         lastBalanceData = balance;
-                        javafx.application.Platform.runLater(() -> lblSellerBalance.setText(balance + " VNĐ"));
+                        Platform.runLater(() -> lblSellerBalance.setText(balance + " VNĐ"));
                     }
                 }
             } catch (Exception e) { /* Lỗi kết nối ngầm không cần báo ra UI */ }
@@ -378,7 +419,7 @@ public class SellerController implements Initializable {
 
     // --- Hàm phụ trợ gửi lệnh lên Server ---
     private void sendFinanceRequest(String command, String amount) {
-        try (Socket socket = new Socket("192.168.1.13", 8080);
+        try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
              PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
              BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
             
@@ -386,19 +427,14 @@ public class SellerController implements Initializable {
             String resp = in.readLine();
             if (resp != null && resp.startsWith("SUCCESS")) {
                 showAlert(Alert.AlertType.INFORMATION, "Thành công", resp.split(";")[1]);
-                loadSellerBalance(); // Cập nhật lại ngay sau khi rút (vì rút sẽ bị trừ tiền tạm thời)
+                lastBalanceData = ""; // Ép tải lại số dư
+                loadSellerBalance(); 
             } else {
                 showAlert(Alert.AlertType.ERROR, "Lỗi", resp.split(";")[1]);
             }
         } catch (Exception e) { e.printStackTrace(); }
     }
 
-    private String showInputDialog(String title, String header) {
-        javafx.scene.control.TextInputDialog dialog = new javafx.scene.control.TextInputDialog("100000");
-        dialog.setTitle(title);
-        dialog.setHeaderText(header);
-        return dialog.showAndWait().orElse(null);
-    }
     // --- ĐIỀU HƯỚNG NẠP/RÚT QUA POPUP MỚI ---
     @FXML
     void handleRequestDeposit(ActionEvent event) {
@@ -424,7 +460,6 @@ public class SellerController implements Initializable {
             Button btnCancel = (Button) popupContent.lookup("#btnPopupCancel");
 
             lblTitle.setText(type.equals("DEPOSIT") ? "NẠP TIỀN VÀO VÍ" : "RÚT TIỀN KHỎI VÍ");
-            // Lấy số dư hiện tại của Seller (Đảm bảo biến này đã được load)
             lblCurrentBal.setText(lblSellerBalance != null ? lblSellerBalance.getText() : "0 VNĐ");
             
             cbMethod.setItems(FXCollections.observableArrayList("Ngân hàng", "Ví Momo", "Thẻ tín dụng"));

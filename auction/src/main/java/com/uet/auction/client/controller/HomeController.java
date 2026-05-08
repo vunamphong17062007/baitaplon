@@ -67,8 +67,8 @@ public class HomeController implements Initializable {
 
     private void loadLiveAuctions() {
         new Thread(() -> {
-            // Lưu ý: Hãy kiểm tra IP 192.168.1.13 có đúng là IP máy Server hiện tại không nhé!
-            try (Socket socket = new Socket("192.168.1.13", 8080); 
+            // Lưu ý: Hãy kiểm tra IP 192.168.71.15 có đúng là IP máy Server hiện tại không nhé!
+            try (Socket socket = new Socket("192.168.71.15", 8080); 
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -247,7 +247,7 @@ public class HomeController implements Initializable {
             long bidAmount = Long.parseLong(txtBidAmount.getText().trim());
             
             // Gửi lệnh lên Server
-            try (Socket socket = new Socket("192.168.1.13", 8080); // Đổi IP nếu chạy 2 máy
+            try (Socket socket = new Socket("192.168.71.15", 8080); // Đổi IP nếu chạy 2 máy
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -323,7 +323,7 @@ public class HomeController implements Initializable {
     public void loadBalance() {
         loadBalanceRealTime();
         new Thread(() -> {
-            try (Socket socket = new Socket("192.168.1.13", 8080);
+            try (Socket socket = new Socket("192.168.71.15", 8080);
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -348,7 +348,7 @@ public class HomeController implements Initializable {
     @FXML
     private void loadBalanceRealTime() {
         new Thread(() -> {
-            try (Socket socket = new Socket("192.168.1.13", 8080);
+            try (Socket socket = new Socket("192.168.71.15", 8080);
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -488,7 +488,7 @@ public class HomeController implements Initializable {
     // --- 3. HÀM GỬI LỆNH LÊN SERVER ---
     private void sendFinanceRequest(String command, String amount) {
         new Thread(() -> {
-            try (Socket socket = new Socket("192.168.1.13", 8080);
+            try (Socket socket = new Socket("192.168.71.15", 8080);
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
                 
