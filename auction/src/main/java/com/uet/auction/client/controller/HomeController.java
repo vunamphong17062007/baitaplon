@@ -13,6 +13,7 @@ import java.time.format.DateTimeFormatter;
 
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
+import javafx.scene.input.MouseEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.fxml.Initializable;
@@ -29,6 +30,8 @@ import javafx.stage.StageStyle;
 import javafx.collections.FXCollections;
 
 public class HomeController implements Initializable {
+    @FXML private Label lblActiveCount;
+    @FXML private Label lblEndingSoon;
     @FXML private StackPane rootStackPane;
     @FXML private VBox vboxAuctionList;
     @FXML private VBox vboxBidHistory;
@@ -48,6 +51,7 @@ public class HomeController implements Initializable {
     private String lastAuctionData = "";
     private Timeline balanceTimer;
     private Timeline auctionTimer;
+    private String currentFilter = "ALL";
 
     @Override
     public void initialize(URL location, ResourceBundle resources) {
@@ -67,8 +71,8 @@ public class HomeController implements Initializable {
 
     private void loadLiveAuctions() {
         new Thread(() -> {
-            // Lưu ý: Hãy kiểm tra IP 192.168.71.15 có đúng là IP máy Server hiện tại không nhé!
-            try (Socket socket = new Socket("192.168.71.15", 8080); 
+            // Lưu ý: Hãy kiểm tra IP 192.168.1.13 có đúng là IP máy Server hiện tại không nhé!
+            try (Socket socket = new Socket("192.168.1.13", 8080); 
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -77,33 +81,66 @@ public class HomeController implements Initializable {
 
                 if (response != null && response.startsWith("SUCCESS;")) {
                     String data = response.length() > 8 ? response.substring(8) : "";
-                    System.out.println("📦 Dữ liệu thô từ Server: " + data);
                     
                     if (data.equals(lastAuctionData)) return; 
                     lastAuctionData = data;
 
                     Platform.runLater(() -> {
                         vboxAuctionList.getChildren().clear();
-                        if (!data.isEmpty()) {
-                            String[] items = data.split(";", -1);
-                            for (String itemStr : items) {
-                                String[] p = itemStr.split("#", -1);
-                                // PHẢI KHỚP 7 CỘT: id(0), name(1), price(2), time(3), image(4), category(5), details(6)
-                                if(p.length >= 7) { 
-                                    HBox card = createAuctionCard(
-                                        Integer.parseInt(p[0]), 
-                                        p[1], 
-                                        Long.parseLong(p[2]), 
-                                        p[3], 
-                                        p[4],
-                                        p[5], // Category mới
-                                        p[6]  // SpecificDetails mới
-                                    );
-                                    vboxAuctionList.getChildren().add(card);
-                                }else {
-                                    System.out.println("❌ LỖI: Sản phẩm bị thiếu cột (Chỉ có " + p.length + " cột) -> BỎ QUA!");
-                                }
+                        
+                        // 🔴 TRƯỜNG HỢP TRỐNG: Cập nhật số lượng về 0
+                        if (data.isEmpty()) {
+                            if (lblActiveCount != null) {
+                                lblActiveCount.setText("ĐANG DIỄN RA (0)");
                             }
+                            return;
+                        }
+
+                        String[] items = data.split(";", -1);
+                        int activeCount = 0; // Vẫn đếm tổng toàn bộ để cập nhật lên Tab 1
+
+                        for (String itemStr : items) {
+                            if (itemStr.trim().isEmpty()) continue; 
+                            
+                            String[] p = itemStr.split("#", -1);
+                            if(p.length >= 7) { 
+                                // --- TÍNH THỜI GIAN CÒN LẠI ---
+                                long remainingMs = 0;
+                                try {
+                                    java.sql.Timestamp endTime = java.sql.Timestamp.valueOf(p[3]);
+                                    remainingMs = endTime.getTime() - System.currentTimeMillis();
+                                } catch (Exception e) {}
+
+                                // Luôn đếm tổng số lượng đang chạy (Bất kể tab nào)
+                                if (remainingMs > 0) {
+                                    activeCount++;
+                                }
+
+                                // 🔴 BỘ LỌC: SẮP KẾT THÚC (Dưới 15 Phút = 900,000 mili-giây)
+                                if (currentFilter.equals("ENDING_SOON")) {
+                                    // Bỏ qua nếu thời gian còn lại lớn hơn 15 phút hoặc đã hết hạn
+                                    if (remainingMs > 900000 || remainingMs <= 0) {
+                                        continue; 
+                                    }
+                                }
+
+                                // Nếu qua được bộ lọc thì tiến hành vẽ thẻ
+                                HBox card = createAuctionCard(
+                                    Integer.parseInt(p[0]), 
+                                    p[1], 
+                                    Long.parseLong(p[2]), 
+                                    p[3], 
+                                    p[4],
+                                    p[5], 
+                                    p[6]  
+                                );
+                                vboxAuctionList.getChildren().add(card);
+                            }
+                        }
+                        
+                        // Cập nhật TỔNG số lượng lên Label TAB 1 (Luôn hiển thị tổng chuẩn xác)
+                        if (lblActiveCount != null) {
+                            lblActiveCount.setText("ĐANG DIỄN RA (" + activeCount + ")");
                         }
                     });
                 }
@@ -247,7 +284,7 @@ public class HomeController implements Initializable {
             long bidAmount = Long.parseLong(txtBidAmount.getText().trim());
             
             // Gửi lệnh lên Server
-            try (Socket socket = new Socket("192.168.71.15", 8080); // Đổi IP nếu chạy 2 máy
+            try (Socket socket = new Socket("192.168.1.13", 8080); // Đổi IP nếu chạy 2 máy
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -323,7 +360,7 @@ public class HomeController implements Initializable {
     public void loadBalance() {
         loadBalanceRealTime();
         new Thread(() -> {
-            try (Socket socket = new Socket("192.168.71.15", 8080);
+            try (Socket socket = new Socket("192.168.1.13", 8080);
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -348,7 +385,7 @@ public class HomeController implements Initializable {
     @FXML
     private void loadBalanceRealTime() {
         new Thread(() -> {
-            try (Socket socket = new Socket("192.168.71.15", 8080);
+            try (Socket socket = new Socket("192.168.1.13", 8080);
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -488,7 +525,7 @@ public class HomeController implements Initializable {
     // --- 3. HÀM GỬI LỆNH LÊN SERVER ---
     private void sendFinanceRequest(String command, String amount) {
         new Thread(() -> {
-            try (Socket socket = new Socket("192.168.71.15", 8080);
+            try (Socket socket = new Socket("192.168.1.13", 8080);
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
                 
@@ -514,5 +551,34 @@ public class HomeController implements Initializable {
                 e.printStackTrace();
             }
         }).start();
+    }
+    @FXML
+    void handleShowAll(MouseEvent event) {
+        currentFilter = "ALL";
+        // Bật sáng tab ĐANG DIỄN RA
+        lblActiveCount.getStyleClass().remove("tab-inactive");
+        if (!lblActiveCount.getStyleClass().contains("tab-active")) lblActiveCount.getStyleClass().add("tab-active");
+        
+        // Làm tối tab SẮP KẾT THÚC
+        lblEndingSoon.getStyleClass().remove("tab-active");
+        if (!lblEndingSoon.getStyleClass().contains("tab-inactive")) lblEndingSoon.getStyleClass().add("tab-inactive");
+        
+        lastAuctionData = ""; // Ép hệ thống vẽ lại bảng ngay lập tức
+        loadLiveAuctions();
+    }
+
+    @FXML
+    void handleShowEndingSoon(MouseEvent event) {
+        currentFilter = "ENDING_SOON";
+        // Bật sáng tab SẮP KẾT THÚC
+        lblEndingSoon.getStyleClass().remove("tab-inactive");
+        if (!lblEndingSoon.getStyleClass().contains("tab-active")) lblEndingSoon.getStyleClass().add("tab-active");
+        
+        // Làm tối tab ĐANG DIỄN RA
+        lblActiveCount.getStyleClass().remove("tab-active");
+        if (!lblActiveCount.getStyleClass().contains("tab-inactive")) lblActiveCount.getStyleClass().add("tab-inactive");
+        
+        lastAuctionData = ""; // Ép hệ thống vẽ lại bảng ngay lập tức
+        loadLiveAuctions();
     }
 }

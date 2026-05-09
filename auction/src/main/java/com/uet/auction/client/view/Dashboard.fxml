@@ -51,16 +51,13 @@
                   <Region prefHeight="20.0" />
                   
                   <HBox>
-                     <Label text="ĐANG DIỄN RA (12)" styleClass="tab-active" style="-fx-padding: 10 20;" />
-                     <Label text="SẮP KẾT THÚC" styleClass="tab-inactive" style="-fx-padding: 10 20; -fx-margin-left: -3px;" />
-                     <Label text="ĐÃ LƯU" styleClass="tab-inactive" style="-fx-padding: 10 20; -fx-margin-left: -3px;" />
-                  </HBox>
-
-                  <HBox spacing="20.0" style="-fx-background-color: rgba(0,0,0,0.4); -fx-border-color: black; -fx-border-width: 3px; -fx-padding: 10 20;">
-                     <Label text="HÌNH ẢNH" prefWidth="120" style="-fx-text-fill: white; -fx-opacity: 0.5; -fx-font-weight: 900; -fx-font-size: 10px;" />
-                     <Label text="THÔNG TIN SẢN PHẨM" HBox.hgrow="ALWAYS" maxWidth="Infinity" style="-fx-text-fill: white; -fx-opacity: 0.5; -fx-font-weight: 900; -fx-font-size: 10px;" />
-                     <Label text="GIÁ HIỆN TẠI" prefWidth="150" style="-fx-text-fill: white; -fx-opacity: 0.5; -fx-font-weight: 900; -fx-font-size: 10px;" />
-                     <Label text="THỜI GIAN CÒN LẠI" prefWidth="150" style="-fx-text-fill: white; -fx-opacity: 0.5; -fx-font-weight: 900; -fx-font-size: 10px;" />
+                     <HBox>
+                        <Label fx:id="lblActiveCount" onMouseClicked="#handleShowAll" text="ĐANG DIỄN RA (0)" styleClass="tab-active" style="-fx-padding: 10 20; -fx-cursor: hand;" />
+                        
+                        <Label fx:id="lblEndingSoon" onMouseClicked="#handleShowEndingSoon" text="SẮP KẾT THÚC" styleClass="tab-inactive" style="-fx-padding: 10 20; -fx-margin-left: -3px; -fx-cursor: hand;" />
+                        
+                        <Label text="ĐÃ LƯU" styleClass="tab-inactive" style="-fx-padding: 10 20; -fx-margin-left: -3px; -fx-cursor: hand;" />
+                     </HBox>
                   </HBox>
                   <Region prefHeight="15.0" />
 

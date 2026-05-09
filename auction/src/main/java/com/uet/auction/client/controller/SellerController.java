@@ -1,6 +1,8 @@
 package com.uet.auction.client.controller;
 
 import javafx.animation.Timeline;
+import javafx.animation.KeyFrame;
+import javafx.util.Duration;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
@@ -46,7 +48,7 @@ public class SellerController implements Initializable {
     @FXML private VBox paneUploadImage;
     @FXML private Label lblSellerBalance;
 
-    private final String SERVER_IP = "192.168.71.15"; // Đổi thành IP LAN nếu chạy 2 máy
+    private final String SERVER_IP = "192.168.1.13"; // Đổi thành IP LAN nếu chạy 2 máy
     private final int SERVER_PORT = 8080;
     private File selectedImageFile = null;
     private String lastBalanceData = "";
@@ -254,9 +256,9 @@ public class SellerController implements Initializable {
                             String[] items = dataStr.split(";");
                             for (String item : items) {
                                 String[] info = item.split(",");
-                                if (info.length >= 5) {
-                                    // Gắn dữ liệu vào từng hàng
-                                    HBox row = createItemRow(info[0], info[1], info[2], info[3], info[4]);
+                                if (info.length >= 7) {
+                                    // 🔴 ĐÃ SỬA: Gọi thẳng hàm, không truyền HBox ảo vào nữa
+                                    HBox row = createItemRow(info[0], info[1], info[2], info[3], info[4], info[5], info[6]);
                                     vboxMyItems.getChildren().add(row);
                                 }
                             }
@@ -269,40 +271,90 @@ public class SellerController implements Initializable {
         }).start();
     }
 
-    private HBox createItemRow(String id, String name, String startPrice, String currentPrice, String bidder) {
-        HBox row = new HBox();
-        row.setStyle("-fx-background-color: #1a1a2e; -fx-border-color: #333; -fx-border-width: 0 0 1px 0; -fx-padding: 15px;");
+    // 🔴 ĐÃ SỬA: Xóa tham số HBox rowToRemove ở cuối
+    private HBox createItemRow(String id, String name, String endTimeMsStr, String startPrice, String currentPrice, String bidder, String status) {
+        
+        HBox row = new HBox(10.0); 
+        row.setStyle("-fx-background-color: transparent; -fx-border-color: #333; -fx-border-width: 0 0 1px 0; -fx-padding: 15px;");
         row.setAlignment(Pos.CENTER_LEFT);
 
-        Label lblId = new Label("#" + id); lblId.setPrefWidth(80); lblId.setStyle("-fx-text-fill: #D00000; -fx-font-weight: bold;");
+        // ... (Các đoạn code tạo Label CỘT MÃ, CỘT TÊN, CÒN LẠI, GIÁ... bạn giữ nguyên nhé) ...
+        Label lblId = new Label("#" + id); 
+        lblId.setPrefWidth(50); 
+        lblId.setStyle("-fx-text-fill: #D00000; -fx-font-weight: bold;");
         
-        Label lblName = new Label(name); lblName.setMaxWidth(Double.MAX_VALUE); HBox.setHgrow(lblName, Priority.ALWAYS);
+        Label lblName = new Label(name); 
+        lblName.setMaxWidth(Double.MAX_VALUE); 
+        HBox.setHgrow(lblName, Priority.ALWAYS);
         lblName.setStyle("-fx-text-fill: white; -fx-font-weight: bold;");
 
-        Label lblStart = new Label(startPrice + "đ"); lblStart.setPrefWidth(120); lblStart.setStyle("-fx-text-fill: #aaa;");
+        Label lblTime = new Label("--:--:--");
+        lblTime.setPrefWidth(80);
+        lblTime.setAlignment(Pos.CENTER);
+        lblTime.setStyle("-fx-text-fill: #eab308; -fx-font-weight: bold; -fx-font-size: 11px;");
+
+        Label lblStart = new Label(startPrice + "đ"); 
+        lblStart.setPrefWidth(100); 
+        lblStart.setAlignment(Pos.CENTER_RIGHT);
+        lblStart.setStyle("-fx-text-fill: #aaa;");
         
-        Label lblCurrent = new Label(currentPrice + "đ"); lblCurrent.setPrefWidth(120); 
+        Label lblCurrent = new Label(currentPrice + "đ"); 
+        lblCurrent.setPrefWidth(100); 
+        lblCurrent.setAlignment(Pos.CENTER_RIGHT);
         lblCurrent.setStyle("-fx-text-fill: #4ade80; -fx-font-weight: bold;");
 
-        Label lblBidder = new Label(bidder); lblBidder.setPrefWidth(100); 
-        lblBidder.setAlignment(Pos.CENTER_RIGHT); lblBidder.setStyle("-fx-text-fill: #ffb4a8; -fx-font-weight: bold;");
+        Label lblBidder = new Label(bidder.equals("CHƯA CÓ") ? "---" : bidder); 
+        lblBidder.setPrefWidth(90); 
+        lblBidder.setAlignment(Pos.CENTER);
+        lblBidder.setStyle("-fx-text-fill: #ffb4a8; -fx-font-weight: bold;");
 
-        // KHỐI NÚT HÀNH ĐỘNG (XEM / XÓA)
-        HBox actionBox = new HBox(5); actionBox.setAlignment(Pos.CENTER_RIGHT); actionBox.setPrefWidth(100);
+        Label lblStatus = new Label();
+        lblStatus.setPrefWidth(90);
+        lblStatus.setAlignment(Pos.CENTER);
 
+        // ... (Khối try-catch đếm ngược thời gian Timeline giữ nguyên) ...
+        try {
+            long endTimeMs = Long.parseLong(endTimeMsStr);
+            Timeline countdown = new Timeline(new javafx.animation.KeyFrame(javafx.util.Duration.seconds(1), e -> {
+                long remainingMs = endTimeMs - System.currentTimeMillis();
+                if (remainingMs <= 0 || status.equals("COMPLETED")) {
+                    lblTime.setText("HẾT GIỜ");
+                    lblTime.setStyle("-fx-text-fill: #8c8c8c; -fx-font-weight: bold; -fx-font-size: 11px;");
+                    lblStatus.setText("🔴 ĐÃ CHỐT");
+                    lblStatus.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 10px;");
+                } else {
+                    long h = remainingMs / 3600000;
+                    long m = (remainingMs % 3600000) / 60000;
+                    long s = (remainingMs % 60000) / 1000;
+                    lblTime.setText(String.format("%02d:%02d:%02d", h, m, s));
+                    lblStatus.setText("🟢 ĐANG CHẠY");
+                    lblStatus.setStyle("-fx-text-fill: #4ade80; -fx-font-weight: bold; -fx-font-size: 10px;");
+                }
+            }));
+            countdown.setCycleCount(Timeline.INDEFINITE);
+            countdown.play();
+        } catch (Exception ex) {
+            lblTime.setText("Lỗi T/G");
+        }
+
+        // 8. CỘT THAO TÁC
+        HBox actionBox = new HBox(5); 
+        actionBox.setAlignment(Pos.CENTER); 
+        actionBox.setPrefWidth(90);
+        
         Button btnView = new Button("XEM");
-        btnView.setStyle("-fx-background-color: white; -fx-text-fill: black; -fx-border-color: black; -fx-font-weight: 900; -fx-font-size: 9px; -fx-padding: 3 8; -fx-cursor: hand;");
+        btnView.setStyle("-fx-background-color: white; -fx-text-fill: black; -fx-font-weight: 900; -fx-font-size: 9px; -fx-cursor: hand;");
         btnView.setOnAction(e -> showItemDetails(id, name, startPrice, currentPrice, bidder));
 
         Button btnDelete = new Button("XÓA");
-        btnDelete.setStyle("-fx-background-color: #D00000; -fx-text-fill: white; -fx-border-color: black; -fx-font-weight: 900; -fx-font-size: 9px; -fx-padding: 3 8; -fx-cursor: hand;");
+        btnDelete.setStyle("-fx-background-color: #D00000; -fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 9px; -fx-cursor: hand;");
         
-        // 🔴 ĐÃ SỬA Ở ĐÂY: Truyền thêm 'row' vào hàm xóa
+        // 🔴 ĐÃ SỬA Ở ĐÂY: Truyền chính biến 'row' của hàm này vào lệnh xóa
         btnDelete.setOnAction(e -> handleDeleteItem(id, name, row));
 
         actionBox.getChildren().addAll(btnView, btnDelete);
-        row.getChildren().addAll(lblId, lblName, lblStart, lblCurrent, lblBidder, actionBox);
-        
+
+        row.getChildren().addAll(lblId, lblName, lblTime, lblStart, lblCurrent, lblBidder, lblStatus, actionBox);
         return row;
     }
 

@@ -1,16 +1,14 @@
 package com.uet.auction.server.dao;
+
 import com.uet.auction.server.model.Product;
-
-
 import com.uet.auction.server.util.DatabaseConnection;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 
-public class ProductDAO { // Đã đổi tên class
+public class ProductDAO { 
     
-    // 1. Thêm sản phẩm (Đã nâng cấp hỗ trợ đa hình - Polymorphism)
     // 1. Thêm sản phẩm (Đã nâng cấp trả về ID mới tạo)
     public String addProduct(Product product, int durationHours, String imageName) {
         String sql = "INSERT INTO products (name, start_price, current_price, end_time, seller_username, image_path, highest_bidder, category, specific_details) " +
@@ -55,27 +53,42 @@ public class ProductDAO { // Đã đổi tên class
     biệt được đóng gói bởi lớp Con (Vehicle, FineArt), Database chỉ làm nhiệm vụ lưu trữ. Khi load lên, Server 
     */
 
-    // 2. Lấy danh sách sản phẩm CỦA TÔI
+    // ============================================================
+    // 2. Lấy danh sách sản phẩm CỦA TÔI (ĐÃ CẬP NHẬT ĐỂ LẤY THÊM THỜI GIAN VÀ TRẠNG THÁI)
+    // ============================================================
     public String getMyProducts(String username) {
         StringBuilder result = new StringBuilder();
-        String sql = "SELECT id, name, start_price, current_price, highest_bidder FROM products WHERE seller_username = ? ORDER BY id DESC";        
+        // 🔴 ĐÃ SỬA: Lấy thêm end_time và status từ Database
+        String sql = "SELECT id, name, start_price, current_price, highest_bidder, end_time, status FROM products WHERE seller_username = ? ORDER BY id DESC";        
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setString(1, username);
             try (ResultSet rs = stmt.executeQuery()) {
                 while (rs.next()) {
+                    // Đổi thời gian kết thúc sang mili-giây để Client chạy đếm ngược
+                    long endTimeMs = 0;
+                    if (rs.getTimestamp("end_time") != null) {
+                        endTimeMs = rs.getTimestamp("end_time").getTime();
+                    }
+                    
+                    String status = rs.getString("status");
+                    if (status == null) status = "ACTIVE";
+
+                    // 🔴 ĐÃ SỬA: Ghép thành chuỗi đúng 7 thông tin theo thứ tự:
+                    // ID(0), Tên(1), TG kết thúc(2), Giá khởi điểm(3), Giá hiện tại(4), Bidder(5), Trạng thái(6)
                     result.append(rs.getInt("id")).append(",")
                           .append(rs.getString("name")).append(",")
+                          .append(endTimeMs).append(",")
                           .append(rs.getLong("start_price")).append(",")
                           .append(rs.getLong("current_price")).append(",")
-                          .append(rs.getString("highest_bidder")).append(";");
+                          .append(rs.getString("highest_bidder")).append(",")
+                          .append(status).append(";");
                 }
             }
         } catch (Exception e) { e.printStackTrace(); }
         return result.toString();
     }
 
-    // 3. Lấy TOÀN BỘ sản phẩm đang đấu giá (Trang chủ)
     // 3. Lấy TOÀN BỘ sản phẩm đang đấu giá (Trang chủ)
     public String getAllActiveProducts() {
         StringBuilder sb = new StringBuilder();
@@ -126,8 +139,6 @@ public class ProductDAO { // Đã đổi tên class
             
         } catch (Exception e) { 
             // 🛡️ LỚP KHIÊN: Tuyệt đối không dùng e.printStackTrace() ở đây.
-            // Việc dùng e.getMessage() sẽ chỉ in ra lỗi ngắn gọn (VD: Lỗi khóa ngoại)
-            // Ngăn chặn hoàn toàn việc Terminal bị ngập lụt bởi chuỗi ảnh Base64
             System.err.println("❌ Lỗi CSDL khi xóa sản phẩm #" + productId + ": " + e.getMessage());
             return false; 
         }
@@ -145,7 +156,6 @@ public class ProductDAO { // Đã đổi tên class
     }
 
     // 6. Hàm xử lý Đặt giá (Giữ nguyên logic cực xịn của bạn)
-    // HÀM ĐẶT GIÁ CHỐNG TRANH CHẤP DỮ LIỆU (ANTI-RACE CONDITION)
     // HÀM ĐẶT GIÁ TỐI THƯỢNG (ANTI-RACE CONDITION + XỬ LÝ TÀI CHÍNH TỰ ĐỘNG)
     public String placeBid(int productId, String bidderUsername, long bidAmount) {
         String result = "FAIL;Lỗi hệ thống";
@@ -244,6 +254,7 @@ public class ProductDAO { // Đã đổi tên class
         }
         return result;
     }
+
     // ============================================================
     // LẤY LỊCH SỬ ĐẶT GIÁ (TOP 10 LẦN GẦN NHẤT)
     // ============================================================
@@ -259,9 +270,8 @@ public class ProductDAO { // Đã đổi tên class
                 while (rs.next()) {
                     String name = rs.getString("bidder_username");
                     long price = rs.getLong("bid_amount");
-                    String time = rs.getTimestamp("bid_time").toString().substring(11, 19); // Lấy HH:mm:ss
+                    String time = rs.getTimestamp("bid_time").toString().substring(11, 19); 
                     
-                    // Ghép thành chuỗi: thong,150000,10:30:05;
                     sb.append(name).append(",").append(price).append(",").append(time).append(";");
                 }
             }
