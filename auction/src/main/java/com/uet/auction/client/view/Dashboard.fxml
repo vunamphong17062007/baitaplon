@@ -56,7 +56,7 @@
                         
                         <Label fx:id="lblEndingSoon" onMouseClicked="#handleShowEndingSoon" text="SẮP KẾT THÚC" styleClass="tab-inactive" style="-fx-padding: 10 20; -fx-margin-left: -3px; -fx-cursor: hand;" />
                         
-                        <Label text="ĐÃ LƯU" styleClass="tab-inactive" style="-fx-padding: 10 20; -fx-margin-left: -3px; -fx-cursor: hand;" />
+                        <Label fx:id="lblSaved" onMouseClicked="#handleShowSaved" text="ĐÃ LƯU" styleClass="tab-inactive" style="-fx-padding: 10 20; -fx-margin-left: -3px; -fx-cursor: hand;" />
                      </HBox>
                   </HBox>
                   <Region prefHeight="15.0" />

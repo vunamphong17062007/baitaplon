@@ -31,6 +31,7 @@ import javafx.collections.FXCollections;
 
 public class HomeController implements Initializable {
     @FXML private Label lblActiveCount;
+    @FXML private Label lblSaved;
     @FXML private Label lblEndingSoon;
     @FXML private StackPane rootStackPane;
     @FXML private VBox vboxAuctionList;
@@ -52,7 +53,7 @@ public class HomeController implements Initializable {
     private Timeline balanceTimer;
     private Timeline auctionTimer;
     private String currentFilter = "ALL";
-
+    private java.util.Set<Integer> savedProductIds = new java.util.HashSet<>();
     @Override
     public void initialize(URL location, ResourceBundle resources) {
         loadLiveAuctions();
@@ -104,6 +105,7 @@ public class HomeController implements Initializable {
                             
                             String[] p = itemStr.split("#", -1);
                             if(p.length >= 7) { 
+                                int id = Integer.parseInt(p[0]);
                                 // --- TÍNH THỜI GIAN CÒN LẠI ---
                                 long remainingMs = 0;
                                 try {
@@ -123,17 +125,14 @@ public class HomeController implements Initializable {
                                         continue; 
                                     }
                                 }
+                                if (currentFilter.equals("ENDING_SOON")) {
+                                    if (remainingMs > 900000 || remainingMs <= 0) continue;
+                                } else if (currentFilter.equals("SAVED")) {
+                                    if (!savedProductIds.contains(id)) continue; // Nếu ID không nằm trong danh sách đã lưu thì bỏ qua
+                                }
 
                                 // Nếu qua được bộ lọc thì tiến hành vẽ thẻ
-                                HBox card = createAuctionCard(
-                                    Integer.parseInt(p[0]), 
-                                    p[1], 
-                                    Long.parseLong(p[2]), 
-                                    p[3], 
-                                    p[4],
-                                    p[5], 
-                                    p[6]  
-                                );
+                               HBox card = createAuctionCard(id, p[1], Long.parseLong(p[2]), p[3], p[4], p[5], p[6]);
                                 vboxAuctionList.getChildren().add(card);
                             }
                         }
@@ -268,6 +267,31 @@ public class HomeController implements Initializable {
         btnDetail.setPrefSize(100, 50); btnDetail.getStyleClass().add("neo-btn-white"); btnDetail.setStyle("-fx-text-alignment: center;");
         btnDetail.setOnAction(event -> card.getOnMouseClicked().handle(null));
         card.getChildren().addAll(imageContainer, info, btnDetail);
+        
+        Button btnSave = new Button("LƯU");
+    
+    // Thiết lập trạng thái ban đầu dựa trên danh sách đã lưu
+        if (savedProductIds.contains(id)) {
+            btnSave.setStyle("-fx-background-color: #facc15; -fx-text-fill: black; -fx-font-weight: bold;");
+        } else {
+            btnSave.setStyle("-fx-background-color: #334155; -fx-text-fill: white;");
+        }
+
+        btnSave.setOnAction(e -> {
+            if (savedProductIds.contains(id)) {
+                // Hủy lưu
+                savedProductIds.remove(id);
+                btnSave.setStyle("-fx-background-color: #334155; -fx-text-fill: white;");
+                if (currentFilter.equals("SAVED")) {
+                    loadLiveAuctions(); // Làm mới danh sách nếu đang ở tab Đã lưu
+                }
+            } else {
+                // Lưu sản phẩm
+                savedProductIds.add(id);
+                btnSave.setStyle("-fx-background-color: #facc15; -fx-text-fill: black; -fx-font-weight: bold;");
+            }
+        });
+        card.getChildren().add(btnSave);
         return card;
     }
 
@@ -552,33 +576,72 @@ public class HomeController implements Initializable {
             }
         }).start();
     }
+    private void resetTabStyles() {
+        Label[] tabs = {lblActiveCount, lblEndingSoon, lblSaved};
+        for (Label tab : tabs) {
+            // Xóa class active
+            tab.getStyleClass().remove("tab-active");
+            // Thêm class inactive nếu chưa có
+            if (!tab.getStyleClass().contains("tab-inactive")) {
+                tab.getStyleClass().add("tab-inactive");
+            }
+        }
+    }
+
+    // ========================================================
+    // TAB 1: ĐANG DIỄN RA
+    // ========================================================
     @FXML
     void handleShowAll(MouseEvent event) {
         currentFilter = "ALL";
-        // Bật sáng tab ĐANG DIỄN RA
+        
+        resetTabStyles(); // Tắt màu tất cả các tab trước
+        
+        // Bật sáng tab hiện tại
         lblActiveCount.getStyleClass().remove("tab-inactive");
-        if (!lblActiveCount.getStyleClass().contains("tab-active")) lblActiveCount.getStyleClass().add("tab-active");
+        if (!lblActiveCount.getStyleClass().contains("tab-active")) {
+            lblActiveCount.getStyleClass().add("tab-active");
+        }
         
-        // Làm tối tab SẮP KẾT THÚC
-        lblEndingSoon.getStyleClass().remove("tab-active");
-        if (!lblEndingSoon.getStyleClass().contains("tab-inactive")) lblEndingSoon.getStyleClass().add("tab-inactive");
-        
-        lastAuctionData = ""; // Ép hệ thống vẽ lại bảng ngay lập tức
+        lastAuctionData = ""; // Ép tải lại danh sách
         loadLiveAuctions();
     }
 
+    // ========================================================
+    // TAB 2: SẮP KẾT THÚC
+    // ========================================================
     @FXML
     void handleShowEndingSoon(MouseEvent event) {
         currentFilter = "ENDING_SOON";
-        // Bật sáng tab SẮP KẾT THÚC
+        
+        resetTabStyles(); // Tắt màu tất cả các tab trước
+        
+        // Bật sáng tab hiện tại
         lblEndingSoon.getStyleClass().remove("tab-inactive");
-        if (!lblEndingSoon.getStyleClass().contains("tab-active")) lblEndingSoon.getStyleClass().add("tab-active");
+        if (!lblEndingSoon.getStyleClass().contains("tab-active")) {
+            lblEndingSoon.getStyleClass().add("tab-active");
+        }
         
-        // Làm tối tab ĐANG DIỄN RA
-        lblActiveCount.getStyleClass().remove("tab-active");
-        if (!lblActiveCount.getStyleClass().contains("tab-inactive")) lblActiveCount.getStyleClass().add("tab-inactive");
+        lastAuctionData = ""; // Ép tải lại danh sách
+        loadLiveAuctions();
+    }
+
+    // ========================================================
+    // TAB 3: ĐÃ LƯU
+    // ========================================================
+    @FXML
+    void handleShowSaved(MouseEvent event) {
+        currentFilter = "SAVED";
         
-        lastAuctionData = ""; // Ép hệ thống vẽ lại bảng ngay lập tức
+        resetTabStyles(); // Tắt màu tất cả các tab trước
+        
+        // Bật sáng tab hiện tại
+        lblSaved.getStyleClass().remove("tab-inactive");
+        if (!lblSaved.getStyleClass().contains("tab-active")) {
+            lblSaved.getStyleClass().add("tab-active");
+        }
+        
+        lastAuctionData = ""; // Ép tải lại danh sách
         loadLiveAuctions();
     }
 }
