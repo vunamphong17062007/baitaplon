@@ -265,6 +265,45 @@ public class ProductDAO {
         return result;
     }
     // ============================================================
+    // LẤY LỊCH SỬ CÁC PHIÊN CỦA NGƯỜI BÁN (đã kết thúc)
+    // ============================================================
+    public String getSellerHistory(String sellerUsername) {
+        StringBuilder sb = new StringBuilder();
+        // Lấy tất cả phiên đã kết thúc: hoặc hết giờ, hoặc đã chốt COMPLETED
+        String sql = "SELECT id, name, start_price, current_price, end_time, highest_bidder, status " +
+                     "FROM products " +
+                     "WHERE seller_username = ? AND (end_time < NOW() OR status = 'COMPLETED') " +
+                     "ORDER BY end_time DESC";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, sellerUsername);
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    long endTimeMs = rs.getTimestamp("end_time") != null
+                        ? rs.getTimestamp("end_time").getTime() : 0;
+                    String status = rs.getString("status");
+                    if (status == null) status = "EXPIRED";
+                    String bidder = rs.getString("highest_bidder");
+                    if (bidder == null) bidder = "CHƯA CÓ";
+                    // Phiên thất bại: hết giờ mà không có ai đặt -> đổi status rõ ràng
+                    if ("CHƯA CÓ".equals(bidder) && !"COMPLETED".equals(status)) {
+                        status = "EXPIRED";
+                    }
+                    // format: id,name,endTimeMs,startPrice,finalPrice,winner,status
+                    sb.append(rs.getInt("id")).append(",")
+                      .append(rs.getString("name")).append(",")
+                      .append(endTimeMs).append(",")
+                      .append(rs.getLong("start_price")).append(",")
+                      .append(rs.getLong("current_price")).append(",")
+                      .append(bidder).append(",")
+                      .append(status).append(";");
+                }
+            }
+        } catch (Exception e) { e.printStackTrace(); }
+        return sb.toString();
+    }
+
+    // ============================================================
     // LẤY LỊCH SỬ ĐẶT GIÁ (Cập nhật đủ Giờ/Phút/Giây Ngày/Tháng/Năm)
     // ============================================================
     public String getBidHistory(int productId) {

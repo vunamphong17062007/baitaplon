@@ -1,5 +1,10 @@
 package com.uet.auction.client.controller;
 
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.io.PrintWriter;
+import java.net.Socket;
+
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
@@ -13,11 +18,6 @@ import javafx.scene.control.RadioButton;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleGroup;
 import javafx.stage.Stage;
-
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
-import java.io.PrintWriter;
-import java.net.Socket;
 
 public class LoginController {
 
@@ -59,7 +59,7 @@ public class LoginController {
         lblMessage.setText("Đang kết nối đến Server...");
 
         // Kết nối qua mạng LAN với IP của máy chạy Server
-        try (Socket socket = new Socket("192.168.1.13", 8080);
+        try (Socket socket = new Socket("192.168.1.8", 8080);
              PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
              BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -144,7 +144,7 @@ public class LoginController {
             return;
         }
 
-        try (Socket socket = new Socket("192.168.1.13", 8080);
+        try (Socket socket = new Socket("192.168.1.8", 8080);
              PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
              BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 

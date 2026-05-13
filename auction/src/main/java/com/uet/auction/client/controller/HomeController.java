@@ -1,33 +1,39 @@
 package com.uet.auction.client.controller;
 
-import java.io.*;
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.InputStreamReader;
+import java.io.PrintWriter;
 import java.net.Socket;
 import java.net.URL;
-import java.util.Optional;
-import java.util.ResourceBundle;
-import javafx.animation.KeyFrame;
-import javafx.animation.Timeline;
-import javafx.util.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Arrays;
+import java.util.List;
+import java.util.ResourceBundle;
 
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
 import javafx.application.Platform;
+import javafx.collections.FXCollections;
 import javafx.event.ActionEvent;
-import javafx.scene.input.MouseEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.fxml.Initializable;
 import javafx.geometry.Pos;
-import javafx.scene.Parent;
-import javafx.scene.Scene;
-import javafx.scene.control.*;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import javafx.scene.layout.*;
-import javafx.stage.Modality;
-import javafx.stage.Stage;
-import javafx.stage.StageStyle;
-import javafx.collections.FXCollections;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 
 public class HomeController implements Initializable {
     @FXML private Label lblActiveCount;
@@ -86,8 +92,8 @@ public class HomeController implements Initializable {
 
     private void loadLiveAuctions() {
         new Thread(() -> {
-            // Lưu ý: Hãy kiểm tra IP 192.168.1.13 có đúng là IP máy Server hiện tại không nhé!
-            try (Socket socket = new Socket("192.168.1.13", 8080); 
+            // Lưu ý: Hãy kiểm tra IP 192.168.1.8 có đúng là IP máy Server hiện tại không nhé!
+            try (Socket socket = new Socket("192.168.1.8", 8080); 
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -323,7 +329,7 @@ public class HomeController implements Initializable {
             long bidAmount = Long.parseLong(txtBidAmount.getText().trim());
             
             // Gửi lệnh lên Server
-            try (Socket socket = new Socket("192.168.1.13", 8080); // Đổi IP nếu chạy 2 máy
+            try (Socket socket = new Socket("192.168.1.8", 8080); // Đổi IP nếu chạy 2 máy
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -352,11 +358,62 @@ public class HomeController implements Initializable {
     }
 
     private void showAlert(Alert.AlertType type, String title, String content) {
-        Alert alert = new Alert(type);
-        alert.setTitle(title);
-        alert.setHeaderText(null);
-        alert.setContentText(content);
-        alert.showAndWait();
+        boolean ok = (type == Alert.AlertType.INFORMATION);
+        showCustomAlert(ok, title, content);
+    }
+
+    private void showCustomAlert(boolean isSuccess, String title, String message) {
+        String headerBg = isSuccess ? "#4ade80" : "#D00000";
+        String titleClr = isSuccess ? "black"   : "white";
+        String icon     = isSuccess ? "✔"       : "✘";
+
+        VBox popup = new VBox(0);
+        popup.setMaxWidth(430);
+        popup.setMaxHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
+        popup.setStyle("-fx-background-color: #1a1a2e; -fx-border-color: black; -fx-border-width: 3px; -fx-effect: dropshadow(one-pass-box, black, 0, 1.0, 6, 6);");
+
+        HBox header = new HBox(15);
+        header.setAlignment(Pos.CENTER_LEFT);
+        header.setPrefHeight(68);
+        header.setPadding(new javafx.geometry.Insets(0, 0, 0, 25));
+        header.setStyle("-fx-background-color: " + headerBg + "; -fx-border-color: black; -fx-border-width: 0 0 3px 0;");
+        Label lblIcon  = new Label(icon);
+        lblIcon.setStyle("-fx-font-size: 28px; -fx-text-fill: " + titleClr + ";");
+        Label lblTitle = new Label(title.toUpperCase());
+        lblTitle.setStyle("-fx-text-fill: " + titleClr + "; -fx-font-weight: 900; -fx-font-size: 19px;");
+        header.getChildren().addAll(lblIcon, lblTitle);
+
+        VBox body = new VBox(18);
+        body.setPadding(new javafx.geometry.Insets(28));
+
+        HBox msgBox = new HBox(12);
+        msgBox.setAlignment(Pos.CENTER_LEFT);
+        msgBox.setStyle("-fx-background-color: #191e36; -fx-border-color: black; -fx-border-width: 3px; -fx-padding: 14px;");
+        Label lblMsg = new Label(message);
+        lblMsg.setWrapText(true);
+        lblMsg.setStyle("-fx-text-fill: white; -fx-font-size: 13px;");
+        HBox.setHgrow(lblMsg, Priority.ALWAYS);
+        msgBox.getChildren().add(lblMsg);
+
+        Button btnOk = new Button("ĐÓNG");
+        btnOk.setMaxWidth(Double.MAX_VALUE);
+        btnOk.setPrefHeight(48);
+        btnOk.getStyleClass().add("neo-btn-dark");
+
+        body.getChildren().addAll(msgBox, btnOk);
+
+        javafx.scene.layout.Region bar = new javafx.scene.layout.Region();
+        bar.setPrefHeight(8);
+        bar.setStyle("-fx-background-color: linear-gradient(to right, black, " + headerBg + ", black);");
+
+        popup.getChildren().addAll(header, body, bar);
+
+        StackPane overlay = new StackPane();
+        overlay.setStyle("-fx-background-color: rgba(0,0,0,0.8);");
+        overlay.getChildren().add(popup);
+        rootStackPane.getChildren().add(overlay);
+
+        btnOk.setOnAction(e -> rootStackPane.getChildren().remove(overlay));
     }
 
     private void addAmount(long amountToAdd) {
@@ -400,7 +457,7 @@ public class HomeController implements Initializable {
     public void loadBalance() {
         loadBalanceRealTime();
         new Thread(() -> {
-            try (Socket socket = new Socket("192.168.1.13", 8080);
+            try (Socket socket = new Socket("192.168.1.8", 8080);
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -425,7 +482,7 @@ public class HomeController implements Initializable {
     @FXML
     private void loadBalanceRealTime() {
         new Thread(() -> {
-            try (Socket socket = new Socket("192.168.1.13", 8080);
+            try (Socket socket = new Socket("192.168.1.8", 8080);
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -458,7 +515,7 @@ public class HomeController implements Initializable {
     private void loadBidHistory(int productId) {
         new Thread(() -> {
             // Thay bằng IP Server của bạn
-            try (Socket socket = new Socket("192.168.1.13", 8080);
+            try (Socket socket = new Socket("192.168.1.8", 8080);
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
                  
@@ -541,48 +598,57 @@ public class HomeController implements Initializable {
     // --- 2. HÀM MỞ GIAO DIỆN POPUP TÙY CHỈNH ---
     private void openFinancePopup(String type) {
         try {
-            // 1. Load giao diện Popup
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/uet/auction/client/view/FinancePopup.fxml"));
             VBox popupContent = loader.load();
-            popupContent.setMaxSize(500, 600); // Giới hạn kích thước để nó không choán hết màn hình
+            popupContent.setMaxSize(540, 700);
 
-            // 2. Tìm các thành phần (giữ nguyên logic cũ của bạn)
-            Label lblTitle = (Label) popupContent.lookup("#lblPopupTitle");
-            Label lblCurrentBal = (Label) popupContent.lookup("#lblCurrentBalance");
+            Label lblTitle      = (Label)     popupContent.lookup("#lblPopupTitle");
+            Label lblCurrentBal = (Label)     popupContent.lookup("#lblCurrentBalance");
             TextField txtAmount = (TextField) popupContent.lookup("#txtPopupAmount");
-            ComboBox<String> cbMethod = (ComboBox<String>) popupContent.lookup("#cbPaymentMethod");
-            Button btnConfirm = (Button) popupContent.lookup("#btnPopupConfirm");
-            Button btnCancel = (Button) popupContent.lookup("#btnPopupCancel");
+            Button btnConfirm   = (Button)    popupContent.lookup("#btnPopupConfirm");
+            Button btnCancel    = (Button)    popupContent.lookup("#btnPopupCancel");
+            Label lblSelMethod  = (Label)     popupContent.lookup("#lblSelectedMethod");
 
             lblTitle.setText(type.equals("DEPOSIT") ? "NẠP TIỀN VÀO VÍ" : "RÚT TIỀN KHỎI VÍ");
             lblCurrentBal.setText(lblBalance.getText());
-            cbMethod.setItems(FXCollections.observableArrayList("Ngân hàng", "Ví Momo", "Thẻ tín dụng"));
-            cbMethod.getSelectionModel().selectFirst();
 
-            // 3. Tạo lớp nền mờ (Dimmer) bao phủ toàn bộ cửa sổ
+            // Gắn sự kiện chọn phương thức thanh toán
+            String sel  = "-fx-background-color: #1a0707; -fx-border-color: #D00000; -fx-border-width: 3px; -fx-padding: 16px; -fx-cursor: hand;";
+            String norm = "-fx-background-color: #191e36; -fx-border-color: black; -fx-border-width: 3px; -fx-padding: 16px; -fx-cursor: hand;";
+            List<VBox> payCards = Arrays.asList(
+                (VBox) popupContent.lookup("#cardBank"),
+                (VBox) popupContent.lookup("#cardMomo"),
+                (VBox) popupContent.lookup("#cardCredit"),
+                (VBox) popupContent.lookup("#cardVNPay")
+            );
+            for (VBox card : payCards) {
+                card.setOnMouseClicked(e -> {
+                    payCards.forEach(c -> c.setStyle(norm));
+                    card.setStyle(sel);
+                    Label nameLbl = (Label) card.getChildren().get(1);
+                    if (lblSelMethod != null) lblSelMethod.setText(nameLbl.getText());
+                });
+            }
+
             StackPane dimmer = new StackPane();
-            dimmer.setStyle("-fx-background-color: rgba(0, 0, 0, 0.75);"); // Làm tối nền phía sau
-            dimmer.getChildren().add(popupContent); // Đặt popup vào giữa lớp nền mờ
-
-            // 4. Đưa lớp mờ này vào StackPane chính của Home
+            dimmer.setStyle("-fx-background-color: rgba(0,0,0,0.8);");
+            dimmer.getChildren().add(popupContent);
             rootStackPane.getChildren().add(dimmer);
 
-            // 5. Xử lý đóng Popup (Xóa lớp dimmer khỏi StackPane)
             btnCancel.setOnAction(e -> rootStackPane.getChildren().remove(dimmer));
 
             btnConfirm.setOnAction(e -> {
                 String amountStr = txtAmount.getText().trim();
                 if (!amountStr.isEmpty()) {
                     try {
-                        long amount = Long.parseLong(amountStr);
+                        Long.parseLong(amountStr);
+                        rootStackPane.getChildren().remove(dimmer);
                         sendFinanceRequest(type.equals("DEPOSIT") ? "REQUEST_DEPOSIT" : "REQUEST_WITHDRAW", amountStr);
-                        rootStackPane.getChildren().remove(dimmer); // Đóng sau khi xác nhận
                     } catch (NumberFormatException ex) {
                         txtAmount.setStyle("-fx-border-color: #ff4d4d; -fx-background-color: #1a0a0a;");
                     }
                 }
             });
-
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -591,7 +657,7 @@ public class HomeController implements Initializable {
     // --- 3. HÀM GỬI LỆNH LÊN SERVER ---
     private void sendFinanceRequest(String command, String amount) {
         new Thread(() -> {
-            try (Socket socket = new Socket("192.168.1.13", 8080);
+            try (Socket socket = new Socket("192.168.1.8", 8080);
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
                 
@@ -601,16 +667,10 @@ public class HomeController implements Initializable {
 
                 Platform.runLater(() -> {
                     if (response != null && response.startsWith("SUCCESS")) {
-                        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-                        alert.setTitle("Thành công");
-                        alert.setHeaderText(null);
-                        alert.setContentText(response.split(";")[1]);
-                        alert.showAndWait();
+                        showCustomAlert(true, "Thành công", response.split(";")[1]);
+                        loadBalance();
                     } else {
-                        Alert alert = new Alert(Alert.AlertType.ERROR);
-                        alert.setTitle("Lỗi");
-                        alert.setContentText(response != null ? response.split(";")[1] : "Không phản hồi từ Server");
-                        alert.showAndWait();
+                        showCustomAlert(false, "Lỗi giao dịch", response != null ? response.split(";")[1] : "Không phản hồi từ Server");
                     }
                 });
             } catch (Exception e) {
@@ -706,7 +766,7 @@ public class HomeController implements Initializable {
 
     private void loadParticipatedHistory() {
         new Thread(() -> {
-            try (Socket socket = new Socket("192.168.1.13", 8080);
+            try (Socket socket = new Socket("192.168.1.8", 8080);
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 

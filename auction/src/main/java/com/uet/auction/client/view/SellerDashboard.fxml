@@ -9,7 +9,8 @@
    <children>
       <HBox styleClass="bg-surface">
          <children>
-            
+
+            <!-- SIDEBAR -->
             <VBox prefWidth="250.0" styleClass="bg-sidebar, kinetic-shadow" style="-fx-border-color: black; -fx-border-width: 0 3px 0 0;">
                <padding><Insets bottom="20.0" left="20.0" right="20.0" top="30.0" /></padding>
                <children>
@@ -19,11 +20,12 @@
                         <Label style="-fx-text-fill: white; -fx-font-size: 10px; -fx-font-weight: bold; -fx-opacity: 0.6;" text="TRUNG TÂM NGƯỜI BÁN" />
                      </children>
                   </VBox>
-                  
+
                   <VBox spacing="12.0" VBox.vgrow="ALWAYS">
                      <children>
-                        <Button alignment="BASELINE_LEFT" maxWidth="Infinity" prefHeight="50.0" styleClass="neo-btn-red" text="📦 QUẢN LÝ SẢN PHẨM" />
+                        <Button fx:id="btnNavProducts" alignment="BASELINE_LEFT" maxWidth="Infinity" onAction="#handleShowProductManagement" prefHeight="50.0" styleClass="neo-btn-red" text="📦 QUẢN LÝ SẢN PHẨM" />
                         <Button alignment="BASELINE_LEFT" maxWidth="Infinity" prefHeight="50.0" styleClass="neo-btn-dark" text="📊 THỐNG KÊ DOANH THU" />
+                        <Button fx:id="btnNavHistory" alignment="BASELINE_LEFT" maxWidth="Infinity" onAction="#handleShowHistory" prefHeight="50.0" styleClass="neo-btn-dark" text="📋 LỊCH SỬ" />
                         <Button alignment="BASELINE_LEFT" maxWidth="Infinity" onAction="#handleRequestDeposit" prefHeight="50.0" styleClass="neo-btn-dark" text="💳 NẠP TIỀN" />
                         <Button alignment="BASELINE_LEFT" maxWidth="Infinity" onAction="#handleRequestWithdraw" prefHeight="50.0" styleClass="neo-btn-dark" text="💰 RÚT TIỀN" />
                         <Button alignment="BASELINE_LEFT" maxWidth="Infinity" prefHeight="50.0" styleClass="neo-btn-dark" text="💬 TIN NHẮN HỖ TRỢ" />
@@ -52,124 +54,283 @@
                </children>
             </VBox>
 
-            <VBox spacing="25.0" HBox.hgrow="ALWAYS" style="-fx-padding: 30px;">
+            <!-- MAIN CONTENT — StackPane chứa nhiều view -->
+            <StackPane HBox.hgrow="ALWAYS">
                <children>
-                  <HBox alignment="CENTER_LEFT">
-                     <children>
-                        <VBox>
-                           <children>
-                              <Label style="-fx-text-fill: white; -fx-font-size: 32px; -fx-font-weight: 900;" text="QUẢN LÝ GIAN HÀNG" />
-                              <Label style="-fx-text-fill: #b8b6d0; -fx-font-weight: bold;" text="Theo dõi các phiên đấu giá và đăng thêm sản phẩm mới lên sàn." />
-                           </children>
-                        </VBox>
-                     </children>
-                  </HBox>
 
-                  <HBox spacing="25.0" VBox.vgrow="ALWAYS">
+                  <!-- VIEW 1: QUẢN LÝ SẢN PHẨM -->
+                  <VBox fx:id="paneProductManagement" spacing="25.0" style="-fx-padding: 30px;" visible="true" managed="true">
                      <children>
-                        <VBox spacing="10.0" HBox.hgrow="ALWAYS">
+                        <HBox alignment="CENTER_LEFT">
                            <children>
-                              <HBox alignment="CENTER_LEFT" spacing="10.0" style="-fx-background-color: #191e36; -fx-border-color: black; -fx-border-width: 0 0 2px 0; -fx-padding: 15px;">
+                              <VBox>
                                  <children>
-                                    <Label prefWidth="50" text="MÃ SP" style="-fx-text-fill: #b8b6d0; -fx-font-weight: 900; -fx-font-size: 10px;" />
-                                    
-                                    <Label maxWidth="Infinity" text="TÊN SẢN PHẨM" HBox.hgrow="ALWAYS" style="-fx-text-fill: #b8b6d0; -fx-font-weight: 900; -fx-font-size: 10px;" />
-                                    
-                                    <Label alignment="CENTER" prefWidth="80" text="CÒN LẠI" style="-fx-text-fill: #b8b6d0; -fx-font-weight: 900; -fx-font-size: 10px;" />
-                                    
-                                    <Label alignment="CENTER_RIGHT" prefWidth="100" text="GIÁ KHỞI ĐIỂM" style="-fx-text-fill: #b8b6d0; -fx-font-weight: 900; -fx-font-size: 10px;" />
-                                    
-                                    <Label alignment="CENTER_RIGHT" prefWidth="100" text="GIÁ HIỆN TẠI" style="-fx-text-fill: #b8b6d0; -fx-font-weight: 900; -fx-font-size: 10px;" />
-                                    
-                                    <Label alignment="CENTER" prefWidth="90" text="TOP BIDDER" style="-fx-text-fill: #b8b6d0; -fx-font-weight: 900; -fx-font-size: 10px;" />
-                                    
-                                    <Label alignment="CENTER" prefWidth="90" text="TRẠNG THÁI" style="-fx-text-fill: #b8b6d0; -fx-font-weight: 900; -fx-font-size: 10px;" />
-                                    
-                                    <Label alignment="CENTER" prefWidth="90" text="THAO TÁC" style="-fx-text-fill: #b8b6d0; -fx-font-weight: 900; -fx-font-size: 10px;" />
+                                    <Label style="-fx-text-fill: white; -fx-font-size: 32px; -fx-font-weight: 900;" text="QUẢN LÝ GIAN HÀNG" />
+                                    <Label style="-fx-text-fill: #b8b6d0; -fx-font-weight: bold;" text="Theo dõi các phiên đấu giá và đăng thêm sản phẩm mới lên sàn." />
+                                 </children>
+                              </VBox>
+                           </children>
+                        </HBox>
+
+                        <HBox spacing="25.0" VBox.vgrow="ALWAYS">
+                           <children>
+                              <VBox spacing="10.0" HBox.hgrow="ALWAYS">
+                                 <children>
+                                    <HBox alignment="CENTER_LEFT" spacing="10.0" style="-fx-background-color: #191e36; -fx-border-color: black; -fx-border-width: 0 0 2px 0; -fx-padding: 15px;">
+                                       <children>
+                                          <Label prefWidth="50" text="MÃ SP" style="-fx-text-fill: #b8b6d0; -fx-font-weight: 900; -fx-font-size: 10px;" />
+                                          <Label maxWidth="Infinity" text="TÊN SẢN PHẨM" HBox.hgrow="ALWAYS" style="-fx-text-fill: #b8b6d0; -fx-font-weight: 900; -fx-font-size: 10px;" />
+                                          <Label alignment="CENTER" prefWidth="80" text="CÒN LẠI" style="-fx-text-fill: #b8b6d0; -fx-font-weight: 900; -fx-font-size: 10px;" />
+                                          <Label alignment="CENTER_RIGHT" prefWidth="100" text="GIÁ KHỞI ĐIỂM" style="-fx-text-fill: #b8b6d0; -fx-font-weight: 900; -fx-font-size: 10px;" />
+                                          <Label alignment="CENTER_RIGHT" prefWidth="100" text="GIÁ HIỆN TẠI" style="-fx-text-fill: #b8b6d0; -fx-font-weight: 900; -fx-font-size: 10px;" />
+                                          <Label alignment="CENTER" prefWidth="90" text="TOP BIDDER" style="-fx-text-fill: #b8b6d0; -fx-font-weight: 900; -fx-font-size: 10px;" />
+                                          <Label alignment="CENTER" prefWidth="90" text="TRẠNG THÁI" style="-fx-text-fill: #b8b6d0; -fx-font-weight: 900; -fx-font-size: 10px;" />
+                                          <Label alignment="CENTER" prefWidth="90" text="THAO TÁC" style="-fx-text-fill: #b8b6d0; -fx-font-weight: 900; -fx-font-size: 10px;" />
+                                       </children>
+                                    </HBox>
+                                    <ScrollPane fitToWidth="true" style="-fx-background: transparent; -fx-background-color: transparent;" VBox.vgrow="ALWAYS">
+                                       <content>
+                                          <VBox fx:id="vboxMyItems" spacing="10.0" style="-fx-padding: 5px;" />
+                                       </content>
+                                    </ScrollPane>
+                                 </children>
+                              </VBox>
+
+                              <VBox prefWidth="420.0" spacing="20.0" styleClass="bg-sidebar, kinetic-shadow" style="-fx-border-color: black; -fx-border-width: 3px; -fx-padding: 25px;">
+                                 <children>
+                                    <Label style="-fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 18px;" text="CHI TIẾT MÓN HÀNG MỚI" />
+
+                                    <VBox spacing="15.0">
+                                       <children>
+                                          <VBox spacing="5.0">
+                                             <children>
+                                                <Label style="-fx-text-fill: #b8b6d0; -fx-font-size: 10px; -fx-font-weight: bold;" text="TÊN SẢN PHẨM" />
+                                                <TextField fx:id="txtProductName" promptText="Ví dụ: iPhone 15 Pro Max" styleClass="neo-input-dark" />
+                                             </children>
+                                          </VBox>
+
+                                          <HBox spacing="15.0">
+                                             <children>
+                                                <VBox spacing="5.0" HBox.hgrow="ALWAYS">
+                                                   <children>
+                                                      <Label style="-fx-text-fill: #b8b6d0; -fx-font-size: 10px; -fx-font-weight: bold;" text="GIÁ KHỞI ĐIỂM" />
+                                                      <TextField fx:id="txtStartPrice" promptText="VNĐ" styleClass="neo-input-dark" />
+                                                   </children>
+                                                </VBox>
+                                                <VBox spacing="5.0" HBox.hgrow="ALWAYS">
+                                                   <children>
+                                                      <Label style="-fx-text-fill: #b8b6d0; -fx-font-size: 10px; -fx-font-weight: bold;" text="THỜI GIAN (GIỜ)" />
+                                                      <TextField fx:id="txtDuration" promptText="24" styleClass="neo-input-dark" />
+                                                   </children>
+                                                </VBox>
+                                             </children>
+                                          </HBox>
+
+                                          <VBox spacing="8.0">
+                                             <children>
+                                                <Label style="-fx-text-fill: #b8b6d0; -fx-font-size: 10px; -fx-font-weight: bold;" text="DANH MỤC" />
+                                                <!-- Hidden ComboBox giữ nguyên listener logic -->
+                                                <ComboBox fx:id="cbCategory" maxWidth="Infinity" visible="false" managed="false" />
+                                                <!-- Visual category cards -->
+                                                <HBox spacing="6.0">
+                                                   <children>
+                                                      <VBox fx:id="cardCatVehicle" userData="Xe cộ" onMouseClicked="#handleCategorySelect"
+                                                            alignment="CENTER" HBox.hgrow="ALWAYS" spacing="5.0"
+                                                            style="-fx-background-color: #151a32; -fx-border-color: black; -fx-border-width: 2px; -fx-padding: 10px; -fx-cursor: hand;">
+                                                         <children>
+                                                            <Label text="🚗" style="-fx-font-size: 24px;" />
+                                                            <Label text="XE CỘ" style="-fx-text-fill: #b8b6d0; -fx-font-weight: 900; -fx-font-size: 9px;" />
+                                                         </children>
+                                                      </VBox>
+                                                      <VBox fx:id="cardCatElectronics" userData="Đồ điện tử" onMouseClicked="#handleCategorySelect"
+                                                            alignment="CENTER" HBox.hgrow="ALWAYS" spacing="5.0"
+                                                            style="-fx-background-color: #151a32; -fx-border-color: black; -fx-border-width: 2px; -fx-padding: 10px; -fx-cursor: hand;">
+                                                         <children>
+                                                            <Label text="📱" style="-fx-font-size: 24px;" />
+                                                            <Label text="ĐIỆN TỬ" style="-fx-text-fill: #b8b6d0; -fx-font-weight: 900; -fx-font-size: 9px;" />
+                                                         </children>
+                                                      </VBox>
+                                                      <VBox fx:id="cardCatArt" userData="Đồ mỹ thuật" onMouseClicked="#handleCategorySelect"
+                                                            alignment="CENTER" HBox.hgrow="ALWAYS" spacing="5.0"
+                                                            style="-fx-background-color: #151a32; -fx-border-color: black; -fx-border-width: 2px; -fx-padding: 10px; -fx-cursor: hand;">
+                                                         <children>
+                                                            <Label text="🎨" style="-fx-font-size: 24px;" />
+                                                            <Label text="MỸ THUẬT" style="-fx-text-fill: #b8b6d0; -fx-font-weight: 900; -fx-font-size: 9px;" />
+                                                         </children>
+                                                      </VBox>
+                                                      <VBox fx:id="cardCatAntique" userData="Đồ cổ" onMouseClicked="#handleCategorySelect"
+                                                            alignment="CENTER" HBox.hgrow="ALWAYS" spacing="5.0"
+                                                            style="-fx-background-color: #151a32; -fx-border-color: black; -fx-border-width: 2px; -fx-padding: 10px; -fx-cursor: hand;">
+                                                         <children>
+                                                            <Label text="🏺" style="-fx-font-size: 24px;" />
+                                                            <Label text="ĐỒ CỔ" style="-fx-text-fill: #b8b6d0; -fx-font-weight: 900; -fx-font-size: 9px;" />
+                                                         </children>
+                                                      </VBox>
+                                                      <VBox fx:id="cardCatOther" userData="Khác" onMouseClicked="#handleCategorySelect"
+                                                            alignment="CENTER" HBox.hgrow="ALWAYS" spacing="5.0"
+                                                            style="-fx-background-color: #151a32; -fx-border-color: black; -fx-border-width: 2px; -fx-padding: 10px; -fx-cursor: hand;">
+                                                         <children>
+                                                            <Label text="📦" style="-fx-font-size: 24px;" />
+                                                            <Label text="KHÁC" style="-fx-text-fill: #b8b6d0; -fx-font-weight: 900; -fx-font-size: 9px;" />
+                                                         </children>
+                                                      </VBox>
+                                                   </children>
+                                                </HBox>
+                                             </children>
+                                          </VBox>
+
+                                          <HBox spacing="15.0">
+                                             <children>
+                                                <VBox spacing="5.0" HBox.hgrow="ALWAYS">
+                                                   <children>
+                                                      <Label fx:id="lblDetail1" style="-fx-text-fill: #b8b6d0; -fx-font-size: 10px; -fx-font-weight: bold;" text="THÔNG SỐ 1" />
+                                                      <TextField fx:id="txtDetail1" styleClass="neo-input-dark" />
+                                                   </children>
+                                                </VBox>
+                                                <VBox spacing="5.0" HBox.hgrow="ALWAYS">
+                                                   <children>
+                                                      <Label fx:id="lblDetail2" style="-fx-text-fill: #b8b6d0; -fx-font-size: 10px; -fx-font-weight: bold;" text="THÔNG SỐ 2" />
+                                                      <TextField fx:id="txtDetail2" styleClass="neo-input-dark" />
+                                                   </children>
+                                                </VBox>
+                                             </children>
+                                          </HBox>
+
+                                          <VBox spacing="5.0">
+                                             <children>
+                                                <Label style="-fx-text-fill: #b8b6d0; -fx-font-size: 10px; -fx-font-weight: bold;" text="HÌNH ẢNH MINH HỌA" />
+                                                <VBox fx:id="paneUploadImage" alignment="CENTER" onMouseClicked="#handleChooseImage" prefHeight="100.0" style="-fx-border-color: black; -fx-border-width: 3px; -fx-border-style: dashed; -fx-background-color: #151a32; -fx-cursor: hand;">
+                                                   <children>
+                                                      <Label style="-fx-text-fill: #b8b6d0; -fx-font-weight: bold; -fx-font-size: 12px;" text="☁ BẤM ĐỂ CHỌN ẢNH" />
+                                                   </children>
+                                                </VBox>
+                                             </children>
+                                          </VBox>
+                                       </children>
+                                    </VBox>
+
+                                    <Button maxWidth="Infinity" onAction="#handlePostItem" prefHeight="55.0" styleClass="neo-btn-red" text="ĐĂNG ĐẤU GIÁ NGAY" />
+                                 </children>
+                              </VBox>
+                           </children>
+                        </HBox>
+                     </children>
+                  </VBox>
+
+                  <!-- VIEW 2: LỊCH SỬ ĐẤU GIÁ -->
+                  <VBox fx:id="paneHistory" spacing="20.0" style="-fx-padding: 30px;" visible="false" managed="false">
+                     <children>
+
+                        <!-- Header -->
+                        <HBox alignment="CENTER_LEFT" spacing="20.0">
+                           <children>
+                              <VBox HBox.hgrow="ALWAYS">
+                                 <children>
+                                    <Label style="-fx-text-fill: white; -fx-font-size: 32px; -fx-font-weight: 900;" text="LỊCH SỬ ĐẤU GIÁ" />
+                                    <Label style="-fx-text-fill: #b8b6d0; -fx-font-weight: bold;" text="Xem lại toàn bộ các phiên đấu giá đã kết thúc của bạn." />
+                                 </children>
+                              </VBox>
+                              <Button onAction="#handleRefreshHistory" prefHeight="45.0" prefWidth="150.0" styleClass="neo-btn-dark" text="↻ LÀM MỚI" />
+                           </children>
+                        </HBox>
+
+                        <!-- Stat cards -->
+                        <HBox spacing="15.0">
+                           <children>
+                              <VBox alignment="CENTER_LEFT" HBox.hgrow="ALWAYS" spacing="6.0"
+                                    style="-fx-background-color: #191e36; -fx-border-color: black; -fx-border-width: 3px; -fx-padding: 20px;">
+                                 <children>
+                                    <Label style="-fx-text-fill: #b8b6d0; -fx-font-size: 10px; -fx-font-weight: 900;" text="TỔNG PHIÊN" />
+                                    <Label fx:id="lblTotalSessions" style="-fx-text-fill: white; -fx-font-size: 30px; -fx-font-weight: 900;" text="0" />
+                                    <Label style="-fx-text-fill: #8c8c8c; -fx-font-size: 10px;" text="phiên đấu giá" />
+                                 </children>
+                              </VBox>
+
+                              <VBox alignment="CENTER_LEFT" HBox.hgrow="ALWAYS" spacing="6.0"
+                                    style="-fx-background-color: #191e36; -fx-border-color: #4ade80; -fx-border-width: 3px; -fx-padding: 20px;">
+                                 <children>
+                                    <Label style="-fx-text-fill: #4ade80; -fx-font-size: 10px; -fx-font-weight: 900;" text="THÀNH CÔNG" />
+                                    <Label fx:id="lblSuccessSessions" style="-fx-text-fill: #4ade80; -fx-font-size: 30px; -fx-font-weight: 900;" text="0" />
+                                    <Label style="-fx-text-fill: #8c8c8c; -fx-font-size: 10px;" text="có người thắng đấu giá" />
+                                 </children>
+                              </VBox>
+
+                              <VBox alignment="CENTER_LEFT" HBox.hgrow="ALWAYS" spacing="6.0"
+                                    style="-fx-background-color: #191e36; -fx-border-color: #D00000; -fx-border-width: 3px; -fx-padding: 20px;">
+                                 <children>
+                                    <Label style="-fx-text-fill: #D00000; -fx-font-size: 10px; -fx-font-weight: 900;" text="THẤT BẠI" />
+                                    <Label fx:id="lblFailedSessions" style="-fx-text-fill: #D00000; -fx-font-size: 30px; -fx-font-weight: 900;" text="0" />
+                                    <Label style="-fx-text-fill: #8c8c8c; -fx-font-size: 10px;" text="không có người đặt giá" />
+                                 </children>
+                              </VBox>
+
+                              <VBox alignment="CENTER_LEFT" HBox.hgrow="ALWAYS" spacing="6.0"
+                                    style="-fx-background-color: #191e36; -fx-border-color: #facc15; -fx-border-width: 3px; -fx-padding: 20px;">
+                                 <children>
+                                    <Label style="-fx-text-fill: #facc15; -fx-font-size: 10px; -fx-font-weight: 900;" text="TỔNG DOANH THU" />
+                                    <Label fx:id="lblTotalRevenue" style="-fx-text-fill: #facc15; -fx-font-size: 22px; -fx-font-weight: 900;" text="0 VNĐ" />
+                                    <Label style="-fx-text-fill: #8c8c8c; -fx-font-size: 10px;" text="từ các phiên thành công" />
+                                 </children>
+                              </VBox>
+                           </children>
+                        </HBox>
+
+                        <!-- Filter tabs + search -->
+                        <HBox alignment="CENTER_LEFT" spacing="10.0">
+                           <children>
+                              <Button fx:id="btnFilterAll" onAction="#handleFilterAll" prefHeight="40.0" prefWidth="120.0" styleClass="neo-btn-red" text="TẤT CẢ" />
+                              <Button fx:id="btnFilterSuccess" onAction="#handleFilterSuccess" prefHeight="40.0" prefWidth="150.0" styleClass="neo-btn-dark" text="✔ THÀNH CÔNG" />
+                              <Button fx:id="btnFilterFailed" onAction="#handleFilterFailed" prefHeight="40.0" prefWidth="150.0" styleClass="neo-btn-dark" text="✘ THẤT BẠI" />
+                              <Region HBox.hgrow="ALWAYS" />
+                              <TextField fx:id="txtSearchHistory" prefHeight="40.0" prefWidth="250.0"
+                                         promptText="🔍  Tìm tên sản phẩm..." styleClass="neo-input-dark"
+                                         onKeyReleased="#handleSearchHistory" />
+                           </children>
+                        </HBox>
+
+                        <!-- History table -->
+                        <VBox spacing="0.0" VBox.vgrow="ALWAYS">
+                           <children>
+                              <!-- Table header -->
+                              <HBox alignment="CENTER_LEFT" spacing="10.0"
+                                    style="-fx-background-color: #191e36; -fx-border-color: black; -fx-border-width: 0 0 2px 0; -fx-padding: 14px 15px;">
+                                 <children>
+                                    <Label prefWidth="70" text="MÃ PHIÊN"
+                                           style="-fx-text-fill: #b8b6d0; -fx-font-weight: 900; -fx-font-size: 10px;" />
+                                    <Label maxWidth="Infinity" text="TÊN SẢN PHẨM" HBox.hgrow="ALWAYS"
+                                           style="-fx-text-fill: #b8b6d0; -fx-font-weight: 900; -fx-font-size: 10px;" />
+                                    <Label alignment="CENTER" prefWidth="130" text="NGÀY KẾT THÚC"
+                                           style="-fx-text-fill: #b8b6d0; -fx-font-weight: 900; -fx-font-size: 10px;" />
+                                    <Label alignment="CENTER_RIGHT" prefWidth="110" text="GIÁ KHỞI ĐIỂM"
+                                           style="-fx-text-fill: #b8b6d0; -fx-font-weight: 900; -fx-font-size: 10px;" />
+                                    <Label alignment="CENTER_RIGHT" prefWidth="110" text="GIÁ CHỐT"
+                                           style="-fx-text-fill: #b8b6d0; -fx-font-weight: 900; -fx-font-size: 10px;" />
+                                    <Label alignment="CENTER" prefWidth="120" text="NGƯỜI THẮNG"
+                                           style="-fx-text-fill: #b8b6d0; -fx-font-weight: 900; -fx-font-size: 10px;" />
+                                    <Label alignment="CENTER" prefWidth="100" text="KẾT QUẢ"
+                                           style="-fx-text-fill: #b8b6d0; -fx-font-weight: 900; -fx-font-size: 10px;" />
                                  </children>
                               </HBox>
-                              <ScrollPane fitToWidth="true" style="-fx-background: transparent; -fx-background-color: transparent;" VBox.vgrow="ALWAYS">
+
+                              <!-- Scrollable rows -->
+                              <ScrollPane fitToWidth="true"
+                                          style="-fx-background: transparent; -fx-background-color: transparent;"
+                                          VBox.vgrow="ALWAYS">
                                  <content>
-                                    <VBox fx:id="vboxMyItems" spacing="10.0" style="-fx-padding: 5px;" />
+                                    <VBox fx:id="vboxHistoryItems" spacing="8.0" style="-fx-padding: 8px 5px;" />
                                  </content>
                               </ScrollPane>
                            </children>
                         </VBox>
 
-                        <VBox prefWidth="420.0" spacing="20.0" styleClass="bg-sidebar, kinetic-shadow" style="-fx-border-color: black; -fx-border-width: 3px; -fx-padding: 25px;">
-                           <children>
-                              <Label style="-fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 18px;" text="CHI TIẾT MÓN HÀNG MỚI" />
-                              
-                              <VBox spacing="15.0">
-                                 <children>
-                                    <VBox spacing="5.0">
-                                       <children>
-                                          <Label style="-fx-text-fill: #b8b6d0; -fx-font-size: 10px; -fx-font-weight: bold;" text="TÊN SẢN PHẨM" />
-                                          <TextField fx:id="txtProductName" promptText="Ví dụ: iPhone 15 Pro Max" styleClass="neo-input-dark" />
-                                       </children>
-                                    </VBox>
-
-                                    <HBox spacing="15.0">
-                                       <children>
-                                          <VBox spacing="5.0" HBox.hgrow="ALWAYS">
-                                             <children>
-                                                <Label style="-fx-text-fill: #b8b6d0; -fx-font-size: 10px; -fx-font-weight: bold;" text="GIÁ KHỞI ĐIỂM" />
-                                                <TextField fx:id="txtStartPrice" promptText="VNĐ" styleClass="neo-input-dark" />
-                                             </children>
-                                          </VBox>
-                                          <VBox spacing="5.0" HBox.hgrow="ALWAYS">
-                                             <children>
-                                                <Label style="-fx-text-fill: #b8b6d0; -fx-font-size: 10px; -fx-font-weight: bold;" text="THỜI GIAN (GIỜ)" />
-                                                <TextField fx:id="txtDuration" promptText="24" styleClass="neo-input-dark" />
-                                             </children>
-                                          </VBox>
-                                       </children>
-                                    </HBox>
-
-                                    <VBox spacing="5.0">
-                                       <children>
-                                          <Label style="-fx-text-fill: #b8b6d0; -fx-font-size: 10px; -fx-font-weight: bold;" text="DANH MỤC" />
-                                          <ComboBox fx:id="cbCategory" maxWidth="Infinity" promptText="Chọn danh mục..." styleClass="neo-input-dark" />
-                                       </children>
-                                    </VBox>
-
-                                    <HBox spacing="15.0">
-                                       <children>
-                                          <VBox spacing="5.0" HBox.hgrow="ALWAYS">
-                                             <children>
-                                                <Label fx:id="lblDetail1" style="-fx-text-fill: #b8b6d0; -fx-font-size: 10px; -fx-font-weight: bold;" text="THÔNG SỐ 1" />
-                                                <TextField fx:id="txtDetail1" styleClass="neo-input-dark" />
-                                             </children>
-                                          </VBox>
-                                          <VBox spacing="5.0" HBox.hgrow="ALWAYS">
-                                             <children>
-                                                <Label fx:id="lblDetail2" style="-fx-text-fill: #b8b6d0; -fx-font-size: 10px; -fx-font-weight: bold;" text="THÔNG SỐ 2" />
-                                                <TextField fx:id="txtDetail2" styleClass="neo-input-dark" />
-                                             </children>
-                                          </VBox>
-                                       </children>
-                                    </HBox>
-
-                                    <VBox spacing="5.0">
-                                       <children>
-                                          <Label style="-fx-text-fill: #b8b6d0; -fx-font-size: 10px; -fx-font-weight: bold;" text="HÌNH ẢNH MINH HỌA" />
-                                          <VBox fx:id="paneUploadImage" alignment="CENTER" onMouseClicked="#handleChooseImage" prefHeight="100.0" style="-fx-border-color: black; -fx-border-width: 3px; -fx-border-style: dashed; -fx-background-color: #151a32; -fx-cursor: hand;">
-                                             <children>
-                                                <Label style="-fx-text-fill: #b8b6d0; -fx-font-weight: bold; -fx-font-size: 12px;" text="☁ BẤM ĐỂ CHỌN ẢNH" />
-                                             </children>
-                                          </VBox>
-                                       </children>
-                                    </VBox>
-                                 </children>
-                              </VBox>
-
-                              <Button maxWidth="Infinity" onAction="#handlePostItem" prefHeight="55.0" styleClass="neo-btn-red" text="ĐĂNG ĐẤU GIÁ NGAY" />
-                           </children>
-                        </VBox>
                      </children>
-                  </HBox>
+                  </VBox>
+                  <!-- END VIEW 2 -->
+
                </children>
-            </VBox>
+            </StackPane>
+            <!-- END MAIN CONTENT -->
+
          </children>
       </HBox>
    </children>

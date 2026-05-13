@@ -236,7 +236,15 @@ public class ServerMain {
                         } else {
                             out.println("FAIL;Thiếu dữ liệu user");
                         }
-                    } 
+                    }
+                    else if (request.startsWith("GET_HISTORY")) {
+                        String[] parts = request.split(";");
+                        if (parts.length >= 2) {
+                            out.println("SUCCESS;" + productDAO.getSellerHistory(parts[1]));
+                        } else {
+                            out.println("FAIL;Thiếu tên người dùng");
+                        }
+                    }
                 }
                 clientSocket.close();
         } catch (Exception e) { e.printStackTrace(); }
