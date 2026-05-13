@@ -224,6 +224,19 @@ public class ServerMain {
                                 out.println("SUCCESS;" + history);
                             }
                         }
+                        // ... các lệnh if else khác (như GET_ALL_AUCTIONS, PLACE_BID...)
+
+                    else if (request.startsWith("GET_PARTICIPATED_AUCTIONS")) {
+                        String[] parts = request.split(";");
+                        if (parts.length >= 2) {
+                            String username = parts[1];
+                            // Gọi hàm đã tạo trong ProductDAO ở bước trước
+                            String historyData = productDAO.getParticipatedAuctions(username);
+                            out.println("SUCCESS;" + historyData);
+                        } else {
+                            out.println("FAIL;Thiếu dữ liệu user");
+                        }
+                    } 
                 }
                 clientSocket.close();
         } catch (Exception e) { e.printStackTrace(); }

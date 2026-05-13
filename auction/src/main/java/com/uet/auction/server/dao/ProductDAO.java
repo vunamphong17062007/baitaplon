@@ -231,6 +231,16 @@ public class ProductDAO {
                         stmtUpdateProd.setInt(3, productId);
                         stmtUpdateProd.executeUpdate();
                     }
+                    // ==========================================
+                    // 5.5. LƯU DỮ LIỆU VÀO BẢNG LỊCH SỬ ĐẤU GIÁ (MỚI THÊM)
+                    // ==========================================
+                    String insertHistorySql = "INSERT INTO bid_history (product_id, bidder_username, bid_amount) VALUES (?, ?, ?)";
+                    try (PreparedStatement stmtHistory = conn.prepareStatement(insertHistorySql)) {
+                        stmtHistory.setInt(1, productId);
+                        stmtHistory.setString(2, bidderUsername);
+                        stmtHistory.setLong(3, bidAmount);
+                        stmtHistory.executeUpdate();
+                    }
 
                     // 6. CHỐT TOÀN BỘ GIAO DỊCH (COMMIT)
                     conn.commit();
@@ -254,25 +264,71 @@ public class ProductDAO {
         }
         return result;
     }
-
     // ============================================================
-    // LẤY LỊCH SỬ ĐẶT GIÁ (TOP 10 LẦN GẦN NHẤT)
+    // LẤY LỊCH SỬ ĐẶT GIÁ (Cập nhật đủ Giờ/Phút/Giây Ngày/Tháng/Năm)
     // ============================================================
     public String getBidHistory(int productId) {
         StringBuilder sb = new StringBuilder();
         String sql = "SELECT bidder_username, bid_amount, bid_time FROM bid_history " +
-                     "WHERE product_id = ? ORDER BY bid_time DESC LIMIT 10";
+                     "WHERE product_id = ? ORDER BY bid_time DESC LIMIT 20";
         
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setInt(1, productId);
             try (ResultSet rs = stmt.executeQuery()) {
+                // Định dạng: Giờ:Phút:Giây Ngày/Tháng/Năm
+                java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("HH:mm:ss dd/MM/yyyy");
                 while (rs.next()) {
                     String name = rs.getString("bidder_username");
                     long price = rs.getLong("bid_amount");
-                    String time = rs.getTimestamp("bid_time").toString().substring(11, 19); 
+                    String time = sdf.format(rs.getTimestamp("bid_time")); 
                     
                     sb.append(name).append(",").append(price).append(",").append(time).append(";");
+                }
+            }
+        } catch (Exception e) { e.printStackTrace(); }
+        return sb.toString();
+    }
+    // ============================================================
+    // LẤY DANH SÁCH CÁC PHIÊN ĐẤU GIÁ USER ĐÃ THAM GIA
+    // ============================================================
+    public String getParticipatedAuctions(String username) {
+        StringBuilder sb = new StringBuilder();
+        // Lấy thông tin sản phẩm kết hợp với giá cao nhất mà user này đã đặt
+        String sql = "SELECT p.id, p.name, p.image_path, p.category, p.specific_details, p.start_price, " +
+                     "p.end_time, p.highest_bidder, p.status, MAX(b.bid_amount) as my_highest_bid " +
+                     "FROM products p " +
+                     "JOIN bid_history b ON p.id = b.product_id " +
+                     "WHERE b.bidder_username = ? " +
+                     "GROUP BY p.id " +
+                     "ORDER BY p.end_time DESC";
+        
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+             
+            stmt.setString(1, username);
+            try (ResultSet rs = stmt.executeQuery()) {
+                java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("HH:mm dd/MM/yyyy");
+                while (rs.next()) {
+                    String endTime = "Chưa rõ";
+                    if (rs.getTimestamp("end_time") != null) {
+                        endTime = sdf.format(rs.getTimestamp("end_time")); // Hiển thị chuẩn Giờ:Phút Ngày/Tháng/Năm
+                    }
+                    
+                    String status = rs.getString("status");
+                    if (status == null) status = "ACTIVE";
+
+                    // Định dạng: id#name#image#category#details#start_price#end_time#my_bid#highest_bidder#status
+                    sb.append(rs.getInt("id")).append("#")
+                      .append(rs.getString("name")).append("#")
+                      .append(rs.getString("image_path")).append("#")
+                      .append(rs.getString("category")).append("#")
+                      .append(rs.getString("specific_details")).append("#")
+                      .append(rs.getLong("start_price")).append("#")
+                      .append(endTime).append("#")
+                      .append(rs.getLong("my_highest_bid")).append("#")
+                      .append(rs.getString("highest_bidder")).append("#")
+                      .append(status).append(";");
                 }
             }
         } catch (Exception e) { e.printStackTrace(); }

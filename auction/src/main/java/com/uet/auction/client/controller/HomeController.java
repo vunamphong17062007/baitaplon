@@ -40,13 +40,27 @@ public class HomeController implements Initializable {
     @FXML private Label lblBalance;
     @FXML private Label lblCategory;
     @FXML private Label lblSpecificDetails;
+    // Khai báo các biến FXML cho cột phải (Bạn nhớ match với id trong FXML của bạn)
+    @FXML private VBox vboxRightPanel; // Khối bọc toàn bộ cột phải
+    @FXML private Label lblRightSessionId; // Dòng chữ hiển thị mã phiên
+    @FXML private HBox hboxPriceAndTime; // Khối chứa ô Giá và Thời gian
+    @FXML private Label lblRightPanelTitle; // BẢNG ĐIỀU KHIỂN ĐẶT GIÁ
+    @FXML private VBox vboxBidActionArea;   // Nguyên khu vực chứa nút đặt giá
+    @FXML private HBox hboxTabs; // Vùng chứa 3 nút: Đang diễn ra, Sắp kết thúc, Đã lưu
+    @FXML private Label lblMainTitle; // Tiêu đề lớn "SÀN ĐẤU GIÁ TRỰC TUYẾN"
+    @FXML private Label lblRightCategory;
+    @FXML private Label lblRightDetails;
     
     // --- CÁC BIẾN MỚI CHO BẢNG ĐẶT GIÁ BÊN PHẢI ---
     @FXML private Label lblProductName;
     @FXML private Label lblCurrentPrice;
+    @FXML private HBox btnMenuHome;
+    @FXML private HBox btnMenuHistory;
+    
     
     // Biến để nhớ xem người dùng đang chọn sản phẩm nào
     private int selectedProductId = -1; 
+    private String currentScreen = "HOME"; // "HOME" hoặc "HISTORY"
     private long selectedProductCurrentPrice = 0;
     private String lastBalanceData = "";
     private String lastAuctionData = "";
@@ -87,6 +101,7 @@ public class HomeController implements Initializable {
                     lastAuctionData = data;
 
                     Platform.runLater(() -> {
+                        if (!currentScreen.equals("HOME")) return; // 🛡️ Chặn không cho vẽ lại đè lên màn hình lịch sử
                         vboxAuctionList.getChildren().clear();
                         
                         // 🔴 TRƯỜNG HỢP TRỐNG: Cập nhật số lượng về 0
@@ -323,6 +338,7 @@ public class HomeController implements Initializable {
                     
                     // THÊM DÒNG NÀY ĐỂ TRỪ TIỀN TRÊN MÀN HÌNH NGAY LẬP TỨC
                     loadBalance(); 
+                    loadBidHistory(selectedProductId); // Cập nhật lại lịch sử đặt giá cho sản phẩm này
                 } else if (response != null && response.startsWith("FAIL")) {
                     showAlert(Alert.AlertType.ERROR, "Đặt giá thất bại", response.split(";")[1]);
                 }
@@ -436,47 +452,73 @@ public class HomeController implements Initializable {
             }
         }).start();
     }
+    // ============================================================
+    // TẢI VÀ VẼ LỊCH SỬ ĐẤU GIÁ
+    // ============================================================
     private void loadBidHistory(int productId) {
-        // Kiểm tra xem giao diện đã nạp được cái hộp vboxBidHistory chưa
-        if (vboxBidHistory == null) {
-            System.err.println("❌ LỖI: Biến vboxBidHistory đang bị NULL. Hãy kiểm tra fx:id trong Home.fxml!");
-            return;
-        }
-
         new Thread(() -> {
-            try (Socket socket = new Socket("localhost", 8080);
+            // Thay bằng IP Server của bạn
+            try (Socket socket = new Socket("192.168.1.13", 8080);
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
-
+                 
                 out.println("GET_BID_HISTORY;" + productId);
                 String response = in.readLine();
-
-                if (response != null && response.startsWith("SUCCESS;")) {
-                    String data = response.length() > 8 ? response.substring(8) : "";
+                
+                Platform.runLater(() -> {
+                    vboxBidHistory.getChildren().clear(); // Dọn dẹp lịch sử cũ
                     
-                    Platform.runLater(() -> {
-                        // Lệnh clear() bây giờ đã an toàn hơn
-                        vboxBidHistory.getChildren().clear();
+                    if (response != null && response.startsWith("SUCCESS;")) {
+                        String data = response.length() > 8 ? response.substring(8) : "";
                         
+                        // Nếu chưa có ai đặt giá
                         if (data.isEmpty()) {
-                            vboxBidHistory.getChildren().add(new Label("Chưa có lượt đặt giá."));
+                            Label empty = new Label("Chưa có lượt đặt giá nào.");
+                            empty.setStyle("-fx-text-fill: #888; -fx-font-size: 11px; -fx-font-style: italic;");
+                            vboxBidHistory.getChildren().add(empty);
                             return;
                         }
-
-                        String[] records = data.split(";");
-                        for (String record : records) {
-                            String[] p = record.split(",");
-                            if (p.length == 3) {
-                                Label lbl = new Label("🔥 " + p[0] + ": " + formatNumber(p[1]) + "đ (" + p[2] + ")");
-                                lbl.setStyle("-fx-text-fill: white; -fx-padding: 5;");
-                                vboxBidHistory.getChildren().add(lbl);
+                        
+                        // Vẽ từng dòng lịch sử
+                        String[] bids = data.split(";");
+                        for (String bid : bids) {
+                            String[] info = bid.split(",");
+                            if (info.length >= 3) {
+                                String bidder = info[0];
+                                String price = String.format("%,d", Long.parseLong(info[1])) + " VNĐ";
+                                String time = info[2]; // Có dạng "HH:mm:ss dd/MM/yyyy"
+                                
+                                // Khung của 1 dòng lịch sử
+                                HBox row = new HBox(10);
+                                row.setStyle("-fx-border-color: rgba(255,255,255,0.1); -fx-border-width: 0 0 1px 0; -fx-padding: 8 0;");
+                                row.setAlignment(Pos.CENTER_LEFT);
+                                
+                                // Cột 1: Hiển thị Ngày Giờ (Tách thành 2 dòng cho đẹp)
+                                VBox timeBox = new VBox(2);
+                                String[] timeParts = time.split(" ");
+                                Label lblTime = new Label(timeParts[0]); // Giờ phút giây
+                                lblTime.setStyle("-fx-text-fill: #b8b6d0; -fx-font-size: 11px; -fx-font-weight: bold;");
+                                Label lblDate = new Label(timeParts.length > 1 ? timeParts[1] : ""); // Ngày tháng năm
+                                lblDate.setStyle("-fx-text-fill: #888; -fx-font-size: 9px;");
+                                timeBox.getChildren().addAll(lblTime, lblDate);
+                                
+                                // Cột 2: Tên người đặt giá
+                                Label lblBidder = new Label(bidder);
+                                lblBidder.setStyle("-fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 12px;");
+                                lblBidder.setMaxWidth(Double.MAX_VALUE);
+                                HBox.setHgrow(lblBidder, Priority.ALWAYS); // Ép cột này dãn ra để đẩy giá tiền sang phải
+                                
+                                // Cột 3: Giá tiền
+                                Label lblPrice = new Label(price);
+                                lblPrice.setStyle("-fx-text-fill: #4ade80; -fx-font-weight: 900; -fx-font-size: 13px;");
+                                
+                                row.getChildren().addAll(timeBox, lblBidder, lblPrice);
+                                vboxBidHistory.getChildren().add(row);
                             }
                         }
-                    });
-                }
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
+                    }
+                });
+            } catch (Exception e) { e.printStackTrace(); }
         }).start();
     }
     private String formatNumber(String numStr) {
@@ -644,4 +686,213 @@ public class HomeController implements Initializable {
         lastAuctionData = ""; // Ép tải lại danh sách
         loadLiveAuctions();
     }
+    // Nút Menu Lịch Sử Đấu Giá (Gắn sự kiện onMouseClicked vào nút ở file FXML)
+    @FXML
+    void handleMenuHistoryClick(MouseEvent event) {
+        currentScreen = "HISTORY"; 
+        resetSidebarStyles();
+        btnMenuHistory.setStyle("-fx-background-color: #D00000; -fx-padding: 10; -fx-cursor: hand;");
+        
+        if (lblMainTitle != null) lblMainTitle.setText("LỊCH SỬ PHIÊN ĐẤU GIÁ ĐÃ THAM GIA");
+        if (hboxTabs != null) { hboxTabs.setVisible(false); hboxTabs.setManaged(false); }
+
+        // 🔴 ĐÃ SỬA: Ẩn TOÀN BỘ cột bên phải khi mới vào Lịch sử
+        if (vboxRightPanel != null) {
+            vboxRightPanel.setVisible(false);
+        }
+        
+        loadParticipatedHistory();
+    }
+
+    private void loadParticipatedHistory() {
+        new Thread(() -> {
+            try (Socket socket = new Socket("192.168.1.13", 8080);
+                 PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
+                 BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
+
+                out.println("GET_PARTICIPATED_AUCTIONS;" + UserSession.currentUser);
+                String response = in.readLine();
+
+                Platform.runLater(() -> {
+                    vboxAuctionList.getChildren().clear(); // Xóa bảng ở giữa để rải lịch sử vào
+
+                    if (response != null && response.startsWith("SUCCESS;")) {
+                        String data = response.length() > 8 ? response.substring(8) : "";
+                        if (data.isEmpty()) {
+                            // Báo rỗng
+                            return;
+                        }
+
+                        String[] items = data.split(";", -1);
+                        for (String itemStr : items) {
+                            if (itemStr.trim().isEmpty()) continue;
+                            String[] p = itemStr.split("#", -1);
+                            
+                            if(p.length >= 10) { 
+                                HBox historyCard = createHistoryCard(
+                                    p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8], p[9]
+                                );
+                                vboxAuctionList.getChildren().add(historyCard);
+                            }
+                        }
+                    }
+                });
+            } catch (Exception e) { e.printStackTrace(); }
+        }).start();
+    }
+
+    // Hàm tạo THẺ LỊCH SỬ SẢN PHẨM
+    private HBox createHistoryCard(String id, String name, String img, String cat, String details, 
+                                   String startPrice, String endTime, String myBid, String topBidder, String status) {
+        
+        HBox card = new HBox(15);
+        card.setStyle("-fx-background-color: #1a1a2e; -fx-border-color: #444; -fx-border-width: 1px; -fx-padding: 15px; -fx-background-radius: 5px;");
+        card.setAlignment(Pos.CENTER_LEFT);
+
+        // Khối thông tin cơ bản
+        VBox infoBox = new VBox(5);
+        infoBox.setMaxWidth(Double.MAX_VALUE); HBox.setHgrow(infoBox, Priority.ALWAYS);
+        Label lblName = new Label(name + " (#" + id + ")");
+        lblName.setStyle("-fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 14px;");
+        Label lblTime = new Label("Kết thúc lúc: " + endTime);
+        lblTime.setStyle("-fx-text-fill: #aaa; -fx-font-size: 11px;");
+        Label lblMyBid = new Label("Giá bạn đã cược: " + String.format("%,d", Long.parseLong(myBid)) + "đ");
+        lblMyBid.setStyle("-fx-text-fill: #38bdf8; -fx-font-weight: bold;");
+        infoBox.getChildren().addAll(lblName, lblTime, lblMyBid);
+
+        // Khối KẾT QUẢ (THẮNG / THUA / ĐANG DIỄN RA)
+        Label lblResult = new Label();
+        lblResult.setPrefWidth(120);
+        lblResult.setAlignment(Pos.CENTER);
+        if (status.equals("COMPLETED")) {
+            if (topBidder.equals(UserSession.currentUser)) {
+                lblResult.setText("🏆 CHIẾN THẮNG");
+                lblResult.setStyle("-fx-background-color: rgba(74, 222, 128, 0.2); -fx-text-fill: #4ade80; -fx-padding: 5 10; -fx-background-radius: 3px; -fx-font-weight: bold;");
+            } else {
+                lblResult.setText("❌ THẤT BẠI");
+                lblResult.setStyle("-fx-background-color: rgba(208, 0, 0, 0.2); -fx-text-fill: #D00000; -fx-padding: 5 10; -fx-background-radius: 3px; -fx-font-weight: bold;");
+            }
+        } else {
+            lblResult.setText("⏳ ĐANG DIỄN RA");
+            lblResult.setStyle("-fx-background-color: rgba(234, 179, 8, 0.2); -fx-text-fill: #eab308; -fx-padding: 5 10; -fx-background-radius: 3px; -fx-font-weight: bold;");
+        }
+
+        // Nút XEM CHI TIẾT
+        Button btnView = new Button("XEM CHI TIẾT");
+        btnView.setStyle("-fx-background-color: white; -fx-text-fill: black; -fx-font-weight: bold; -fx-cursor: hand;");
+        btnView.setOnAction(e -> {
+            // Khi bấm vào, sẽ update bảng bên phải
+            showHistoryDetailsOnRightPanel(id, name, cat, details, myBid, endTime);
+        });
+
+        card.getChildren().addAll(infoBox, lblResult, btnView);
+        return card;
+    }
+    private void showHistoryDetailsOnRightPanel(String id, String name, String cat, String details, String myBid, String endTime) {
+        if (vboxRightPanel != null) vboxRightPanel.setVisible(true);
+
+        if (lblRightPanelTitle != null) lblRightPanelTitle.setText("LỊCH SỬ ĐẶT GIÁ CHI TIẾT");
+        if (lblRightSessionId != null) lblRightSessionId.setText("MÃ PHIÊN: #" + id);
+
+        if (lblProductName != null) lblProductName.setText(name);
+        if (lblCategory != null) lblCategory.setText("DANH MỤC: " + cat);
+
+        // 🔴 XỬ LÝ HIỂN THỊ CHI TIẾT THEO TỪNG LOẠI SẢN PHẨM
+        if (lblSpecificDetails != null) {
+            String[] parts = details.split("\\|"); // Tách chuỗi theo dấu |
+            StringBuilder sb = new StringBuilder();
+
+            switch (cat.toUpperCase()) {
+                case "VEHICLE": // Nếu là phương tiện
+                    if (parts.length >= 2) {
+                        sb.append("• Động cơ: ").append(parts[0]).append("\n");
+                        sb.append("• Số km đã đi: ").append(parts[1]).append(" km");
+                    }
+                    break;
+
+                case "ELECTRONICS": // Nếu là đồ điện tử
+                    if (parts.length >= 2) {
+                        sb.append("• Hãng sản xuất: ").append(parts[0]).append("\n");
+                        sb.append("• Thời gian bảo hành: ").append(parts[1]).append(" tháng");
+                    }
+                    break;
+
+                case "FINE_ART": // Nếu là tác phẩm nghệ thuật
+                    if (parts.length >= 2) {
+                        sb.append("• Tác giả: ").append(parts[0]).append("\n");
+                        sb.append("• Năm sáng tác: ").append(parts[1]);
+                    }
+                    break;
+
+                default: // Trường hợp khác hoặc mô tả chung
+                    sb.append("• Thông tin: ").append(details.replace("|", "\n• "));
+                    break;
+            }
+            lblSpecificDetails.setText(sb.toString());
+        }
+
+        // Ẩn các thành phần không cần thiết ở chế độ xem lịch sử
+        if (hboxPriceAndTime != null) {
+            hboxPriceAndTime.setVisible(false);
+            hboxPriceAndTime.setManaged(false);
+        }
+        if (vboxBidActionArea != null) {
+            vboxBidActionArea.setVisible(false);
+            vboxBidActionArea.setManaged(false);
+        }
+
+        loadBidHistory(Integer.parseInt(id));
+    }
+    // ============================================================
+    // NÚT MENU TRANG CHỦ (QUAY LẠI SÀN ĐẤU GIÁ)
+    // ============================================================
+    @FXML
+    void handleMenuHomeClick(MouseEvent event) {
+        currentScreen = "HOME"; 
+        resetSidebarStyles();
+        btnMenuHome.setStyle("-fx-background-color: #D00000; -fx-padding: 10; -fx-cursor: hand;");
+        if (lblMainTitle != null) lblMainTitle.setText("SÀN ĐẤU GIÁ TRỰC TUYẾN");
+        if (hboxTabs != null) { hboxTabs.setVisible(true); hboxTabs.setManaged(true); }
+
+        // --- KHÔI PHỤC TOÀN BỘ TRẠNG THÁI CỘT PHẢI ---
+        if (vboxRightPanel != null) vboxRightPanel.setVisible(true); // Đảm bảo cột phải luôn hiện ở trang chủ
+        if (lblRightPanelTitle != null) lblRightPanelTitle.setText("BẢNG ĐIỀU KHIỂN ĐẶT GIÁ");
+        if (lblRightSessionId != null) lblRightSessionId.setText("MÃ PHIÊN: CHƯA CHỌN");
+        
+        // Bật lại ô Giá và Thời gian
+        if (hboxPriceAndTime != null) {
+            hboxPriceAndTime.setVisible(true);
+            hboxPriceAndTime.setManaged(true);
+        }
+        
+        // Bật lại khu vực Đặt giá
+        if (vboxBidActionArea != null) {
+            vboxBidActionArea.setVisible(true);
+            vboxBidActionArea.setManaged(true);
+        }
+        
+        // Làm sạch ô lịch sử đấu giá
+        if (vboxBidHistory != null) {
+            vboxBidHistory.getChildren().clear();
+            Label empty = new Label("Chưa có dữ liệu");
+            empty.setStyle("-fx-text-fill: #888; -fx-font-size: 10px; -fx-font-style: italic;");
+            vboxBidHistory.getChildren().add(empty);
+        }
+
+        selectedProductId = -1;
+        currentFilter = "ALL";
+        resetTabStyles(); 
+        if (lblActiveCount != null) {
+            lblActiveCount.getStyleClass().remove("tab-inactive");
+            if (!lblActiveCount.getStyleClass().contains("tab-active")) lblActiveCount.getStyleClass().add("tab-active");
+        }
+
+        lastAuctionData = ""; 
+        loadLiveAuctions();
+    }
+    private void resetSidebarStyles() {
+    // Chuyển tất cả về màu trong suốt (không được chọn)
+    btnMenuHome.setStyle("-fx-background-color: transparent; -fx-padding: 10; -fx-cursor: hand;");
+    btnMenuHistory.setStyle("-fx-background-color: transparent; -fx-padding: 10; -fx-cursor: hand;");
+}
 }
