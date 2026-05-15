@@ -5,7 +5,7 @@
 <?import javafx.scene.layout.*?>
 
 <!-- Load bằng code, add vào rootStackPane dưới dạng overlay -->
-<VBox fx:id="popupRoot" prefWidth="600.0" spacing="0.0" maxWidth="600.0"
+<VBox fx:id="popupRoot" prefWidth="520.0" maxWidth="520.0" maxHeight="-1.0" spacing="0.0"
       style="-fx-background-color: #1a1a2e; -fx-border-color: black; -fx-border-width: 3px; -fx-effect: dropshadow(one-pass-box, black, 0, 1.0, 8, 8);"
       stylesheets="@style.css" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1">
    <children>

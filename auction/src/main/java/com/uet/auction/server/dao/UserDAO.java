@@ -314,6 +314,16 @@ public class UserDAO {
             return true;
         } catch(Exception e) { return false; }
     }
+    public long getSystemRevenue() {
+        String sql = "SELECT balance FROM users WHERE role = 'ADMIN' LIMIT 1";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
+            if (rs.next()) return rs.getLong("balance");
+        } catch (Exception e) { e.printStackTrace(); }
+        return 0;
+    }
+
     public void settleExpiredAuctions() {
         String findExpiredSql = "SELECT id, current_price, seller_username, highest_bidder " +
                                 "FROM products WHERE end_time <= NOW() AND status = 'ACTIVE'";
@@ -331,12 +341,11 @@ public class UserDAO {
                     String winner = rs.getString("highest_bidder");
 
                     if (winner != null && !winner.equals("CHƯA CÓ")) {
-                        // 1. TÍNH TOÁN HOA HỒNG 0.42%
-                        double commissionRate = 0.0042;
-                        long adminFee = (long) (finalPrice * commissionRate);
+                        // 1. TÍNH TOÁN HOA HỒNG 1% cho hệ thống
+                        long adminFee = (long) (finalPrice * 0.01);
                         long sellerNet = finalPrice - adminFee;
 
-                        // 2. CỘNG TIỀN CHO SELLER (Giá trừ đi phí)
+                        // 2. CỘNG 99% CHO SELLER
                         String updateSellerSql = "UPDATE users SET balance = balance + ? WHERE username = ?";
                         try (PreparedStatement ps = conn.prepareStatement(updateSellerSql)) {
                             ps.setLong(1, sellerNet);
@@ -344,14 +353,14 @@ public class UserDAO {
                             ps.executeUpdate();
                         }
 
-                        // 3. CHUYỂN PHÍ 0.42% VỀ TÀI KHOẢN ADMIN (Ví dụ: ledinhthong)
+                        // 3. CỘNG 1% VÀO DOANH THU HỆ THỐNG (balance của ADMIN)
                         String updateAdminSql = "UPDATE users SET balance = balance + ? WHERE role = 'ADMIN' LIMIT 1";
                         try (PreparedStatement ps = conn.prepareStatement(updateAdminSql)) {
                             ps.setLong(1, adminFee);
                             ps.executeUpdate();
                         }
-                        
-                        System.out.println("✅ THANH TOÁN: Phiên #" + productId + " kết thúc. Seller nhận: " + sellerNet + ", Hệ thống thu: " + adminFee);
+
+                        System.out.println("✅ THANH TOÁN: Phiên #" + productId + " kết thúc. Seller nhận: " + sellerNet + " (99%), Hệ thống thu: " + adminFee + " (1%)");
                     }
 
                     // 4. ĐÁNH DẤU SẢN PHẨM ĐÃ XỬ LÝ XONG

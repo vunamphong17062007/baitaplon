@@ -25,7 +25,6 @@
                      <children>
                         <Button fx:id="btnNavProducts" alignment="BASELINE_LEFT" maxWidth="Infinity" onAction="#handleGoToProducts" prefHeight="50.0" styleClass="neo-btn-red" text="📦 QUẢN LÝ SẢN PHẨM" />
                         <Button fx:id="btnNavStats" alignment="BASELINE_LEFT" maxWidth="Infinity" onAction="#handleNavStats" prefHeight="50.0" styleClass="neo-btn-dark" text="📊 THỐNG KÊ DOANH THU" />
-                        <Button alignment="BASELINE_LEFT" maxWidth="Infinity" onAction="#handleRequestDeposit" prefHeight="50.0" styleClass="neo-btn-dark" text="💳 NẠP TIỀN" />
                         <Button alignment="BASELINE_LEFT" maxWidth="Infinity" onAction="#handleRequestWithdraw" prefHeight="50.0" styleClass="neo-btn-dark" text="💰 RÚT TIỀN" />
                         <Button alignment="BASELINE_LEFT" maxWidth="Infinity" prefHeight="50.0" styleClass="neo-btn-dark" text="💬 TIN NHẮN HỖ TRỢ" />
                         <Button fx:id="btnNavHistory" alignment="BASELINE_LEFT" maxWidth="Infinity" onAction="#handleShowHistory" prefHeight="50.0" styleClass="neo-btn-dark" text="📋 LỊCH SỬ ĐẤU GIÁ" />

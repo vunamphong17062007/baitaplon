@@ -79,6 +79,12 @@ public class HomeController implements Initializable {
     private HBox btnMenuHome;
     @FXML
     private HBox btnMenuHistory;
+    @FXML private Button btnCatFilterAll;
+    @FXML private Button btnCatFilterVehicle;
+    @FXML private Button btnCatFilterElec;
+    @FXML private Button btnCatFilterArt;
+    @FXML private Button btnCatFilterAntique;
+    @FXML private Button btnCatFilterOther;
 
     // Biến để nhớ xem người dùng đang chọn sản phẩm nào
     private int selectedProductId = -1;
@@ -110,9 +116,9 @@ public class HomeController implements Initializable {
 
     private void loadLiveAuctions() {
         new Thread(() -> {
-            // Lưu ý: Hãy kiểm tra IP 192.168.1.7 có đúng là IP máy Server hiện tại không
+            // Lưu ý: Hãy kiểm tra IP 192.168.1.13 có đúng là IP máy Server hiện tại không
             // nhé!
-            try (Socket socket = new Socket("192.168.1.7", 8080);
+            try (Socket socket = new Socket("192.168.1.13", 8080);
                     PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                     BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -182,7 +188,7 @@ public class HomeController implements Initializable {
                                     String cat = p[5].toUpperCase();
                                     if (categoryFilter.equals("OTHER")) {
                                         if (cat.equals("VEHICLE") || cat.equals("ELECTRONICS")
-                                                || cat.equals("FINE_ART") || cat.equals("ANTIQUE")) continue;
+                                                || cat.equals("ART") || cat.equals("ANTIQUE")) continue;
                                     } else if (!cat.equals(categoryFilter)) {
                                         continue;
                                     }
@@ -233,6 +239,10 @@ public class HomeController implements Initializable {
                     lblSpecificDetails.setText("• Động cơ: " + d1 + "\n• Số KM: " + d2 + " km");
                 } else if (category.equals("ELECTRONICS")) {
                     lblSpecificDetails.setText("• Hãng: " + d1 + "\n• Bảo hành: " + d2 + " tháng");
+                } else if (category.equals("ART")) {
+                    lblSpecificDetails.setText("• Tác giả: " + d1 + "\n• Năm: " + d2);
+                } else if (category.equals("ANTIQUE")) {
+                    lblSpecificDetails.setText("• Thời kỳ: " + d1 + "\n• Chất liệu: " + d2);
                 } else {
                     lblSpecificDetails.setText("• Chi tiết: " + d1 + " - " + d2);
                 }
@@ -369,7 +379,7 @@ public class HomeController implements Initializable {
     @FXML
     void handlePlaceBid(ActionEvent event) {
         if (selectedProductId == -1) {
-            showToast("⚠ Vui lòng chọn một sản phẩm trước khi đặt giá!", true);
+            showBidResultPopup(false, "Vui lòng chọn một sản phẩm trước khi đặt giá!");
             return;
         }
 
@@ -377,7 +387,7 @@ public class HomeController implements Initializable {
             long bidAmount = Long.parseLong(txtBidAmount.getText().trim());
 
             // Gửi lệnh lên Server
-            try (Socket socket = new Socket("192.168.1.7", 8080); // Đổi IP nếu chạy 2 máy
+            try (Socket socket = new Socket("192.168.1.13", 8080); // Đổi IP nếu chạy 2 máy
                     PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                     BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -387,13 +397,13 @@ public class HomeController implements Initializable {
                 String response = in.readLine();
 
                 if (response != null && response.startsWith("SUCCESS")) {
-                    showToast("✔ " + response.split(";")[1], false);
-
+                    String msg = response.split(";")[1];
+                    showBidResultPopup(true, msg);
                     loadLiveAuctions();
                     loadBalance();
                     loadBidHistory(selectedProductId);
                 } else if (response != null && response.startsWith("FAIL")) {
-                    showToast("✕ " + response.split(";")[1], true);
+                    showBidResultPopup(false, response.split(";")[1]);
                 }
 
             }
@@ -432,6 +442,76 @@ public class HomeController implements Initializable {
             rootStackPane.getChildren().add(toast);
             Timeline dismiss = new Timeline(new KeyFrame(Duration.seconds(3), e -> rootStackPane.getChildren().remove(toast)));
             dismiss.play();
+        });
+    }
+
+    private void showBidResultPopup(boolean success, String message) {
+        Platform.runLater(() -> {
+            String accentColor  = success ? "#4ade80" : "#D00000";
+            String headerBg     = success ? "#0d1f0d" : "#2d0505";
+            String iconText     = success ? "✔" : "✕";
+            String titleText    = success ? "ĐẶT GIÁ THÀNH CÔNG" : "ĐẶT GIÁ THẤT BẠI";
+
+            VBox popup = new VBox(0);
+            popup.setMaxSize(400, javafx.scene.layout.Region.USE_PREF_SIZE);
+            popup.setStyle("-fx-background-color: #1a1a2e; -fx-border-color: black; -fx-border-width: 3px;" +
+                           "-fx-effect: dropshadow(one-pass-box, black, 0, 1.0, 8, 8);");
+
+            // Header
+            VBox header = new VBox(8);
+            header.setAlignment(Pos.CENTER);
+            header.setStyle("-fx-background-color: " + headerBg + "; -fx-border-color: black;" +
+                            "-fx-border-width: 0 0 3px 0; -fx-padding: 22px;");
+            Label lblIcon = new Label(iconText);
+            lblIcon.setStyle("-fx-font-size: 44px; -fx-text-fill: " + accentColor + ";");
+            Label lblTag = new Label(titleText);
+            lblTag.setStyle("-fx-background-color: " + accentColor + "; -fx-text-fill: " +
+                            (success ? "#0d1f0d" : "white") +
+                            "; -fx-font-weight: 900; -fx-font-size: 11px; -fx-padding: 3 14;");
+            header.getChildren().addAll(lblIcon, lblTag);
+
+            // Body
+            VBox body = new VBox(0);
+            body.setAlignment(Pos.CENTER);
+            body.setStyle("-fx-padding: 22px 28px;");
+            Label lblMsg = new Label(message);
+            lblMsg.setStyle("-fx-text-fill: white; -fx-font-size: 13px; -fx-font-weight: bold;");
+            lblMsg.setWrapText(true);
+            lblMsg.setAlignment(Pos.CENTER);
+            lblMsg.setMaxWidth(Double.MAX_VALUE);
+            body.getChildren().add(lblMsg);
+
+            // Footer button
+            HBox footer = new HBox();
+            footer.setAlignment(Pos.CENTER);
+            footer.setStyle("-fx-background-color: #070c24; -fx-border-color: black;" +
+                            "-fx-border-width: 3px 0 0 0; -fx-padding: 14px;");
+            Button btnClose = new Button("✔  ĐÃ HIỂU");
+            btnClose.setStyle("-fx-background-color: " + accentColor + "; -fx-text-fill: " +
+                              (success ? "#0d1f0d" : "white") +
+                              "; -fx-font-weight: 900; -fx-font-size: 13px;" +
+                              "-fx-border-color: black; -fx-border-width: 3px;" +
+                              "-fx-padding: 10 40; -fx-cursor: hand;");
+            footer.getChildren().add(btnClose);
+
+            // Bottom gradient bar
+            javafx.scene.layout.Region bottomBar = new javafx.scene.layout.Region();
+            bottomBar.setPrefHeight(7);
+            bottomBar.setStyle("-fx-background-color: linear-gradient(to right, black, " + accentColor + ", black);");
+
+            popup.getChildren().addAll(header, body, footer, bottomBar);
+
+            StackPane dimmer = new StackPane(popup);
+            dimmer.setAlignment(Pos.CENTER);
+            dimmer.setStyle("-fx-background-color: rgba(0,0,0,0.75);");
+            rootStackPane.getChildren().add(dimmer);
+
+            btnClose.setOnAction(ev -> rootStackPane.getChildren().remove(dimmer));
+
+            // Tự động đóng sau 4 giây
+            Timeline autoClose = new Timeline(
+                new KeyFrame(Duration.seconds(4), ev -> rootStackPane.getChildren().remove(dimmer)));
+            autoClose.play();
         });
     }
 
@@ -496,7 +576,7 @@ public class HomeController implements Initializable {
     public void loadBalance() {
         loadBalanceRealTime();
         new Thread(() -> {
-            try (Socket socket = new Socket("192.168.1.7", 8080);
+            try (Socket socket = new Socket("192.168.1.13", 8080);
                     PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                     BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -521,7 +601,7 @@ public class HomeController implements Initializable {
     @FXML
     private void loadBalanceRealTime() {
         new Thread(() -> {
-            try (Socket socket = new Socket("192.168.1.7", 8080);
+            try (Socket socket = new Socket("192.168.1.13", 8080);
                     PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                     BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -555,7 +635,7 @@ public class HomeController implements Initializable {
     private void loadBidHistory(int productId) {
         new Thread(() -> {
             // Thay bằng IP Server của bạn
-            try (Socket socket = new Socket("192.168.1.7", 8080);
+            try (Socket socket = new Socket("192.168.1.13", 8080);
                     PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                     BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -718,7 +798,7 @@ public class HomeController implements Initializable {
     // --- 3. HÀM GỬI LỆNH LÊN SERVER ---
     private void sendFinanceRequest(String command, String amount) {
         new Thread(() -> {
-            try (Socket socket = new Socket("192.168.1.7", 8080);
+            try (Socket socket = new Socket("192.168.1.13", 8080);
                     PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                     BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -839,7 +919,7 @@ public class HomeController implements Initializable {
 
     private void loadParticipatedHistory() {
         new Thread(() -> {
-            try (Socket socket = new Socket("192.168.1.7", 8080);
+            try (Socket socket = new Socket("192.168.1.13", 8080);
                     PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                     BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -964,10 +1044,17 @@ public class HomeController implements Initializable {
                     }
                     break;
 
-                case "FINE_ART": // Nếu là tác phẩm nghệ thuật
+                case "ART":
                     if (parts.length >= 2) {
                         sb.append("• Tác giả: ").append(parts[0]).append("\n");
                         sb.append("• Năm sáng tác: ").append(parts[1]);
+                    }
+                    break;
+
+                case "ANTIQUE":
+                    if (parts.length >= 2) {
+                        sb.append("• Thời kỳ: ").append(parts[0]).append("\n");
+                        sb.append("• Chất liệu: ").append(parts[1]);
                     }
                     break;
 
@@ -1036,11 +1123,18 @@ public class HomeController implements Initializable {
 
         selectedProductId = -1;
         currentFilter = "ALL";
+        categoryFilter = "ALL";
         resetTabStyles();
         if (lblActiveCount != null) {
             lblActiveCount.getStyleClass().remove("tab-inactive");
             if (!lblActiveCount.getStyleClass().contains("tab-active"))
                 lblActiveCount.getStyleClass().add("tab-active");
+        }
+        setCatFilterActive(btnCatFilterAll);
+
+        // Xóa ngay danh sách cũ (kể cả thẻ lịch sử) trước khi tải lại
+        if (vboxAuctionList != null) {
+            vboxAuctionList.getChildren().clear();
         }
 
         lastAuctionData = "";
@@ -1055,23 +1149,45 @@ public class HomeController implements Initializable {
     // ============================================================
     // BỘ LỌC DANH MỤC SẢN PHẨM
     // ============================================================
+    private void setCatFilterActive(Button active) {
+        Button[] all = {btnCatFilterAll, btnCatFilterVehicle, btnCatFilterElec,
+                        btnCatFilterArt, btnCatFilterAntique, btnCatFilterOther};
+        for (Button b : all) {
+            if (b == null) continue;
+            b.getStyleClass().removeAll("neo-btn-red", "neo-btn-dark");
+            b.getStyleClass().add(b == active ? "neo-btn-red" : "neo-btn-dark");
+        }
+    }
+
     @FXML void handleCatFilterAll(ActionEvent event) {
-        categoryFilter = "ALL"; lastAuctionData = ""; loadLiveAuctions();
+        categoryFilter = "ALL"; lastAuctionData = "";
+        setCatFilterActive(btnCatFilterAll);
+        loadLiveAuctions();
     }
     @FXML void handleCatFilterVehicle(ActionEvent event) {
-        categoryFilter = "VEHICLE"; lastAuctionData = ""; loadLiveAuctions();
+        categoryFilter = "VEHICLE"; lastAuctionData = "";
+        setCatFilterActive(btnCatFilterVehicle);
+        loadLiveAuctions();
     }
     @FXML void handleCatFilterElec(ActionEvent event) {
-        categoryFilter = "ELECTRONICS"; lastAuctionData = ""; loadLiveAuctions();
+        categoryFilter = "ELECTRONICS"; lastAuctionData = "";
+        setCatFilterActive(btnCatFilterElec);
+        loadLiveAuctions();
     }
     @FXML void handleCatFilterArt(ActionEvent event) {
-        categoryFilter = "FINE_ART"; lastAuctionData = ""; loadLiveAuctions();
+        categoryFilter = "ART"; lastAuctionData = "";
+        setCatFilterActive(btnCatFilterArt);
+        loadLiveAuctions();
     }
     @FXML void handleCatFilterAntique(ActionEvent event) {
-        categoryFilter = "ANTIQUE"; lastAuctionData = ""; loadLiveAuctions();
+        categoryFilter = "ANTIQUE"; lastAuctionData = "";
+        setCatFilterActive(btnCatFilterAntique);
+        loadLiveAuctions();
     }
     @FXML void handleCatFilterOther(ActionEvent event) {
-        categoryFilter = "OTHER"; lastAuctionData = ""; loadLiveAuctions();
+        categoryFilter = "OTHER"; lastAuctionData = "";
+        setCatFilterActive(btnCatFilterOther);
+        loadLiveAuctions();
     }
 
     // ============================================================
@@ -1115,7 +1231,9 @@ public class HomeController implements Initializable {
             if (lblResultPrice != null) lblResultPrice.setText(String.format("%,d VNĐ", price));
             if (lblResultExtra != null) lblResultExtra.setText(extra);
 
+            popupRoot.setMaxSize(520, javafx.scene.layout.Region.USE_PREF_SIZE);
             StackPane dimmer = new StackPane(popupRoot);
+            dimmer.setAlignment(Pos.CENTER);
             dimmer.setStyle("-fx-background-color: rgba(0,0,0,0.8);");
             if (btnClose != null) btnClose.setOnAction(e -> rootStackPane.getChildren().remove(dimmer));
             rootStackPane.getChildren().add(dimmer);

@@ -3,7 +3,8 @@ import com.uet.auction.server.model.Product;
 import com.uet.auction.server.model.Vehicle;
 import com.uet.auction.server.model.FineArt;
 import com.uet.auction.server.model.Electronics;
-// (Thêm import các lớp con khác nếu bạn có tạo)
+import com.uet.auction.server.model.Antique;
+import com.uet.auction.server.model.GeneralProduct;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -82,16 +83,19 @@ public class ServerMain {
                                 // BƯỚC KHỞI TẠO ĐỐI TƯỢNG (DÙNG ĐA HÌNH)
                                 try {
                                     if (category.equals("VEHICLE")) {
-                                        // Thuộc tính riêng: engineType (String), mileage (int)
                                         newProduct = new Vehicle(name, price, null, seller, details[0], Integer.parseInt(details[1]));
-                                    } 
+                                    }
                                     else if (category.equals("ART")) {
-                                        // Thuộc tính riêng: artist (String), creationYear (int)
                                         newProduct = new FineArt(name, price, null, seller, details[0], Integer.parseInt(details[1]));
                                     }
                                     else if (category.equals("ELECTRONICS")) {
-                                        // Thuộc tính riêng: brand (String), warranty (int)
                                         newProduct = new Electronics(name, price, null, seller, details[0], Integer.parseInt(details[1]));
+                                    }
+                                    else if (category.equals("ANTIQUE")) {
+                                        newProduct = new Antique(name, price, null, seller, details[0], details[1]);
+                                    }
+                                    else if (category.equals("GENERAL")) {
+                                        newProduct = new GeneralProduct(name, price, null, seller, details[0], details[1]);
                                     }
                                 } catch (Exception e) {
                                     out.println("FAIL;Lỗi dữ liệu đặc thù không đúng định dạng!");
@@ -103,7 +107,7 @@ public class ServerMain {
                                     String result = productDAO.addProduct(newProduct, duration, imageName);
                                     out.println(result);
                                 } else {
-                                    out.println("FAIL;Danh mục sản phẩm không được hỗ trợ!");
+                                    out.println("FAIL;Danh mục '" + category + "' không hợp lệ!");
                                 }
 
                             } else {
@@ -113,6 +117,9 @@ public class ServerMain {
                     }
                     else if (request.startsWith("GET_ALL_USERS")) {
                         out.println("SUCCESS;" + userDAO.getAllUsers());
+                    }
+                    else if (request.startsWith("GET_SYSTEM_REVENUE")) {
+                        out.println("SUCCESS;" + userDAO.getSystemRevenue());
                     } 
                     else if (request.startsWith("DELETE_USER")) {
                         String[] parts = request.split(";");
@@ -154,6 +161,18 @@ public class ServerMain {
                     } 
                     else if (request.startsWith("GET_ALL_AUCTIONS")) {
                         out.println("SUCCESS;" + productDAO.getAllActiveProducts());
+                    }
+                    else if (request.startsWith("GET_PENDING_PRODUCTS")) {
+                        out.println("SUCCESS;" + productDAO.getPendingProducts());
+                    }
+                    else if (request.startsWith("REVIEW_PRODUCT")) {
+                        String[] parts = request.split(";");
+                        if (parts.length == 3) {
+                            boolean approve = parts[2].equals("APPROVE");
+                            if (productDAO.reviewProduct(Integer.parseInt(parts[1].trim()), approve))
+                                out.println("SUCCESS;" + (approve ? "Đã duyệt sản phẩm!" : "Đã từ chối sản phẩm!"));
+                            else out.println("FAIL;Không thể xử lý yêu cầu.");
+                        }
                     } 
                     // 🔴 ĐÃ ĐỔI TÊN LỆNH THÀNH DELETE_PRODUCT
                     else if (request.startsWith("DELETE_PRODUCT")) {

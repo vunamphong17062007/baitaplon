@@ -30,7 +30,6 @@ import java.net.Socket;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import java.util.ResourceBundle;
 
 public class SellerController implements Initializable {
@@ -86,7 +85,7 @@ public class SellerController implements Initializable {
 
     private String cachedHistoryData = "";
 
-    private final String SERVER_IP = "192.168.1.7"; // Đổi thành IP LAN nếu chạy 2 máy
+    private final String SERVER_IP = "192.168.1.13"; // Đổi thành IP LAN nếu chạy 2 máy
     private final int SERVER_PORT = 8080;
     private File selectedImageFile = null;
     private String lastBalanceData = "";
@@ -333,29 +332,35 @@ public class SellerController implements Initializable {
         lblStatus.setPrefWidth(90);
         lblStatus.setAlignment(Pos.CENTER);
 
-        // ... (Khối try-catch đếm ngược thời gian Timeline giữ nguyên) ...
-        try {
-            long endTimeMs = Long.parseLong(endTimeMsStr);
-            Timeline countdown = new Timeline(new javafx.animation.KeyFrame(javafx.util.Duration.seconds(1), e -> {
-                long remainingMs = endTimeMs - System.currentTimeMillis();
-                if (remainingMs <= 0 || status.equals("COMPLETED")) {
-                    lblTime.setText("HẾT GIỜ");
-                    lblTime.setStyle("-fx-text-fill: #8c8c8c; -fx-font-weight: bold; -fx-font-size: 11px;");
-                    lblStatus.setText("🔴 ĐÃ CHỐT");
-                    lblStatus.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 10px;");
-                } else {
-                    long h = remainingMs / 3600000;
-                    long m = (remainingMs % 3600000) / 60000;
-                    long s = (remainingMs % 60000) / 1000;
-                    lblTime.setText(String.format("%02d:%02d:%02d", h, m, s));
-                    lblStatus.setText("🟢 ĐANG CHẠY");
-                    lblStatus.setStyle("-fx-text-fill: #4ade80; -fx-font-weight: bold; -fx-font-size: 10px;");
-                }
-            }));
-            countdown.setCycleCount(Timeline.INDEFINITE);
-            countdown.play();
-        } catch (Exception ex) {
-            lblTime.setText("Lỗi T/G");
+        if (status.equals("PENDING")) {
+            lblTime.setText("⏳ CHỜ");
+            lblTime.setStyle("-fx-text-fill: #ffd700; -fx-font-weight: bold; -fx-font-size: 11px;");
+            lblStatus.setText("🟡 CHỜ DUYỆT");
+            lblStatus.setStyle("-fx-text-fill: #ffd700; -fx-font-weight: bold; -fx-font-size: 10px;");
+        } else {
+            try {
+                long endTimeMs = Long.parseLong(endTimeMsStr);
+                Timeline countdown = new Timeline(new javafx.animation.KeyFrame(javafx.util.Duration.seconds(1), e -> {
+                    long remainingMs = endTimeMs - System.currentTimeMillis();
+                    if (remainingMs <= 0 || status.equals("COMPLETED")) {
+                        lblTime.setText("HẾT GIỜ");
+                        lblTime.setStyle("-fx-text-fill: #8c8c8c; -fx-font-weight: bold; -fx-font-size: 11px;");
+                        lblStatus.setText("🔴 ĐÃ CHỐT");
+                        lblStatus.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 10px;");
+                    } else {
+                        long h = remainingMs / 3600000;
+                        long m = (remainingMs % 3600000) / 60000;
+                        long s = (remainingMs % 60000) / 1000;
+                        lblTime.setText(String.format("%02d:%02d:%02d", h, m, s));
+                        lblStatus.setText("🟢 ĐANG CHẠY");
+                        lblStatus.setStyle("-fx-text-fill: #4ade80; -fx-font-weight: bold; -fx-font-size: 10px;");
+                    }
+                }));
+                countdown.setCycleCount(Timeline.INDEFINITE);
+                countdown.play();
+            } catch (Exception ex) {
+                lblTime.setText("Lỗi T/G");
+            }
         }
 
         // 8. CỘT THAO TÁC
@@ -368,14 +373,7 @@ public class SellerController implements Initializable {
                 "-fx-background-color: white; -fx-text-fill: black; -fx-font-weight: 900; -fx-font-size: 9px; -fx-cursor: hand;");
         btnView.setOnAction(e -> showItemDetails(id, name, startPrice, currentPrice, bidder));
 
-        Button btnDelete = new Button("XÓA");
-        btnDelete.setStyle(
-                "-fx-background-color: #D00000; -fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 9px; -fx-cursor: hand;");
-
-        // 🔴 ĐÃ SỬA Ở ĐÂY: Truyền chính biến 'row' của hàm này vào lệnh xóa
-        btnDelete.setOnAction(e -> handleDeleteItem(id, name, row));
-
-        actionBox.getChildren().addAll(btnView, btnDelete);
+        actionBox.getChildren().add(btnView);
 
         row.getChildren().addAll(lblId, lblName, lblTime, lblStart, lblCurrent, lblBidder, lblStatus, actionBox);
         return row;
@@ -531,57 +529,6 @@ public class SellerController implements Initializable {
         }
     }
 
-    // 🔴 ĐÃ SỬA Ở ĐÂY: Thêm tham số 'rowToRemove'
-    private void handleDeleteItem(String id, String name, HBox rowToRemove) {
-        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
-        confirm.setTitle("Xác nhận xóa");
-        confirm.setHeaderText("Bạn muốn xóa phiên đấu giá: " + name + "?");
-        confirm.setContentText("Hành động này không thể hoàn tác!");
-
-        Optional<ButtonType> result = confirm.showAndWait();
-        if (result.isPresent() && result.get() == ButtonType.OK) {
-
-            // 🛡️ CHỐT CHẶN BẢO VỆ: XÓA NGAY LẬP TỨC TRÊN GIAO DIỆN
-            // Làm cho thẻ biến mất tức thì để người dùng không thể bấm 2 lần
-            vboxMyItems.getChildren().remove(rowToRemove);
-
-            // 1. Chạy ngầm bằng Thread để kết nối Server
-            new Thread(() -> {
-                try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
-                        PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
-                        BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
-
-                    // Gửi lệnh xóa
-                    out.println("DELETE_PRODUCT;" + id);
-                    String response = in.readLine();
-
-                    // 2. Quay lại luồng giao diện chính để thông báo
-                    Platform.runLater(() -> {
-                        if (response != null && response.startsWith("SUCCESS")) {
-                            lastItemsData = ""; // Xóa bộ nhớ đệm
-                            showAlert(Alert.AlertType.INFORMATION, "Thành công", "Đã xóa sản phẩm khỏi hệ thống!");
-                        } else {
-                            // Xóa lỗi: Khôi phục lại giao diện và báo lỗi
-                            lastItemsData = "";
-                            loadMyItems();
-                            String errorMsg = (response != null && response.contains(";")) ? response.split(";")[1]
-                                    : "Không thể xóa sản phẩm này.";
-                            showAlert(Alert.AlertType.ERROR, "Lỗi", errorMsg);
-                        }
-                    });
-                } catch (Exception e) {
-                    e.printStackTrace();
-                    Platform.runLater(() -> {
-                        lastItemsData = "";
-                        loadMyItems(); // Khôi phục giao diện nếu mất mạng
-                        showAlert(Alert.AlertType.ERROR, "Lỗi kết nối",
-                                "Không thể kết nối tới Server để thực hiện lệnh xóa.");
-                    });
-                }
-            }).start();
-        }
-    }
-
     // ==========================================
     // 5. ĐĂNG XUẤT
     // ==========================================
@@ -653,12 +600,6 @@ public class SellerController implements Initializable {
         } catch (Exception e) {
             e.printStackTrace();
         }
-    }
-
-    // --- ĐIỀU HƯỚNG NẠP/RÚT QUA POPUP MỚI ---
-    @FXML
-    void handleRequestDeposit(ActionEvent event) {
-        openFinancePopup("DEPOSIT");
     }
 
     @FXML
@@ -1170,7 +1111,9 @@ public class SellerController implements Initializable {
             if (lblResultProd != null) lblResultProd.setText(productName);
             if (lblResultPrice != null) lblResultPrice.setVisible(false);
 
+            popupRoot.setMaxSize(520, Region.USE_PREF_SIZE);
             StackPane dimmer = new StackPane(popupRoot);
+            dimmer.setAlignment(Pos.CENTER);
             dimmer.setStyle("-fx-background-color: rgba(0,0,0,0.8);");
             if (btnClose != null) btnClose.setOnAction(e -> rootStackPane.getChildren().remove(dimmer));
             rootStackPane.getChildren().add(dimmer);
@@ -1222,7 +1165,9 @@ public class SellerController implements Initializable {
             if (lblResultPrice != null) lblResultPrice.setText(String.format("%,d VNĐ", price));
             if (lblResultExtra != null) lblResultExtra.setText(extra);
 
+            popupRoot.setMaxSize(520, Region.USE_PREF_SIZE);
             StackPane dimmer = new StackPane(popupRoot);
+            dimmer.setAlignment(Pos.CENTER);
             dimmer.setStyle("-fx-background-color: rgba(0,0,0,0.8);");
             if (btnClose != null) btnClose.setOnAction(e -> rootStackPane.getChildren().remove(dimmer));
             rootStackPane.getChildren().add(dimmer);

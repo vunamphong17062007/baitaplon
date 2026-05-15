@@ -73,7 +73,6 @@
                               <Label text="💳" style="-fx-font-size: 26px;" />
                               <Label text="THẺ TÍN DỤNG" style="-fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 11px;" />
                               <Label text="Visa / Mastercard / JCB" style="-fx-text-fill: #b8b6d0; -fx-font-size: 9px;" />
-                              <Label text="Phí xử lý: 1.5%" style="-fx-text-fill: #ffd700; -fx-font-size: 9px; -fx-font-weight: bold;" />
                            </children>
                         </VBox>
                      </children>
