@@ -226,6 +226,18 @@ public class ServerMain {
                         }
                         // ... các lệnh if else khác (như GET_ALL_AUCTIONS, PLACE_BID...)
 
+                    else if (request.startsWith("GET_SELLER_HISTORY")) {
+                        String[] parts = request.split(";");
+                        if (parts.length == 2) {
+                            out.println("SUCCESS;" + productDAO.getSellerHistory(parts[1]));
+                        }
+                    }
+                    else if (request.startsWith("GET_PRODUCT_DETAIL")) {
+                        String[] parts = request.split(";");
+                        if (parts.length == 2) {
+                            out.println(productDAO.getProductDetail(Integer.parseInt(parts[1].trim())));
+                        }
+                    }
                     else if (request.startsWith("GET_PARTICIPATED_AUCTIONS")) {
                         String[] parts = request.split(";");
                         if (parts.length >= 2) {
@@ -236,15 +248,7 @@ public class ServerMain {
                         } else {
                             out.println("FAIL;Thiếu dữ liệu user");
                         }
-                    }
-                    else if (request.startsWith("GET_HISTORY")) {
-                        String[] parts = request.split(";");
-                        if (parts.length >= 2) {
-                            out.println("SUCCESS;" + productDAO.getSellerHistory(parts[1]));
-                        } else {
-                            out.println("FAIL;Thiếu tên người dùng");
-                        }
-                    }
+                    } 
                 }
                 clientSocket.close();
         } catch (Exception e) { e.printStackTrace(); }

@@ -75,6 +75,17 @@
                   </HBox>
                   <Region prefHeight="15.0" />
 
+                  <!-- Bộ lọc danh mục -->
+                  <HBox spacing="8.0">
+                     <Button fx:id="btnCatFilterAll" onAction="#handleCatFilterAll" text="🔍 TẤT CẢ" styleClass="neo-btn-red" style="-fx-font-size: 10px; -fx-padding: 5 10;" />
+                     <Button fx:id="btnCatFilterVehicle" onAction="#handleCatFilterVehicle" text="🚗 XE CỘ" styleClass="neo-btn-dark" style="-fx-font-size: 10px; -fx-padding: 5 10;" />
+                     <Button fx:id="btnCatFilterElec" onAction="#handleCatFilterElec" text="📱 ĐIỆN TỬ" styleClass="neo-btn-dark" style="-fx-font-size: 10px; -fx-padding: 5 10;" />
+                     <Button fx:id="btnCatFilterArt" onAction="#handleCatFilterArt" text="🎨 MỸ THUẬT" styleClass="neo-btn-dark" style="-fx-font-size: 10px; -fx-padding: 5 10;" />
+                     <Button fx:id="btnCatFilterAntique" onAction="#handleCatFilterAntique" text="🏺 ĐỒ CỔ" styleClass="neo-btn-dark" style="-fx-font-size: 10px; -fx-padding: 5 10;" />
+                     <Button fx:id="btnCatFilterOther" onAction="#handleCatFilterOther" text="📦 KHÁC" styleClass="neo-btn-dark" style="-fx-font-size: 10px; -fx-padding: 5 10;" />
+                  </HBox>
+                  <Region prefHeight="8.0" />
+
                   <ScrollPane fitToWidth="true" style="-fx-background: transparent; -fx-background-color: transparent;" VBox.vgrow="ALWAYS">
                      <content>
                         <VBox fx:id="vboxAuctionList" spacing="20.0" style="-fx-padding: 10;">

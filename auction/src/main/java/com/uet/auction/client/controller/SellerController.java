@@ -1,24 +1,8 @@
 package com.uet.auction.client.controller;
 
-import java.io.BufferedReader;
-import java.io.File;
-import java.io.InputStreamReader;
-import java.io.PrintWriter;
-import java.net.Socket;
-import java.net.URL;
-import java.text.NumberFormat;
-import java.text.SimpleDateFormat;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Date;
-import java.util.List;
-import java.util.Locale;
-import java.util.Optional;
-import java.util.ResourceBundle;
-
 import javafx.animation.Timeline;
+import javafx.animation.KeyFrame;
 import javafx.application.Platform;
-import javafx.collections.FXCollections;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
@@ -27,13 +11,7 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
-import javafx.scene.control.Alert;
-import javafx.scene.control.Button;
-import javafx.scene.control.ButtonType;
-import javafx.scene.control.ComboBox;
-import javafx.scene.control.Label;
-import javafx.scene.control.TextField;
-import javafx.scene.input.KeyEvent;
+import javafx.scene.control.*;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -42,12 +20,31 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
+import javafx.collections.FXCollections;
+
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.InputStreamReader;
+import java.io.PrintWriter;
+import java.net.Socket;
+import java.net.URL;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.ResourceBundle;
 
 public class SellerController implements Initializable {
 
-    // --- CÁC BIẾN LIÊN KẾT VỚI GIAO DIỆN ---
-    @FXML private ComboBox<String> cbCategory;
+    // --- PANEL SẢN PHẨM ---
+    @FXML private Button btnCatVehicle;
+    @FXML private Button btnCatElec;
+    @FXML private Button btnCatArt;
+    @FXML private Button btnCatAntique;
+    @FXML private Button btnCatGeneral;
+    @FXML private Label lblSelectedCategory;
     @FXML private StackPane rootStackPane;
+    private String selectedCategoryCode = null;
+    private String selectedCategoryName = null;
     @FXML private Label lblDetail1;
     @FXML private TextField txtDetail1;
     @FXML private Label lblDetail2;
@@ -60,86 +57,63 @@ public class SellerController implements Initializable {
     @FXML private VBox paneUploadImage;
     @FXML private Label lblSellerBalance;
 
-    // --- DANH MỤC ---
-    @FXML private VBox cardCatVehicle;
-    @FXML private VBox cardCatElectronics;
-    @FXML private VBox cardCatArt;
-    @FXML private VBox cardCatAntique;
-    @FXML private VBox cardCatOther;
-
-    // --- LỊCH SỬ ---
-    @FXML private VBox paneProductManagement;
-    @FXML private VBox paneHistory;
+    // --- ĐIỀU HƯỚNG PANEL ---
+    @FXML private VBox mainContentPane;
+    @FXML private VBox historyPane;
+    @FXML private VBox statsPane;
     @FXML private Button btnNavProducts;
     @FXML private Button btnNavHistory;
-    @FXML private Label lblTotalSessions;
-    @FXML private Label lblSuccessSessions;
-    @FXML private Label lblFailedSessions;
+    @FXML private Button btnNavStats;
+
+    // --- PANEL THỐNG KÊ DOANH THU ---
+    @FXML private Label lblStatTotalRevenue;
+    @FXML private Label lblStatSoldCount;
+    @FXML private Label lblStatSuccessRate;
+    @FXML private Label lblStatRateDetail;
+    @FXML private Label lblStatAvgPrice;
+    @FXML private VBox vboxTopItems;
+    @FXML private VBox vboxRevenueChart;
+    @FXML private VBox vboxPriceRange;
+
+    // --- PANEL LỊCH SỬ ---
+    @FXML private Label lblSuccessCount;
+    @FXML private Label lblFailCount;
     @FXML private Label lblTotalRevenue;
+    @FXML private VBox vboxHistory;
     @FXML private Button btnFilterAll;
     @FXML private Button btnFilterSuccess;
-    @FXML private Button btnFilterFailed;
-    @FXML private TextField txtSearchHistory;
-    @FXML private VBox vboxHistoryItems;
+    @FXML private Button btnFilterFail;
 
-    private final String SERVER_IP = "192.168.1.8"; // Đổi thành IP LAN nếu chạy 2 máy
+    private String cachedHistoryData = "";
+
+    private final String SERVER_IP = "192.168.1.7"; // Đổi thành IP LAN nếu chạy 2 máy
     private final int SERVER_PORT = 8080;
     private File selectedImageFile = null;
     private String lastBalanceData = "";
     private Timeline autoUpdateTimeline;
     private String lastItemsData = ""; // Biến bộ nhớ đệm để so sánh dữ liệu cũ và mới
 
-    private List<String[]> allHistoryItems = new ArrayList<>();
-    private String currentHistoryFilter = "ALL";
-
     @Override
     public void initialize(URL location, ResourceBundle resources) {
+        // Ẩn các panel phụ khi khởi động (phải set bằng code, không phải FXML)
+        historyPane.setVisible(false);
+        historyPane.setManaged(false);
+        statsPane.setVisible(false);
+        statsPane.setManaged(false);
+
         if (UserSession.currentUser != null && !UserSession.currentUser.isEmpty()) {
             lblSellerName.setText(UserSession.currentUser.toUpperCase());
         }
         // Tự động tải danh sách sản phẩm khi vừa vào trang
         loadMyItems();
-        // Khởi tạo danh sách Menu mặt hàng
-        cbCategory.setItems(FXCollections.observableArrayList(
-            "Xe cộ", "Đồ điện tử", "Đồ mỹ thuật", "Đồ cổ", "Khác"
-        ));
-
-        // Lắng nghe sự kiện: Mỗi khi người dùng chọn một mục khác trong ComboBox
-        cbCategory.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
-            if (newVal != null) {
-                switch (newVal) {
-                    case "Xe cộ":
-                        lblDetail1.setText("ĐỘNG CƠ (Xăng/Điện)"); txtDetail1.setPromptText("VD: Xăng");
-                        lblDetail2.setText("SỐ KM ĐÃ ĐI"); txtDetail2.setPromptText("VD: 5000");
-                        break;
-                    case "Đồ điện tử":
-                        lblDetail1.setText("HÃNG SẢN XUẤT"); txtDetail1.setPromptText("VD: Apple");
-                        lblDetail2.setText("BẢO HÀNH (Tháng)"); txtDetail2.setPromptText("VD: 12");
-                        break;
-                    case "Đồ mỹ thuật":
-                        lblDetail1.setText("TÊN HỌA SĨ/TÁC GIẢ"); txtDetail1.setPromptText("VD: Picasso");
-                        lblDetail2.setText("NĂM SÁNG TÁC"); txtDetail2.setPromptText("VD: 1990");
-                        break;
-                    case "Đồ cổ":
-                        lblDetail1.setText("THỜI KỲ/TRIỀU ĐẠI"); txtDetail1.setPromptText("VD: Nhà Nguyễn");
-                        lblDetail2.setText("CHẤT LIỆU"); txtDetail2.setPromptText("VD: Gốm sứ");
-                        break;
-                    default:
-                        lblDetail1.setText("MÔ TẢ NGẮN"); txtDetail1.setPromptText("Nhập mô tả...");
-                        lblDetail2.setText("TÌNH TRẠNG"); txtDetail2.setPromptText("VD: Mới 99%");
-                        break;
-                }
-            }
-        });
         autoUpdateTimeline = new Timeline(
-            new javafx.animation.KeyFrame(javafx.util.Duration.seconds(2), e -> {
-                loadMyItems();
-                loadSellerBalance(); 
-            })
-        );
+                new javafx.animation.KeyFrame(javafx.util.Duration.seconds(2), e -> {
+                    loadMyItems();
+                    loadSellerBalance();
+                }));
         autoUpdateTimeline.setCycleCount(Timeline.INDEFINITE);
         autoUpdateTimeline.play();
-        
+
     }
 
     // ==========================================
@@ -150,9 +124,8 @@ public class SellerController implements Initializable {
         FileChooser fileChooser = new FileChooser();
         fileChooser.setTitle("Chọn ảnh sản phẩm");
         fileChooser.getExtensionFilters().add(
-            new FileChooser.ExtensionFilter("Image Files", "*.png", "*.jpg", "*.jpeg")
-        );
-        
+                new FileChooser.ExtensionFilter("Image Files", "*.png", "*.jpg", "*.jpeg"));
+
         File file = fileChooser.showOpenDialog(paneUploadImage.getScene().getWindow());
         if (file != null) {
             selectedImageFile = file;
@@ -173,26 +146,20 @@ public class SellerController implements Initializable {
         name = name.replace(";", ",").replace("|", ",").replace("#", " No.");
         String price = txtStartPrice.getText().trim();
         String duration = txtDuration.getText().trim();
-        String categorySelection = cbCategory.getValue(); // Lấy danh mục
 
-        if (name.isEmpty() || price.isEmpty() || duration.isEmpty() || categorySelection == null) {
-            showCustomAlert(false, "Thiếu thông tin", "Vui lòng nhập đầy đủ thông tin và chọn Danh mục!");
+        if (name.isEmpty() || price.isEmpty() || duration.isEmpty() || selectedCategoryCode == null) {
+            showToast("Vui lòng nhập đủ thông tin và chọn Danh mục!", true);
             return;
         }
 
         try {
             long startPrice = Long.parseLong(price);
+            if (startPrice <= 0) { showToast("Giá khởi điểm phải lớn hơn 0!", true); return; }
             int hours = Integer.parseInt(duration);
+            if (hours <= 0) { showToast("Thời gian đấu giá phải lớn hơn 0 giờ!", true); return; }
             String imageName = (selectedImageFile != null) ? selectedImageFile.getName() : "NONE";
 
-            // --- BƯỚC 1: DỊCH CATEGORY SANG MÃ CODE ---
-            String categoryCode = "GENERAL";
-            switch (categorySelection) {
-                case "Xe cộ": categoryCode = "VEHICLE"; break;
-                case "Đồ điện tử": categoryCode = "ELECTRONICS"; break;
-                case "Đồ mỹ thuật": categoryCode = "ART"; break;
-                case "Đồ cổ": categoryCode = "ANTIQUE"; break;
-            }
+            String categoryCode = selectedCategoryCode;
 
             // --- BƯỚC 2: GOM THÔNG TIN ĐẶC THÙ LẠI BẰNG DẤU | ---
             String d1 = txtDetail1.getText().trim();
@@ -206,12 +173,13 @@ public class SellerController implements Initializable {
             String specificDetails = d1 + "|" + d2;
 
             try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
-                 PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
-                 BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
+                    PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
+                    BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
                 // Gửi lệnh MỚI bao gồm 8 thành phần
-                out.println("ADD_PRODUCT;" + categoryCode + ";" + name + ";" + startPrice + ";" + hours + ";" + UserSession.currentUser + ";" + imageName + ";" + specificDetails);
-                
+                out.println("ADD_PRODUCT;" + categoryCode + ";" + name + ";" + startPrice + ";" + hours + ";"
+                        + UserSession.currentUser + ";" + imageName + ";" + specificDetails);
+
                 String response = in.readLine();
                 if (response != null && response.startsWith("SUCCESS")) {
                     // Lấy ID sản phẩm vừa được Server tạo
@@ -220,17 +188,19 @@ public class SellerController implements Initializable {
                     // NẾU CÓ CHỌN ẢNH -> MỞ MỘT KẾT NỐI MỚI TOANH ĐỂ UPLOAD
                     if (selectedImageFile != null) {
                         try (Socket imgSocket = new Socket(SERVER_IP, SERVER_PORT); // 🔴 TẠO SOCKET MỚI
-                             PrintWriter imgOut = new PrintWriter(imgSocket.getOutputStream(), true);
-                             BufferedReader imgIn = new BufferedReader(new InputStreamReader(imgSocket.getInputStream()))) {
-                            
+                                PrintWriter imgOut = new PrintWriter(imgSocket.getOutputStream(), true);
+                                BufferedReader imgIn = new BufferedReader(
+                                        new InputStreamReader(imgSocket.getInputStream()))) {
+
                             // Đọc và mã hóa ảnh
                             byte[] fileBytes = java.nio.file.Files.readAllBytes(selectedImageFile.toPath());
                             String base64Image = java.util.Base64.getEncoder().encodeToString(fileBytes);
-                            
+
                             // Gửi lệnh lên Server qua Socket mới
-                            imgOut.println("UPLOAD_IMAGE;" + newProductId + ";" + selectedImageFile.getName() + ";" + base64Image);
+                            imgOut.println("UPLOAD_IMAGE;" + newProductId + ";" + selectedImageFile.getName() + ";"
+                                    + base64Image);
                             String uploadResponse = imgIn.readLine();
-                            
+
                             if (uploadResponse == null || !uploadResponse.startsWith("SUCCESS")) {
                                 System.out.println("⚠ Server báo lỗi khi lưu ảnh: " + uploadResponse);
                             }
@@ -239,14 +209,19 @@ public class SellerController implements Initializable {
                         }
                     }
 
-                    // Cập nhật giao diện sau khi xong xuôi mọi thứ
-                    showCustomAlert(true, "Đăng thành công", "Sản phẩm đã lên sàn đấu giá!");
+                    // Hiển thị popup kết quả
+                    showPostResult(true, name);
 
                     // Reset Form
-                    txtProductName.clear(); txtStartPrice.clear(); txtDuration.clear();
-                    txtDetail1.clear(); txtDetail2.clear();
-                    cbCategory.getSelectionModel().clearSelection();
-                    resetCategoryCards();
+                    txtProductName.clear();
+                    txtStartPrice.clear();
+                    txtDuration.clear();
+                    txtDetail1.clear();
+                    txtDetail2.clear();
+                    selectedCategoryCode = null;
+                    selectedCategoryName = null;
+                    if (lblSelectedCategory != null) lblSelectedCategory.setText("❗ Chưa chọn danh mục");
+                    resetCatButtons();
                     selectedImageFile = null;
                     paneUploadImage.getChildren().clear();
                     Label lblPrompt = new Label("☁ Kéo Thả Hình Ảnh Tại Đây");
@@ -256,74 +231,81 @@ public class SellerController implements Initializable {
                     lastItemsData = ""; // Ép làm mới danh sách
                     loadMyItems();
                 } else {
-                    showCustomAlert(false, "Thất bại", response.split(";")[1]);
+                    String errMsg = (response != null && response.contains(";")) ? response.split(";")[1] : "Lỗi không xác định";
+                    showToast("Đăng thất bại: " + errMsg, true);
                 }
             }
         } catch (NumberFormatException e) {
-            showCustomAlert(false, "Lỗi định dạng", "Giá tiền và thời lượng phải là số nguyên!");
+            showToast("Giá tiền và thời gian phải là số nguyên dương!", true);
         } catch (Exception e) {
-            showCustomAlert(false, "Lỗi kết nối", "Không thể kết nối tới Server!");
+            showToast("Không thể kết nối Server!", true);
         }
     }
-    
+
     // ==========================================
     // 3. TẢI DANH SÁCH SẢN PHẨM & VẼ GIAO DIỆN
     // ==========================================
     private void loadMyItems() {
         new Thread(() -> {
             try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
-                 PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
-                 BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
+                    PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
+                    BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
                 out.println("GET_MY_PRODUCTS;" + UserSession.currentUser);
                 String response = in.readLine();
 
                 if (response != null && response.startsWith("SUCCESS;")) {
                     String dataStr = response.length() > 8 ? response.substring(8) : "";
-                    
+
                     // Chỉ cập nhật nếu dữ liệu có thay đổi
                     if (!dataStr.equals(lastItemsData)) {
                         lastItemsData = dataStr;
-                        
+
                         Platform.runLater(() -> {
                             // 🔴 ĐÃ SỬA: Xóa sạch toàn bộ các thẻ cũ trong danh sách
-                            // Do thanh tiêu đề (Header) đã được chuyển ra ngoài file FXML nên không cần chừa lại index 0 nữa.
+                            // Do thanh tiêu đề (Header) đã được chuyển ra ngoài file FXML nên không cần
+                            // chừa lại index 0 nữa.
                             vboxMyItems.getChildren().clear();
 
-                            if (dataStr.isEmpty()) return;
+                            if (dataStr.isEmpty())
+                                return;
 
                             String[] items = dataStr.split(";");
                             for (String item : items) {
                                 String[] info = item.split(",");
                                 if (info.length >= 7) {
                                     // 🔴 ĐÃ SỬA: Gọi thẳng hàm, không truyền HBox ảo vào nữa
-                                    HBox row = createItemRow(info[0], info[1], info[2], info[3], info[4], info[5], info[6]);
+                                    HBox row = createItemRow(info[0], info[1], info[2], info[3], info[4], info[5],
+                                            info[6]);
                                     vboxMyItems.getChildren().add(row);
                                 }
                             }
                         });
                     }
                 }
-            } catch (Exception e) { 
+            } catch (Exception e) {
                 // Không in stack trace liên tục để tránh rác terminal nếu mất mạng
             }
         }).start();
     }
 
     // 🔴 ĐÃ SỬA: Xóa tham số HBox rowToRemove ở cuối
-    private HBox createItemRow(String id, String name, String endTimeMsStr, String startPrice, String currentPrice, String bidder, String status) {
-        
-        HBox row = new HBox(10.0); 
-        row.setStyle("-fx-background-color: transparent; -fx-border-color: #333; -fx-border-width: 0 0 1px 0; -fx-padding: 15px;");
+    private HBox createItemRow(String id, String name, String endTimeMsStr, String startPrice, String currentPrice,
+            String bidder, String status) {
+
+        HBox row = new HBox(10.0);
+        row.setStyle(
+                "-fx-background-color: transparent; -fx-border-color: #333; -fx-border-width: 0 0 1px 0; -fx-padding: 15px;");
         row.setAlignment(Pos.CENTER_LEFT);
 
-        // ... (Các đoạn code tạo Label CỘT MÃ, CỘT TÊN, CÒN LẠI, GIÁ... bạn giữ nguyên nhé) ...
-        Label lblId = new Label("#" + id); 
-        lblId.setPrefWidth(50); 
+        // ... (Các đoạn code tạo Label CỘT MÃ, CỘT TÊN, CÒN LẠI, GIÁ... bạn giữ nguyên
+        // nhé) ...
+        Label lblId = new Label("#" + id);
+        lblId.setPrefWidth(50);
         lblId.setStyle("-fx-text-fill: #D00000; -fx-font-weight: bold;");
-        
-        Label lblName = new Label(name); 
-        lblName.setMaxWidth(Double.MAX_VALUE); 
+
+        Label lblName = new Label(name);
+        lblName.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(lblName, Priority.ALWAYS);
         lblName.setStyle("-fx-text-fill: white; -fx-font-weight: bold;");
 
@@ -332,18 +314,18 @@ public class SellerController implements Initializable {
         lblTime.setAlignment(Pos.CENTER);
         lblTime.setStyle("-fx-text-fill: #eab308; -fx-font-weight: bold; -fx-font-size: 11px;");
 
-        Label lblStart = new Label(startPrice + "đ"); 
-        lblStart.setPrefWidth(100); 
+        Label lblStart = new Label(startPrice + "đ");
+        lblStart.setPrefWidth(100);
         lblStart.setAlignment(Pos.CENTER_RIGHT);
         lblStart.setStyle("-fx-text-fill: #aaa;");
-        
-        Label lblCurrent = new Label(currentPrice + "đ"); 
-        lblCurrent.setPrefWidth(100); 
+
+        Label lblCurrent = new Label(currentPrice + "đ");
+        lblCurrent.setPrefWidth(100);
         lblCurrent.setAlignment(Pos.CENTER_RIGHT);
         lblCurrent.setStyle("-fx-text-fill: #4ade80; -fx-font-weight: bold;");
 
-        Label lblBidder = new Label(bidder.equals("CHƯA CÓ") ? "---" : bidder); 
-        lblBidder.setPrefWidth(90); 
+        Label lblBidder = new Label(bidder.equals("CHƯA CÓ") ? "---" : bidder);
+        lblBidder.setPrefWidth(90);
         lblBidder.setAlignment(Pos.CENTER);
         lblBidder.setStyle("-fx-text-fill: #ffb4a8; -fx-font-weight: bold;");
 
@@ -377,17 +359,19 @@ public class SellerController implements Initializable {
         }
 
         // 8. CỘT THAO TÁC
-        HBox actionBox = new HBox(5); 
-        actionBox.setAlignment(Pos.CENTER); 
+        HBox actionBox = new HBox(5);
+        actionBox.setAlignment(Pos.CENTER);
         actionBox.setPrefWidth(90);
-        
+
         Button btnView = new Button("XEM");
-        btnView.setStyle("-fx-background-color: white; -fx-text-fill: black; -fx-font-weight: 900; -fx-font-size: 9px; -fx-cursor: hand;");
+        btnView.setStyle(
+                "-fx-background-color: white; -fx-text-fill: black; -fx-font-weight: 900; -fx-font-size: 9px; -fx-cursor: hand;");
         btnView.setOnAction(e -> showItemDetails(id, name, startPrice, currentPrice, bidder));
 
         Button btnDelete = new Button("XÓA");
-        btnDelete.setStyle("-fx-background-color: #D00000; -fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 9px; -fx-cursor: hand;");
-        
+        btnDelete.setStyle(
+                "-fx-background-color: #D00000; -fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 9px; -fx-cursor: hand;");
+
         // 🔴 ĐÃ SỬA Ở ĐÂY: Truyền chính biến 'row' của hàm này vào lệnh xóa
         btnDelete.setOnAction(e -> handleDeleteItem(id, name, row));
 
@@ -400,46 +384,202 @@ public class SellerController implements Initializable {
     // ==========================================
     // 4. XỬ LÝ CHI TIẾT & XÓA SẢN PHẨM
     // ==========================================
-    private void showItemDetails(String id, String name, String start, String current, String bidder) {
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle("Chi tiết sản phẩm");
-        alert.setHeaderText("MÃ PHIÊN: #" + id);
-        alert.setContentText("Tên: " + name + "\nGiá khởi điểm: " + start + "đ\nGiá hiện tại: " + current + "đ\nTop Bidder: " + bidder);
-        alert.showAndWait();
+    private void showItemDetails(String id, String name, String startPrice, String currentPrice, String bidder) {
+        new Thread(() -> {
+            String categoryCode = "GENERAL";
+            String specificDetails = "";
+            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+                 PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
+                 BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
+                out.println("GET_PRODUCT_DETAIL;" + id);
+                String response = in.readLine();
+                if (response != null && response.startsWith("SUCCESS;")) {
+                    String data = response.substring(8);
+                    String[] fields = data.split("#", -1);
+                    if (fields.length >= 6) {
+                        categoryCode = fields[2];
+                        specificDetails = fields[3];
+                    }
+                }
+            } catch (Exception e) { /* lỗi kết nối ngầm */ }
+            final String finalCode = categoryCode;
+            final String finalDetails = specificDetails;
+            Platform.runLater(() -> buildProductDetailPopup(id, name, finalCode, finalDetails, startPrice, currentPrice));
+        }).start();
+    }
+
+    private String getCategoryDisplayName(String code) {
+        if (code == null) return "Không rõ";
+        switch (code.trim()) {
+            case "VEHICLE":     return "🚗 Xe cộ";
+            case "ELECTRONICS": return "📱 Điện tử";
+            case "ART":         return "🎨 Mỹ thuật";
+            case "ANTIQUE":     return "🏺 Đồ cổ";
+            case "GENERAL":     return "📦 Khác";
+            default:            return code;
+        }
+    }
+
+    private String[] getCategoryDetailLabels(String code) {
+        if (code == null) return new String[]{"THÔNG TIN 1", "THÔNG TIN 2"};
+        switch (code.trim()) {
+            case "VEHICLE":     return new String[]{"ĐỘNG CƠ", "SỐ KM ĐÃ ĐI"};
+            case "ELECTRONICS": return new String[]{"HÃNG SẢN XUẤT", "BẢO HÀNH (Tháng)"};
+            case "ART":         return new String[]{"TÊN HỌA SĨ / TÁC GIẢ", "NĂM SÁNG TÁC"};
+            case "ANTIQUE":     return new String[]{"THỜI KỲ / TRIỀU ĐẠI", "CHẤT LIỆU"};
+            default:            return new String[]{"MÔ TẢ NGẮN", "TÌNH TRẠNG"};
+        }
+    }
+
+    private void buildProductDetailPopup(String id, String name, String categoryCode, String specificDetails,
+                                          String startPrice, String currentPrice) {
+        String[] detailParts = specificDetails.split("\\|", -1);
+        String detail1 = (detailParts.length > 0 && !detailParts[0].isEmpty()) ? detailParts[0] : "---";
+        String detail2 = (detailParts.length > 1 && !detailParts[1].isEmpty()) ? detailParts[1] : "---";
+        String[] detailLabels = getCategoryDetailLabels(categoryCode);
+
+        String startFormatted = formatPrice(startPrice);
+        String currentFormatted = formatPrice(currentPrice);
+        String categoryDisplay = getCategoryDisplayName(categoryCode);
+
+        // Root popup — giới hạn kích thước để không bị StackPane kéo căng
+        VBox popup = new VBox(0);
+        popup.setMaxWidth(520);
+        popup.setMaxHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
+        popup.setStyle(
+            "-fx-background-color: #0a1130;" +
+            "-fx-border-color: black; -fx-border-width: 3px;" +
+            "-fx-effect: dropshadow(one-pass-box, black, 0, 1.0, 8, 8);");
+
+        // Header đỏ
+        VBox header = new VBox(6);
+        header.setStyle(
+            "-fx-background-color: #D00000;" +
+            "-fx-border-color: black; -fx-border-width: 0 0 3px 0;" +
+            "-fx-padding: 22px 28px;");
+        Label lblTag = new Label("THÔNG TIN SẢN PHẨM");
+        lblTag.setStyle("-fx-text-fill: rgba(255,255,255,0.7); -fx-font-size: 10px; -fx-font-weight: 900;");
+        Label lblId = new Label("MÃ SẢN PHẨM  #" + id);
+        lblId.setStyle("-fx-text-fill: white; -fx-font-size: 26px; -fx-font-weight: 900;");
+        header.getChildren().addAll(lblTag, lblId);
+
+        // Body — danh sách trường thông tin
+        VBox body = new VBox(0);
+        body.getChildren().addAll(
+            createDetailRow("TÊN SẢN PHẨM",    name,             "#0d1228", "white"),
+            createDetailRow("LOẠI SẢN PHẨM",   categoryDisplay,  "#0a1130", "#ffb4a8"),
+            createDetailRow(detailLabels[0],    detail1,          "#0d1228", "#b8b6d0"),
+            createDetailRow(detailLabels[1],    detail2,          "#0a1130", "#b8b6d0"),
+            createDetailRow("GIÁ KHỞI ĐIỂM",   startFormatted,   "#0d1228", "#8c8c8c"),
+            createDetailRow("GIÁ HIỆN TẠI",    currentFormatted, "#0a1130", "#4ade80")
+        );
+
+        // Footer
+        HBox footer = new HBox();
+        footer.setAlignment(Pos.CENTER_RIGHT);
+        footer.setStyle(
+            "-fx-background-color: #070c24;" +
+            "-fx-border-color: black; -fx-border-width: 3px 0 0 0;" +
+            "-fx-padding: 18px 28px;");
+        Button btnClose = new Button("ĐÓNG");
+        btnClose.setStyle(
+            "-fx-background-color: #D00000; -fx-text-fill: white;" +
+            "-fx-font-weight: 900; -fx-font-size: 12px;" +
+            "-fx-border-color: black; -fx-border-width: 3px;" +
+            "-fx-padding: 10px 40px; -fx-cursor: hand;" +
+            "-fx-effect: dropshadow(one-pass-box, black, 0, 1.0, 3, 3);");
+        footer.getChildren().add(btnClose);
+
+        popup.getChildren().addAll(header, body, footer);
+
+        StackPane dimmer = new StackPane(popup);
+        dimmer.setAlignment(Pos.CENTER);
+        dimmer.setStyle("-fx-background-color: rgba(0,0,0,0.82);");
+        btnClose.setOnAction(e -> rootStackPane.getChildren().remove(dimmer));
+        dimmer.setOnMouseClicked(e -> { if (e.getTarget() == dimmer) rootStackPane.getChildren().remove(dimmer); });
+        rootStackPane.getChildren().add(dimmer);
+    }
+
+    private HBox createDetailRow(String label, String value, String bgColor, String valueColor) {
+        HBox row = new HBox(16);
+        row.setAlignment(Pos.CENTER_LEFT);
+        row.setStyle(
+            "-fx-background-color: " + bgColor + ";" +
+            "-fx-border-color: #1a1a2e; -fx-border-width: 0 0 1px 0;" +
+            "-fx-padding: 16px 28px;");
+
+        Label lblKey = new Label(label);
+        lblKey.setPrefWidth(155);
+        lblKey.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 10px; -fx-font-weight: 900;");
+
+        Label lblVal = new Label(value);
+        lblVal.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(lblVal, Priority.ALWAYS);
+        lblVal.setWrapText(true);
+        lblVal.setStyle("-fx-text-fill: " + valueColor + "; -fx-font-weight: bold; -fx-font-size: 13px;");
+
+        row.getChildren().addAll(lblKey, lblVal);
+        return row;
+    }
+
+    private String formatPrice(String raw) {
+        try {
+            long val = Long.parseLong(raw.trim());
+            return String.format("%,d đ", val).replace(",", ".");
+        } catch (Exception e) {
+            return raw + " đ";
+        }
     }
 
     // 🔴 ĐÃ SỬA Ở ĐÂY: Thêm tham số 'rowToRemove'
     private void handleDeleteItem(String id, String name, HBox rowToRemove) {
-        showCustomConfirm("Xác nhận xóa", "Bạn muốn xóa phiên đấu giá:\n\"" + name + "\"?", () -> {
+        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+        confirm.setTitle("Xác nhận xóa");
+        confirm.setHeaderText("Bạn muốn xóa phiên đấu giá: " + name + "?");
+        confirm.setContentText("Hành động này không thể hoàn tác!");
+
+        Optional<ButtonType> result = confirm.showAndWait();
+        if (result.isPresent() && result.get() == ButtonType.OK) {
+
+            // 🛡️ CHỐT CHẶN BẢO VỆ: XÓA NGAY LẬP TỨC TRÊN GIAO DIỆN
+            // Làm cho thẻ biến mất tức thì để người dùng không thể bấm 2 lần
             vboxMyItems.getChildren().remove(rowToRemove);
+
+            // 1. Chạy ngầm bằng Thread để kết nối Server
             new Thread(() -> {
                 try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
-                     PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
-                     BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
+                        PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
+                        BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
+                    // Gửi lệnh xóa
                     out.println("DELETE_PRODUCT;" + id);
                     String response = in.readLine();
 
+                    // 2. Quay lại luồng giao diện chính để thông báo
                     Platform.runLater(() -> {
                         if (response != null && response.startsWith("SUCCESS")) {
-                            lastItemsData = "";
-                            showCustomAlert(true, "Đã xóa", "Sản phẩm đã được xóa khỏi hệ thống!");
+                            lastItemsData = ""; // Xóa bộ nhớ đệm
+                            showAlert(Alert.AlertType.INFORMATION, "Thành công", "Đã xóa sản phẩm khỏi hệ thống!");
                         } else {
+                            // Xóa lỗi: Khôi phục lại giao diện và báo lỗi
                             lastItemsData = "";
                             loadMyItems();
-                            String msg = (response != null && response.contains(";")) ? response.split(";")[1] : "Không thể xóa sản phẩm này.";
-                            showCustomAlert(false, "Lỗi", msg);
+                            String errorMsg = (response != null && response.contains(";")) ? response.split(";")[1]
+                                    : "Không thể xóa sản phẩm này.";
+                            showAlert(Alert.AlertType.ERROR, "Lỗi", errorMsg);
                         }
                     });
                 } catch (Exception e) {
+                    e.printStackTrace();
                     Platform.runLater(() -> {
                         lastItemsData = "";
-                        loadMyItems();
-                        showCustomAlert(false, "Lỗi kết nối", "Không thể kết nối tới Server để xóa sản phẩm.");
+                        loadMyItems(); // Khôi phục giao diện nếu mất mạng
+                        showAlert(Alert.AlertType.ERROR, "Lỗi kết nối",
+                                "Không thể kết nối tới Server để thực hiện lệnh xóa.");
                     });
                 }
             }).start();
-        });
+        }
     }
 
     // ==========================================
@@ -459,60 +599,60 @@ public class SellerController implements Initializable {
             stage.setScene(new Scene(root));
             stage.setTitle("BIDDINGXXX - Đăng nhập");
             stage.centerOnScreen();
-        } catch (Exception e) { e.printStackTrace(); }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 
-    @SuppressWarnings("unused")
     private void showAlert(Alert.AlertType type, String title, String content) {
-        boolean ok = (type == Alert.AlertType.INFORMATION);
-        showCustomAlert(ok, title, content);
+        Alert alert = new Alert(type);
+        alert.setTitle(title);
+        alert.setHeaderText(null);
+        alert.setContentText(content);
+        alert.showAndWait();
     }
-    
+
     // 1. Hàm cập nhật số dư thời gian thực
     private void loadSellerBalance() {
         new Thread(() -> {
             try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
-                 PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
-                 BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
-                 
+                    PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
+                    BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
+
                 out.println("GET_BALANCE;" + UserSession.currentUser);
                 String response = in.readLine();
                 if (response != null && response.startsWith("SUCCESS;")) {
                     String balance = response.split(";")[1];
-                    
+
                     // Chỉ cập nhật giao diện nếu số dư có thay đổi
                     if (!balance.equals(lastBalanceData)) {
                         lastBalanceData = balance;
                         Platform.runLater(() -> lblSellerBalance.setText(balance + " VNĐ"));
                     }
                 }
-            } catch (Exception e) { /* Lỗi kết nối ngầm không cần báo ra UI */ }
+            } catch (Exception e) {
+                /* Lỗi kết nối ngầm không cần báo ra UI */ }
         }).start();
     }
 
-
     // --- Hàm phụ trợ gửi lệnh lên Server ---
     private void sendFinanceRequest(String command, String amount) {
-        new Thread(() -> {
-            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
-                 PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
-                 BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
+        try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+                PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
+                BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
-                out.println(command + ";" + UserSession.currentUser + ";" + amount);
-                String resp = in.readLine();
-                Platform.runLater(() -> {
-                    if (resp != null && resp.startsWith("SUCCESS")) {
-                        showCustomAlert(true, "Thành công", resp.split(";")[1]);
-                        lastBalanceData = "";
-                        loadSellerBalance();
-                    } else {
-                        showCustomAlert(false, "Lỗi giao dịch", resp != null ? resp.split(";")[1] : "Không phản hồi từ Server");
-                    }
-                });
-            } catch (Exception e) {
-                Platform.runLater(() -> showCustomAlert(false, "Lỗi kết nối", "Không thể kết nối tới Server!"));
+            out.println(command + ";" + UserSession.currentUser + ";" + amount);
+            String resp = in.readLine();
+            if (resp != null && resp.startsWith("SUCCESS")) {
+                showAlert(Alert.AlertType.INFORMATION, "Thành công", resp.split(";")[1]);
+                lastBalanceData = ""; // Ép tải lại số dư
+                loadSellerBalance();
+            } else {
+                showAlert(Alert.AlertType.ERROR, "Lỗi", resp.split(";")[1]);
             }
-        }).start();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 
     // --- ĐIỀU HƯỚNG NẠP/RÚT QUA POPUP MỚI ---
@@ -527,453 +667,616 @@ public class SellerController implements Initializable {
     }
 
     // ==========================================
-    // DANH MỤC: CHỌN BẰNG CARD
+    // 6. ĐIỀU HƯỚNG PANEL
     // ==========================================
     @FXML
-    void handleCategorySelect(javafx.scene.input.MouseEvent event) {
-        VBox clicked = (VBox) event.getSource();
-        String category = (String) clicked.getUserData();
-        resetCategoryCards();
-        clicked.setStyle("-fx-background-color: #1a0707; -fx-border-color: #D00000; -fx-border-width: 2px; -fx-padding: 10px; -fx-cursor: hand;");
-        // Cập nhật label chữ trong card sang màu đỏ
-        if (clicked.getChildren().size() > 1) {
-            ((javafx.scene.control.Label) clicked.getChildren().get(1))
-                .setStyle("-fx-text-fill: #D00000; -fx-font-weight: 900; -fx-font-size: 9px;");
-        }
-        cbCategory.getSelectionModel().select(category);
-    }
-
-    private void resetCategoryCards() {
-        String base = "-fx-background-color: #151a32; -fx-border-color: black; -fx-border-width: 2px; -fx-padding: 10px; -fx-cursor: hand;";
-        String lbl  = "-fx-text-fill: #b8b6d0; -fx-font-weight: 900; -fx-font-size: 9px;";
-        for (VBox card : Arrays.asList(cardCatVehicle, cardCatElectronics, cardCatArt, cardCatAntique, cardCatOther)) {
-            card.setStyle(base);
-            if (card.getChildren().size() > 1)
-                ((javafx.scene.control.Label) card.getChildren().get(1)).setStyle(lbl);
-        }
-    }
-
-    // ==========================================
-    // THÔNG BÁO TUỲ CHỈNH — khớp Neo-Brutalism
-    // ==========================================
-    private void showCustomAlert(boolean isSuccess, String title, String message) {
-        // Màu header và thanh accent — chỉ dùng background, viền luôn là black
-        String headerBg  = isSuccess ? "#4ade80" : "#D00000";
-        String titleClr  = isSuccess ? "black"   : "white";
-        String accentBar = isSuccess ? "#4ade80"  : "#D00000";
-        String icon      = isSuccess ? "✔"        : "✘";
-
-        // Popup container
-        VBox popup = new VBox(0);
-        popup.setMaxWidth(420);
-        popup.setMaxHeight(Region.USE_PREF_SIZE);
-        popup.setStyle(
-            "-fx-background-color: #1a1a2e;" +
-            "-fx-border-color: black;" +
-            "-fx-border-width: 3px;" +
-            "-fx-effect: dropshadow(one-pass-box, black, 0, 1.0, 6, 6);"
-        );
-
-        // Header bar
-        HBox header = new HBox(15);
-        header.setAlignment(Pos.CENTER_LEFT);
-        header.setPrefHeight(70);
-        header.setPadding(new javafx.geometry.Insets(0, 25, 0, 25));
-        header.setStyle(
-            "-fx-background-color: " + headerBg + ";" +
-            "-fx-border-color: black;" +
-            "-fx-border-width: 0 0 3px 0;"
-        );
-        Label lblIcon  = new Label(icon);
-        lblIcon.setStyle("-fx-font-size: 26px; -fx-font-weight: 900; -fx-text-fill: " + titleClr + ";");
-        Label lblTitle = new Label(title.toUpperCase());
-        lblTitle.setStyle(
-            "-fx-text-fill: " + titleClr + ";" +
-            "-fx-font-weight: 900;" +
-            "-fx-font-size: 20px;"
-        );
-        header.getChildren().addAll(lblIcon, lblTitle);
-
-        // Body
-        VBox body = new VBox(16);
-        body.setPadding(new javafx.geometry.Insets(24));
-        body.setStyle("-fx-background-color: #1a1a2e;");
-
-        // Message card — black border, #191e36 nền, đúng palette
-        VBox msgCard = new VBox(0);
-        msgCard.setStyle(
-            "-fx-background-color: #191e36;" +
-            "-fx-border-color: black;" +
-            "-fx-border-width: 3px;" +
-            "-fx-padding: 16px;"
-        );
-        Label lblMsg = new Label(message);
-        lblMsg.setWrapText(true);
-        lblMsg.setStyle("-fx-text-fill: white; -fx-font-size: 13px;");
-        msgCard.getChildren().add(lblMsg);
-
-        // OK button — dùng CSS class sẵn
-        Button btnOk = new Button("ĐÓNG");
-        btnOk.setMaxWidth(Double.MAX_VALUE);
-        btnOk.setPrefHeight(50);
-        btnOk.getStyleClass().add("neo-btn-dark");
-
-        body.getChildren().addAll(msgCard, btnOk);
-
-        // Thanh accent dưới cùng
-        Region bar = new Region();
-        bar.setPrefHeight(8);
-        bar.setStyle("-fx-background-color: linear-gradient(to right, black, " + accentBar + ", black);");
-
-        popup.getChildren().addAll(header, body, bar);
-
-        // Overlay mờ
-        StackPane overlay = new StackPane();
-        overlay.setStyle("-fx-background-color: rgba(0,0,0,0.82);");
-        overlay.getChildren().add(popup);
-        rootStackPane.getChildren().add(overlay);
-
-        btnOk.setOnAction(e -> rootStackPane.getChildren().remove(overlay));
-    }
-
-    private void showCustomConfirm(String title, String message, Runnable onConfirm) {
-        VBox popup = new VBox(0);
-        popup.setMaxWidth(440);
-        popup.setMaxHeight(Region.USE_PREF_SIZE);
-        popup.setStyle(
-            "-fx-background-color: #1a1a2e;" +
-            "-fx-border-color: black;" +
-            "-fx-border-width: 3px;" +
-            "-fx-effect: dropshadow(one-pass-box, black, 0, 1.0, 6, 6);"
-        );
-
-        // Header — đỏ + viền đen dưới
-        HBox header = new HBox(15);
-        header.setAlignment(Pos.CENTER_LEFT);
-        header.setPrefHeight(70);
-        header.setPadding(new javafx.geometry.Insets(0, 25, 0, 25));
-        header.setStyle(
-            "-fx-background-color: #D00000;" +
-            "-fx-border-color: black;" +
-            "-fx-border-width: 0 0 3px 0;"
-        );
-        Label lblIcon  = new Label("!");
-        lblIcon.setStyle("-fx-font-size: 28px; -fx-font-weight: 900; -fx-text-fill: white;");
-        Label lblTitle = new Label(title.toUpperCase());
-        lblTitle.setStyle("-fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 20px;");
-        header.getChildren().addAll(lblIcon, lblTitle);
-
-        // Body
-        VBox body = new VBox(15);
-        body.setPadding(new javafx.geometry.Insets(24));
-        body.setStyle("-fx-background-color: #1a1a2e;");
-
-        // Message card
-        VBox msgCard = new VBox(0);
-        msgCard.setStyle(
-            "-fx-background-color: #191e36;" +
-            "-fx-border-color: black;" +
-            "-fx-border-width: 3px;" +
-            "-fx-padding: 16px;"
-        );
-        Label lblMsg = new Label(message);
-        lblMsg.setWrapText(true);
-        lblMsg.setStyle("-fx-text-fill: white; -fx-font-size: 13px;");
-        msgCard.getChildren().add(lblMsg);
-
-        // Cảnh báo nhỏ
-        Label lblWarn = new Label("Hành động này không thể hoàn tác!");
-        lblWarn.setStyle(
-            "-fx-text-fill: #D00000;" +
-            "-fx-font-size: 11px;" +
-            "-fx-font-weight: 900;" +
-            "-fx-font-style: italic;"
-        );
-
-        // Hàng nút
-        HBox btnRow = new HBox(12);
-        Button btnYes = new Button("XÁC NHẬN");
-        btnYes.setMaxWidth(Double.MAX_VALUE);
-        btnYes.setPrefHeight(50);
-        btnYes.getStyleClass().add("neo-btn-red");
-        HBox.setHgrow(btnYes, Priority.ALWAYS);
-
-        Button btnNo = new Button("HỦY");
-        btnNo.setMaxWidth(Double.MAX_VALUE);
-        btnNo.setPrefHeight(50);
-        btnNo.getStyleClass().add("neo-btn-dark");
-        HBox.setHgrow(btnNo, Priority.ALWAYS);
-        btnRow.getChildren().addAll(btnYes, btnNo);
-
-        body.getChildren().addAll(msgCard, lblWarn, btnRow);
-
-        // Thanh accent đỏ dưới cùng
-        Region bar = new Region();
-        bar.setPrefHeight(8);
-        bar.setStyle("-fx-background-color: linear-gradient(to right, black, #D00000, black);");
-
-        popup.getChildren().addAll(header, body, bar);
-
-        StackPane overlay = new StackPane();
-        overlay.setStyle("-fx-background-color: rgba(0,0,0,0.82);");
-        overlay.getChildren().add(popup);
-        rootStackPane.getChildren().add(overlay);
-
-        btnYes.setOnAction(e -> { rootStackPane.getChildren().remove(overlay); onConfirm.run(); });
-        btnNo.setOnAction(e  -> rootStackPane.getChildren().remove(overlay));
-    }
-
-    // ==========================================
-    // ĐIỀU HƯỚNG: QUẢN LÝ SẢN PHẨM / LỊCH SỬ
-    // ==========================================
-    @FXML
-    void handleShowProductManagement(ActionEvent event) {
-        paneProductManagement.setVisible(true);
-        paneProductManagement.setManaged(true);
-        paneHistory.setVisible(false);
-        paneHistory.setManaged(false);
-        btnNavProducts.getStyleClass().setAll("neo-btn-red");
-        btnNavHistory.getStyleClass().setAll("neo-btn-dark");
+    void handleGoToProducts(ActionEvent event) {
+        mainContentPane.setVisible(true);  mainContentPane.setManaged(true);
+        historyPane.setVisible(false);     historyPane.setManaged(false);
+        statsPane.setVisible(false);       statsPane.setManaged(false);
+        setNavActive(btnNavProducts, btnNavHistory, btnNavStats);
     }
 
     @FXML
     void handleShowHistory(ActionEvent event) {
-        paneHistory.setVisible(true);
-        paneHistory.setManaged(true);
-        paneProductManagement.setVisible(false);
-        paneProductManagement.setManaged(false);
-        btnNavHistory.getStyleClass().setAll("neo-btn-red");
-        btnNavProducts.getStyleClass().setAll("neo-btn-dark");
-        currentHistoryFilter = "ALL";
-        resetFilterButtons();
-        loadHistory();
+        mainContentPane.setVisible(false); mainContentPane.setManaged(false);
+        historyPane.setVisible(true);      historyPane.setManaged(true);
+        statsPane.setVisible(false);       statsPane.setManaged(false);
+        setNavActive(btnNavHistory, btnNavProducts, btnNavStats);
+        loadSellerHistory();
     }
 
-    // ==========================================
-    // LỊCH SỬ: TẢI DỮ LIỆU TỪ SERVER
-    // ==========================================
     @FXML
-    void handleRefreshHistory(ActionEvent event) {
-        loadHistory();
+    void handleNavStats(ActionEvent event) {
+        mainContentPane.setVisible(false); mainContentPane.setManaged(false);
+        historyPane.setVisible(false);     historyPane.setManaged(false);
+        statsPane.setVisible(true);        statsPane.setManaged(true);
+        setNavActive(btnNavStats, btnNavProducts, btnNavHistory);
+        loadStatsData();
     }
 
-    private void loadHistory() {
+    @FXML
+    void handleRefreshStats(ActionEvent event) {
+        loadStatsData();
+    }
+
+    private void setNavActive(Button active, Button... inactives) {
+        active.getStyleClass().removeAll("neo-btn-dark", "neo-btn-red");
+        active.getStyleClass().add("neo-btn-red");
+        for (Button b : inactives) {
+            if (b == null) continue;
+            b.getStyleClass().removeAll("neo-btn-dark", "neo-btn-red");
+            b.getStyleClass().add("neo-btn-dark");
+        }
+    }
+
+    // ==========================================
+    // 7. TẢI & HIỂN THỊ LỊCH SỬ
+    // ==========================================
+    private void loadSellerHistory() {
         new Thread(() -> {
             try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
-                out.println("GET_HISTORY;" + UserSession.currentUser);
+                out.println("GET_SELLER_HISTORY;" + UserSession.currentUser);
                 String response = in.readLine();
 
-                Platform.runLater(() -> {
-                    allHistoryItems.clear();
-                    if (response != null && response.startsWith("SUCCESS;")) {
-                        String dataStr = response.length() > 8 ? response.substring(8) : "";
-                        if (!dataStr.isEmpty()) {
-                            for (String item : dataStr.split(";")) {
-                                String[] info = item.split(",");
-                                if (info.length >= 7) {
-                                    allHistoryItems.add(info);
-                                }
-                            }
-                        }
-                    }
-                    applyHistoryFilter();
-                    updateHistoryStats();
-                });
+                if (response != null && response.startsWith("SUCCESS;")) {
+                    cachedHistoryData = response.length() > 8 ? response.substring(8) : "";
+                    Platform.runLater(() -> renderHistory("ALL"));
+                }
             } catch (Exception e) {
-                Platform.runLater(() -> {
-                    applyHistoryFilter();
-                    updateHistoryStats();
-                });
+                /* lỗi kết nối ngầm */
             }
         }).start();
     }
 
-    private void updateHistoryStats() {
-        int total = allHistoryItems.size();
-        long success = allHistoryItems.stream()
-            .filter(i -> "COMPLETED".equalsIgnoreCase(i[6]))
-            .count();
-        long failed = total - success;
-        long revenue = allHistoryItems.stream()
-            .filter(i -> "COMPLETED".equalsIgnoreCase(i[6]))
-            .mapToLong(i -> { try { return Long.parseLong(i[4]); } catch (Exception e) { return 0; } })
-            .sum();
+    private void renderHistory(String filter) {
+        vboxHistory.getChildren().clear();
 
-        NumberFormat fmt = NumberFormat.getInstance(new Locale("vi", "VN"));
-        lblTotalSessions.setText(String.valueOf(total));
-        lblSuccessSessions.setText(String.valueOf(success));
-        lblFailedSessions.setText(String.valueOf(failed));
-        lblTotalRevenue.setText(fmt.format(revenue) + " VNĐ");
-    }
+        if (cachedHistoryData.isEmpty()) {
+            Label lblEmpty = new Label("Chưa có phiên đấu giá nào kết thúc.");
+            lblEmpty.setStyle("-fx-text-fill: #b8b6d0; -fx-font-size: 14px; -fx-padding: 30px;");
+            vboxHistory.getChildren().add(lblEmpty);
+            lblSuccessCount.setText("0");
+            lblFailCount.setText("0");
+            lblTotalRevenue.setText("0 VNĐ");
+            return;
+        }
 
-    private void applyHistoryFilter() {
-        String keyword = txtSearchHistory != null ? txtSearchHistory.getText().trim().toLowerCase() : "";
-        vboxHistoryItems.getChildren().clear();
+        String[] items = cachedHistoryData.split(";");
+        int successCount = 0, failCount = 0;
+        long totalRevenue = 0;
+        int stt = 0;
 
-        for (String[] info : allHistoryItems) {
-            boolean matchFilter = currentHistoryFilter.equals("ALL")
-                || (currentHistoryFilter.equals("SUCCESS") && "COMPLETED".equalsIgnoreCase(info[6]))
-                || (currentHistoryFilter.equals("FAILED") && !"COMPLETED".equalsIgnoreCase(info[6]));
-            boolean matchSearch = keyword.isEmpty() || info[1].toLowerCase().contains(keyword);
-            if (matchFilter && matchSearch) {
-                vboxHistoryItems.getChildren().add(createHistoryRow(info));
+        for (String item : items) {
+            if (item.trim().isEmpty()) continue;
+            String[] info = item.split("#");  // dùng # để tránh conflict với tên sản phẩm có dấu ,
+            if (info.length < 5) continue;
+
+            // info: id(0), name(1), finalPrice(2), winner(3), endTime(4)
+            String winner = info[3];
+            boolean isSuccess = !winner.equals("Không có");
+
+            // Tính thống kê toàn bộ (không theo filter)
+            if (isSuccess) {
+                successCount++;
+                try { totalRevenue += Long.parseLong(info[2].trim()); } catch (Exception ignored) {}
+            } else {
+                failCount++;
             }
+
+            // Lọc trước khi vẽ row
+            if (filter.equals("SUCCESS") && !isSuccess) continue;
+            if (filter.equals("FAIL") && isSuccess) continue;
+
+            stt++;
+            HBox row = createHistoryRow(stt, info, isSuccess);
+            vboxHistory.getChildren().add(row);
         }
 
-        if (vboxHistoryItems.getChildren().isEmpty()) {
-            Label lblEmpty = new Label("Không có dữ liệu lịch sử.");
-            lblEmpty.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 13px; -fx-padding: 30px;");
-            vboxHistoryItems.getChildren().add(lblEmpty);
-        }
+        lblSuccessCount.setText(String.valueOf(successCount));
+        lblFailCount.setText(String.valueOf(failCount));
+        lblTotalRevenue.setText(String.format("%,d VNĐ", totalRevenue));
     }
 
-    private HBox createHistoryRow(String[] info) {
-        // info: [0]=id, [1]=name, [2]=endTimeMs, [3]=startPrice, [4]=finalPrice, [5]=winner, [6]=status
+    private HBox createHistoryRow(int stt, String[] info, boolean isSuccess) {
+        String bgColor = stt % 2 == 0 ? "#0a1130" : "#070c24";
         HBox row = new HBox(10.0);
         row.setAlignment(Pos.CENTER_LEFT);
-        row.setStyle("-fx-background-color: transparent; -fx-border-color: #333; -fx-border-width: 0 0 1px 0; -fx-padding: 14px 15px;");
+        row.setStyle("-fx-background-color: " + bgColor + "; -fx-border-color: #1a1a2e; -fx-border-width: 0 0 2px 0; -fx-padding: 13px 15px;");
 
-        Label lblId = new Label("#" + info[0]);
-        lblId.setPrefWidth(70);
-        lblId.setStyle("-fx-text-fill: #D00000; -fx-font-weight: bold;");
+        Label lblStt = new Label(String.valueOf(stt));
+        lblStt.setPrefWidth(45);
+        lblStt.setStyle("-fx-text-fill: #8c8c8c; -fx-font-weight: bold;");
 
         Label lblName = new Label(info[1]);
         lblName.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(lblName, Priority.ALWAYS);
         lblName.setStyle("-fx-text-fill: white; -fx-font-weight: bold;");
 
-        Label lblDate = new Label(formatTimestamp(info[2]));
-        lblDate.setPrefWidth(130);
+        String priceText;
+        try { priceText = String.format("%,d đ", Long.parseLong(info[2].trim())); }
+        catch (NumberFormatException ex) { priceText = info[2] + " đ"; }
+        Label lblPrice = new Label(priceText);
+        lblPrice.setPrefWidth(130);
+        lblPrice.setAlignment(Pos.CENTER_RIGHT);
+        lblPrice.setStyle("-fx-text-fill: " + (isSuccess ? "#4ade80" : "#8c8c8c") + "; -fx-font-weight: 900;");
+
+        Label lblWinner = new Label(isSuccess ? info[3] : "---");
+        lblWinner.setPrefWidth(120);
+        lblWinner.setAlignment(Pos.CENTER);
+        lblWinner.setStyle("-fx-text-fill: #ffb4a8; -fx-font-weight: bold;");
+
+        Label lblStatus = new Label(isSuccess ? "✅ THÀNH CÔNG" : "❌ THẤT BẠI");
+        lblStatus.setPrefWidth(105);
+        lblStatus.setAlignment(Pos.CENTER);
+        lblStatus.setStyle("-fx-text-fill: " + (isSuccess ? "#4ade80" : "#D00000") + "; -fx-font-weight: 900; -fx-font-size: 10px;");
+
+        Label lblDate = new Label(info.length > 4 ? info[4] : "---");
+        lblDate.setPrefWidth(125);
         lblDate.setAlignment(Pos.CENTER);
         lblDate.setStyle("-fx-text-fill: #b8b6d0; -fx-font-size: 11px;");
 
-        NumberFormat fmt = NumberFormat.getInstance(new Locale("vi", "VN"));
-
-        Label lblStart = new Label(formatPrice(info[3], fmt));
-        lblStart.setPrefWidth(110);
-        lblStart.setAlignment(Pos.CENTER_RIGHT);
-        lblStart.setStyle("-fx-text-fill: #aaa;");
-
-        boolean isSuccess = "COMPLETED".equalsIgnoreCase(info[6]);
-
-        Label lblFinal = new Label(isSuccess ? formatPrice(info[4], fmt) : "---");
-        lblFinal.setPrefWidth(110);
-        lblFinal.setAlignment(Pos.CENTER_RIGHT);
-        lblFinal.setStyle(isSuccess ? "-fx-text-fill: #4ade80; -fx-font-weight: bold;" : "-fx-text-fill: #8c8c8c;");
-
-        Label lblWinner = new Label(isSuccess ? info[5] : "---");
-        lblWinner.setPrefWidth(120);
-        lblWinner.setAlignment(Pos.CENTER);
-        lblWinner.setStyle(isSuccess ? "-fx-text-fill: #ffb4a8; -fx-font-weight: bold;" : "-fx-text-fill: #8c8c8c;");
-
-        Label lblResult = new Label(isSuccess ? "✔ THÀNH CÔNG" : "✘ THẤT BẠI");
-        lblResult.setPrefWidth(100);
-        lblResult.setAlignment(Pos.CENTER);
-        lblResult.setStyle(isSuccess
-            ? "-fx-text-fill: #4ade80; -fx-font-weight: 900; -fx-font-size: 10px;"
-            : "-fx-text-fill: #D00000; -fx-font-weight: 900; -fx-font-size: 10px;");
-
-        row.getChildren().addAll(lblId, lblName, lblDate, lblStart, lblFinal, lblWinner, lblResult);
+        row.getChildren().addAll(lblStt, lblName, lblPrice, lblWinner, lblStatus, lblDate);
         return row;
     }
 
     // ==========================================
-    // LỊCH SỬ: BỘ LỌC VÀ TÌM KIẾM
+    // 8. BỘ LỌC LỊCH SỬ
     // ==========================================
     @FXML
     void handleFilterAll(ActionEvent event) {
-        currentHistoryFilter = "ALL";
-        btnFilterAll.getStyleClass().setAll("neo-btn-red");
-        btnFilterSuccess.getStyleClass().setAll("neo-btn-dark");
-        btnFilterFailed.getStyleClass().setAll("neo-btn-dark");
-        applyHistoryFilter();
+        setFilterActive(btnFilterAll, btnFilterSuccess, btnFilterFail);
+        renderHistory("ALL");
     }
 
     @FXML
     void handleFilterSuccess(ActionEvent event) {
-        currentHistoryFilter = "SUCCESS";
-        btnFilterAll.getStyleClass().setAll("neo-btn-dark");
-        btnFilterSuccess.getStyleClass().setAll("neo-btn-red");
-        btnFilterFailed.getStyleClass().setAll("neo-btn-dark");
-        applyHistoryFilter();
+        setFilterActive(btnFilterSuccess, btnFilterAll, btnFilterFail);
+        renderHistory("SUCCESS");
     }
 
     @FXML
-    void handleFilterFailed(ActionEvent event) {
-        currentHistoryFilter = "FAILED";
-        btnFilterAll.getStyleClass().setAll("neo-btn-dark");
-        btnFilterSuccess.getStyleClass().setAll("neo-btn-dark");
-        btnFilterFailed.getStyleClass().setAll("neo-btn-red");
-        applyHistoryFilter();
+    void handleFilterFail(ActionEvent event) {
+        setFilterActive(btnFilterFail, btnFilterAll, btnFilterSuccess);
+        renderHistory("FAIL");
     }
 
-    @FXML
-    void handleSearchHistory(KeyEvent event) {
-        applyHistoryFilter();
+    // ==========================================
+    // THỐNG KÊ DOANH THU
+    // ==========================================
+    private void loadStatsData() {
+        new Thread(() -> {
+            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+                 PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
+                 BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
+
+                out.println("GET_SELLER_HISTORY;" + UserSession.currentUser);
+                String response = in.readLine();
+
+                if (response != null && response.startsWith("SUCCESS;")) {
+                    cachedHistoryData = response.length() > 8 ? response.substring(8) : "";
+                }
+                Platform.runLater(this::renderStats);
+            } catch (Exception e) {
+                Platform.runLater(this::renderStats);
+            }
+        }).start();
     }
 
-    private void resetFilterButtons() {
-        if (btnFilterAll != null) {
-            btnFilterAll.getStyleClass().setAll("neo-btn-red");
-            btnFilterSuccess.getStyleClass().setAll("neo-btn-dark");
-            btnFilterFailed.getStyleClass().setAll("neo-btn-dark");
+    private void renderStats() {
+        if (cachedHistoryData.isEmpty()) {
+            showStatsEmpty();
+            return;
+        }
+
+        String[] items = cachedHistoryData.split(";");
+        int successCount = 0, total = 0;
+        long totalRevenue = 0;
+        List<String[]> successItems = new ArrayList<>();
+
+        for (String item : items) {
+            if (item.trim().isEmpty()) continue;
+            String[] info = item.split("#");
+            if (info.length < 4) continue;
+            total++;
+            boolean isSuccess = !info[3].equals("Không có");
+            if (isSuccess) {
+                successCount++;
+                try { totalRevenue += Long.parseLong(info[2].trim()); } catch (Exception ignored) {}
+                successItems.add(info);
+            }
+        }
+
+        // Sắp xếp theo giá giảm dần
+        successItems.sort((a, b) -> {
+            try { return Long.compare(Long.parseLong(b[2].trim()), Long.parseLong(a[2].trim())); }
+            catch (Exception e) { return 0; }
+        });
+
+        // Cập nhật KPI cards
+        lblStatTotalRevenue.setText(String.format("%,d VNĐ", totalRevenue).replace(",", "."));
+        lblStatSoldCount.setText(String.valueOf(successCount));
+        int rate = total > 0 ? (int) (successCount * 100.0 / total) : 0;
+        lblStatSuccessRate.setText(rate + "%");
+        lblStatRateDetail.setText(successCount + "/" + total + " phiên");
+        long avg = successCount > 0 ? totalRevenue / successCount : 0;
+        lblStatAvgPrice.setText(String.format("%,d VNĐ", avg).replace(",", "."));
+
+        // Bảng top items (toàn bộ, sắp xếp theo giá)
+        vboxTopItems.getChildren().clear();
+        for (int i = 0; i < successItems.size(); i++) {
+            vboxTopItems.getChildren().add(createTopItemRow(i + 1, successItems.get(i)));
+        }
+        if (successItems.isEmpty()) {
+            Label lbl = new Label("Chưa có phiên nào thành công.");
+            lbl.setStyle("-fx-text-fill: #b8b6d0; -fx-font-size: 13px; -fx-padding: 20px;");
+            vboxTopItems.getChildren().add(lbl);
+        }
+
+        // Biểu đồ bar chart — top 5
+        vboxRevenueChart.getChildren().clear();
+        int chartLimit = Math.min(5, successItems.size());
+        long chartMax = chartLimit > 0 ? parseLongSafe(successItems.get(0)[2]) : 1;
+        if (chartMax == 0) chartMax = 1;
+        String[] barColors = {"#ffd700", "#D00000", "#4ade80", "#c084fc", "#ffb4a8"};
+        for (int i = 0; i < chartLimit; i++) {
+            String[] info = successItems.get(i);
+            long price = parseLongSafe(info[2]);
+            double ratio = (double) price / chartMax;
+
+            VBox entry = new VBox(4);
+            Label lblName = new Label("#" + (i + 1) + "  " + truncate(info[1], 28));
+            lblName.setStyle("-fx-text-fill: white; -fx-font-size: 10px; -fx-font-weight: bold;");
+
+            HBox barRow = new HBox(8);
+            barRow.setAlignment(Pos.CENTER_LEFT);
+            HBox bar = new HBox();
+            bar.setStyle("-fx-background-color: " + barColors[i] + "; -fx-min-height: 16px; -fx-max-height: 16px;");
+            bar.setPrefWidth(Math.max(4, 240 * ratio));
+            Label lblVal = new Label(String.format("%,d đ", price).replace(",", "."));
+            lblVal.setStyle("-fx-text-fill: #b8b6d0; -fx-font-size: 10px;");
+            barRow.getChildren().addAll(bar, lblVal);
+
+            entry.getChildren().addAll(lblName, barRow);
+            vboxRevenueChart.getChildren().add(entry);
+        }
+        if (chartLimit == 0) {
+            Label lbl = new Label("Không có dữ liệu.");
+            lbl.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 11px;");
+            vboxRevenueChart.getChildren().add(lbl);
+        }
+
+        // Phân bổ theo khoảng giá
+        vboxPriceRange.getChildren().clear();
+        int[] rangeCounts = new int[4];
+        for (String[] info : successItems) {
+            long p = parseLongSafe(info[2]);
+            if (p < 1_000_000)         rangeCounts[0]++;
+            else if (p < 10_000_000)   rangeCounts[1]++;
+            else if (p < 100_000_000)  rangeCounts[2]++;
+            else                        rangeCounts[3]++;
+        }
+        String[] rangeLabels = {"Dưới 1 triệu", "1 – 10 triệu", "10 – 100 triệu", "Trên 100 triệu"};
+        String[] rangeColors = {"#4ade80", "#ffd700", "#ffb4a8", "#D00000"};
+        for (int i = 0; i < 4; i++) {
+            HBox row = new HBox(8);
+            row.setAlignment(Pos.CENTER_LEFT);
+            Label dot = new Label("●");
+            dot.setStyle("-fx-text-fill: " + rangeColors[i] + "; -fx-font-size: 14px;");
+            Label lblRange = new Label(rangeLabels[i]);
+            lblRange.setStyle("-fx-text-fill: #b8b6d0; -fx-font-size: 11px;");
+            HBox.setHgrow(lblRange, Priority.ALWAYS);
+            lblRange.setMaxWidth(Double.MAX_VALUE);
+            Label lblCount = new Label(rangeCounts[i] + " phiên");
+            lblCount.setStyle("-fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 11px;");
+            row.getChildren().addAll(dot, lblRange, lblCount);
+            vboxPriceRange.getChildren().add(row);
+        }
+    }
+
+    private void showStatsEmpty() {
+        lblStatTotalRevenue.setText("0 VNĐ");
+        lblStatSoldCount.setText("0");
+        lblStatSuccessRate.setText("0%");
+        lblStatRateDetail.setText("0/0 phiên");
+        lblStatAvgPrice.setText("0 VNĐ");
+        vboxTopItems.getChildren().clear();
+        vboxRevenueChart.getChildren().clear();
+        vboxPriceRange.getChildren().clear();
+        Label lbl = new Label("Chưa có dữ liệu. Hãy đăng sản phẩm và chờ phiên kết thúc.");
+        lbl.setStyle("-fx-text-fill: #b8b6d0; -fx-font-size: 13px; -fx-padding: 20px;");
+        vboxTopItems.getChildren().add(lbl);
+    }
+
+    private HBox createTopItemRow(int rank, String[] info) {
+        String bg = rank % 2 == 0 ? "#0a1130" : "#070c24";
+        HBox row = new HBox(10);
+        row.setAlignment(Pos.CENTER_LEFT);
+        row.setStyle("-fx-background-color: " + bg + "; -fx-border-color: #1a1a2e; -fx-border-width: 0 0 2px 0; -fx-padding: 13px 15px;");
+
+        Label lblRank = new Label(rank <= 3 ? (rank == 1 ? "🥇" : rank == 2 ? "🥈" : "🥉") : "#" + rank);
+        lblRank.setPrefWidth(35);
+        String rankColor = rank == 1 ? "#ffd700" : rank == 2 ? "#c0c0c0" : rank == 3 ? "#cd7f32" : "#8c8c8c";
+        lblRank.setStyle("-fx-text-fill: " + rankColor + "; -fx-font-weight: 900; -fx-font-size: 13px;");
+
+        Label lblName = new Label(info.length > 1 ? info[1] : "---");
+        lblName.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(lblName, Priority.ALWAYS);
+        lblName.setStyle("-fx-text-fill: white; -fx-font-weight: bold;");
+
+        long price = parseLongSafe(info[2]);
+        Label lblPrice = new Label(String.format("%,d đ", price).replace(",", "."));
+        lblPrice.setPrefWidth(130);
+        lblPrice.setAlignment(Pos.CENTER_RIGHT);
+        lblPrice.setStyle("-fx-text-fill: #4ade80; -fx-font-weight: 900;");
+
+        Label lblWinner = new Label(info.length > 3 ? info[3] : "---");
+        lblWinner.setPrefWidth(115);
+        lblWinner.setAlignment(Pos.CENTER);
+        lblWinner.setStyle("-fx-text-fill: #ffb4a8; -fx-font-weight: bold; -fx-font-size: 11px;");
+
+        row.getChildren().addAll(lblRank, lblName, lblPrice, lblWinner);
+        return row;
+    }
+
+    private long parseLongSafe(String s) {
+        try { return Long.parseLong(s.trim()); } catch (Exception e) { return 0; }
+    }
+
+    private String truncate(String s, int max) {
+        return s.length() > max ? s.substring(0, max - 1) + "…" : s;
+    }
+
+    private void setFilterActive(Button active, Button... inactives) {
+        active.getStyleClass().removeAll("neo-btn-dark", "neo-btn-red");
+        active.getStyleClass().add("neo-btn-red");
+        for (Button b : inactives) {
+            b.getStyleClass().removeAll("neo-btn-dark", "neo-btn-red");
+            b.getStyleClass().add("neo-btn-dark");
         }
     }
 
     // ==========================================
-    // HELPER: ĐỊNH DẠNG GIÁ VÀ THỜI GIAN
+    // CHỌN DANH MỤC QUA NÚT ICON
     // ==========================================
-    private String formatPrice(String raw, NumberFormat fmt) {
-        try { return fmt.format(Long.parseLong(raw)) + "đ"; } catch (Exception e) { return raw + "đ"; }
+    @FXML void handleSelectCatVehicle(ActionEvent event)  { selectCategory("VEHICLE",      "🚗 XE CỘ",     btnCatVehicle);  }
+    @FXML void handleSelectCatElec(ActionEvent event)     { selectCategory("ELECTRONICS",  "📱 ĐIỆN TỬ",   btnCatElec);     }
+    @FXML void handleSelectCatArt(ActionEvent event)      { selectCategory("ART",          "🎨 MỸ THUẬT",  btnCatArt);      }
+    @FXML void handleSelectCatAntique(ActionEvent event)  { selectCategory("ANTIQUE",      "🏺 ĐỒ CỔ",     btnCatAntique);  }
+    @FXML void handleSelectCatGeneral(ActionEvent event)  { selectCategory("GENERAL",      "📦 KHÁC",       btnCatGeneral);  }
+
+    private void selectCategory(String code, String displayName, Button activeBtn) {
+        selectedCategoryCode = code;
+        selectedCategoryName = displayName;
+        if (lblSelectedCategory != null) lblSelectedCategory.setText("✔ Đã chọn: " + displayName);
+        setActiveCatButton(activeBtn);
+        updateCategoryDetailFields(code);
     }
 
-    private String formatTimestamp(String msStr) {
+    private void setActiveCatButton(Button active) {
+        for (Button b : new Button[]{btnCatVehicle, btnCatElec, btnCatArt, btnCatAntique, btnCatGeneral}) {
+            if (b == null) continue;
+            b.getStyleClass().removeAll("neo-btn-red", "neo-btn-dark");
+            b.getStyleClass().add(b == active ? "neo-btn-red" : "neo-btn-dark");
+        }
+    }
+
+    private void resetCatButtons() {
+        selectedCategoryCode = null;
+        selectedCategoryName = null;
+        for (Button b : new Button[]{btnCatVehicle, btnCatElec, btnCatArt, btnCatAntique, btnCatGeneral}) {
+            if (b == null) continue;
+            b.getStyleClass().removeAll("neo-btn-red", "neo-btn-dark");
+            b.getStyleClass().add("neo-btn-dark");
+        }
+    }
+
+    private void updateCategoryDetailFields(String code) {
+        switch (code) {
+            case "VEHICLE":
+                lblDetail1.setText("ĐỘNG CƠ (Xăng/Điện)"); txtDetail1.setPromptText("VD: Xăng");
+                lblDetail2.setText("SỐ KM ĐÃ ĐI");          txtDetail2.setPromptText("VD: 5000");
+                break;
+            case "ELECTRONICS":
+                lblDetail1.setText("HÃNG SẢN XUẤT");         txtDetail1.setPromptText("VD: Apple");
+                lblDetail2.setText("BẢO HÀNH (Tháng)");      txtDetail2.setPromptText("VD: 12");
+                break;
+            case "ART":
+                lblDetail1.setText("TÊN HỌA SĨ/TÁC GIẢ");   txtDetail1.setPromptText("VD: Picasso");
+                lblDetail2.setText("NĂM SÁNG TÁC");           txtDetail2.setPromptText("VD: 1990");
+                break;
+            case "ANTIQUE":
+                lblDetail1.setText("THỜI KỲ/TRIỀU ĐẠI");     txtDetail1.setPromptText("VD: Nhà Nguyễn");
+                lblDetail2.setText("CHẤT LIỆU");               txtDetail2.setPromptText("VD: Gốm sứ");
+                break;
+            default:
+                lblDetail1.setText("MÔ TẢ NGẮN");             txtDetail1.setPromptText("Nhập mô tả...");
+                lblDetail2.setText("TÌNH TRẠNG");              txtDetail2.setPromptText("VD: Mới 99%");
+                break;
+        }
+    }
+
+    // ==========================================
+    // TOAST THÔNG BÁO LỖI (NHẸ, TỰ MẤT SAU 3s)
+    // ==========================================
+    private void showToast(String message, boolean isError) {
+        Platform.runLater(() -> {
+            HBox toast = new HBox(12);
+            toast.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+            toast.setMaxWidth(560);
+            String bg = isError ? "#D00000" : "#4ade80";
+            String fg = isError ? "white" : "#0d1f0d";
+            toast.setStyle("-fx-background-color: " + bg + "; -fx-border-color: black; -fx-border-width: 3px;" +
+                    " -fx-padding: 14px 22px; -fx-effect: dropshadow(one-pass-box, black, 0, 1.0, 5, 5); -fx-cursor: hand;");
+            Label icon = new Label(isError ? "⚠" : "✔");
+            icon.setStyle("-fx-text-fill: " + fg + "; -fx-font-size: 18px; -fx-font-weight: 900;");
+            Label msg = new Label(message);
+            msg.setStyle("-fx-text-fill: " + fg + "; -fx-font-weight: 900; -fx-font-size: 12px;");
+            msg.setWrapText(true);
+            toast.getChildren().addAll(icon, msg);
+            StackPane.setAlignment(toast, javafx.geometry.Pos.BOTTOM_CENTER);
+            StackPane.setMargin(toast, new javafx.geometry.Insets(0, 0, 30, 0));
+            rootStackPane.getChildren().add(toast);
+            Timeline dismiss = new Timeline(new KeyFrame(javafx.util.Duration.seconds(3),
+                    e -> rootStackPane.getChildren().remove(toast)));
+            dismiss.play();
+            toast.setOnMouseClicked(e -> rootStackPane.getChildren().remove(toast));
+        });
+    }
+
+    // ==========================================
+    // POPUP KẾT QUẢ ĐĂNG SẢN PHẨM
+    // ==========================================
+    private void showPostResult(boolean success, String productName) {
         try {
-            long ms = Long.parseLong(msStr);
-            return new SimpleDateFormat("dd/MM/yyyy HH:mm").format(new Date(ms));
-        } catch (Exception e) { return msStr; }
+            FXMLLoader loader = new FXMLLoader(
+                    getClass().getResource("/com/uet/auction/client/view/AuctionResultPopup.fxml"));
+            VBox popupRoot = loader.load();
+
+            Label lblIcon        = (Label)  popupRoot.lookup("#lblIcon");
+            Label lblResultTag   = (Label)  popupRoot.lookup("#lblResultTag");
+            Label lblResultTitle = (Label)  popupRoot.lookup("#lblResultTitle");
+            Label lblResultSub   = (Label)  popupRoot.lookup("#lblResultSubtitle");
+            Label lblResultProd  = (Label)  popupRoot.lookup("#lblResultProduct");
+            Label lblResultPrice = (Label)  popupRoot.lookup("#lblResultPrice");
+            Label lblResultExtra = (Label)  popupRoot.lookup("#lblResultExtra");
+            VBox  headerBar      = (VBox)   popupRoot.lookup("#headerBar");
+            Button btnClose      = (Button) popupRoot.lookup("#btnResultClose");
+            Region bottomBar     = (Region) popupRoot.lookup("#bottomBar");
+
+            if (success) {
+                if (lblIcon != null) lblIcon.setText("✔");
+                if (lblResultTag != null) lblResultTag.setText("THÀNH CÔNG");
+                if (lblResultTitle != null) lblResultTitle.setText("ĐÃ LÊN SÀN!");
+                if (lblResultSub != null) lblResultSub.setText("SẢN PHẨM ĐÃ ĐƯỢC ĐĂNG ĐẤU GIÁ THÀNH CÔNG");
+                if (lblResultExtra != null) lblResultExtra.setText("Sản phẩm sẽ xuất hiện trên sàn trong vài giây.");
+            } else {
+                if (headerBar != null) headerBar.setStyle(
+                        "-fx-background-color: #2d0505; -fx-border-color: black; -fx-border-width: 0 0 3px 0; -fx-padding: 30px;");
+                if (lblIcon != null) lblIcon.setText("❌");
+                if (lblResultTag != null) { lblResultTag.setText("THẤT BẠI"); lblResultTag.setStyle(
+                        "-fx-background-color: #D00000; -fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 11px; -fx-padding: 4px 14px;"); }
+                if (lblResultTitle != null) { lblResultTitle.setText("ĐĂNG THẤT BẠI");
+                    lblResultTitle.setStyle("-fx-text-fill: #D00000; -fx-font-size: 42px; -fx-font-weight: 900;"); }
+                if (lblResultSub != null) lblResultSub.setText("KHÔNG THỂ ĐĂNG SẢN PHẨM NÀY LÊN SÀN");
+                if (lblResultExtra != null) lblResultExtra.setText("Kiểm tra kết nối mạng và thử lại.");
+                if (bottomBar != null) bottomBar.setStyle(
+                        "-fx-background-color: linear-gradient(to right, black, #D00000, black);");
+            }
+
+            if (lblResultProd != null) lblResultProd.setText(productName);
+            if (lblResultPrice != null) lblResultPrice.setVisible(false);
+
+            StackPane dimmer = new StackPane(popupRoot);
+            dimmer.setStyle("-fx-background-color: rgba(0,0,0,0.8);");
+            if (btnClose != null) btnClose.setOnAction(e -> rootStackPane.getChildren().remove(dimmer));
+            rootStackPane.getChildren().add(dimmer);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    // ==========================================
+    // THÔNG BÁO KẾT QUẢ ĐẤU GIÁ (OVERLAY POPUP)
+    // ==========================================
+    public void showAuctionResult(boolean success, String productName, long price, String extra) {
+        try {
+            FXMLLoader loader = new FXMLLoader(
+                    getClass().getResource("/com/uet/auction/client/view/AuctionResultPopup.fxml"));
+            javafx.scene.layout.VBox popupRoot = loader.load();
+
+            javafx.scene.control.Label lblIcon        = (javafx.scene.control.Label)  popupRoot.lookup("#lblIcon");
+            javafx.scene.control.Label lblResultTag   = (javafx.scene.control.Label)  popupRoot.lookup("#lblResultTag");
+            javafx.scene.control.Label lblResultTitle = (javafx.scene.control.Label)  popupRoot.lookup("#lblResultTitle");
+            javafx.scene.control.Label lblResultSub   = (javafx.scene.control.Label)  popupRoot.lookup("#lblResultSubtitle");
+            javafx.scene.control.Label lblResultProd  = (javafx.scene.control.Label)  popupRoot.lookup("#lblResultProduct");
+            javafx.scene.control.Label lblResultPrice = (javafx.scene.control.Label)  popupRoot.lookup("#lblResultPrice");
+            javafx.scene.control.Label lblResultExtra = (javafx.scene.control.Label)  popupRoot.lookup("#lblResultExtra");
+            javafx.scene.layout.VBox  headerBar       = (javafx.scene.layout.VBox)    popupRoot.lookup("#headerBar");
+            javafx.scene.control.Button btnClose      = (javafx.scene.control.Button) popupRoot.lookup("#btnResultClose");
+            javafx.scene.layout.Region bottomBar      = (javafx.scene.layout.Region)  popupRoot.lookup("#bottomBar");
+
+            if (success) {
+                // Trạng thái thành công (mặc định của FXML) — hiển thị thêm người thắng ở extra
+            } else {
+                if (headerBar != null) headerBar.setStyle(
+                        "-fx-background-color: #2d0505; -fx-border-color: black; -fx-border-width: 0 0 3px 0; -fx-padding: 30px;");
+                if (lblIcon != null) lblIcon.setText("❌");
+                if (lblResultTag != null) {
+                    lblResultTag.setText("THẤT BẠI");
+                    lblResultTag.setStyle("-fx-background-color: #D00000; -fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 11px; -fx-padding: 4px 14px;");
+                }
+                if (lblResultTitle != null) {
+                    lblResultTitle.setText("PHIÊN ĐÃ CHỐT");
+                    lblResultTitle.setStyle("-fx-text-fill: #D00000; -fx-font-size: 42px; -fx-font-weight: 900;");
+                }
+                if (lblResultSub != null) lblResultSub.setText("SẢN PHẨM CỦA BẠN ĐÃ CÓ NGƯỜI MUA THÀNH CÔNG");
+                if (bottomBar != null) bottomBar.setStyle(
+                        "-fx-background-color: linear-gradient(to right, black, #D00000, black);");
+            }
+
+            if (lblResultProd != null) lblResultProd.setText(productName);
+            if (lblResultPrice != null) lblResultPrice.setText(String.format("%,d VNĐ", price));
+            if (lblResultExtra != null) lblResultExtra.setText(extra);
+
+            StackPane dimmer = new StackPane(popupRoot);
+            dimmer.setStyle("-fx-background-color: rgba(0,0,0,0.8);");
+            if (btnClose != null) btnClose.setOnAction(e -> rootStackPane.getChildren().remove(dimmer));
+            rootStackPane.getChildren().add(dimmer);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 
     private void openFinancePopup(String type) {
         try {
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/uet/auction/client/view/FinancePopup.fxml"));
+            FXMLLoader loader = new FXMLLoader(
+                    getClass().getResource("/com/uet/auction/client/view/FinancePopup.fxml"));
             VBox popupContent = loader.load();
-            popupContent.setMaxSize(540, 700);
+            popupContent.setMaxSize(500, 600);
 
-            Label lblTitle      = (Label)     popupContent.lookup("#lblPopupTitle");
-            Label lblCurrentBal = (Label)     popupContent.lookup("#lblCurrentBalance");
+            Label lblTitle = (Label) popupContent.lookup("#lblPopupTitle");
+            Label lblCurrentBal = (Label) popupContent.lookup("#lblCurrentBalance");
             TextField txtAmount = (TextField) popupContent.lookup("#txtPopupAmount");
-            Button btnConfirm   = (Button)    popupContent.lookup("#btnPopupConfirm");
-            Button btnCancel    = (Button)    popupContent.lookup("#btnPopupCancel");
-            Label lblSelMethod  = (Label)     popupContent.lookup("#lblSelectedMethod");
+            ComboBox<String> cbMethod = (ComboBox<String>) popupContent.lookup("#cbPaymentMethod");
+            Button btnConfirm = (Button) popupContent.lookup("#btnPopupConfirm");
+            Button btnCancel = (Button) popupContent.lookup("#btnPopupCancel");
 
             lblTitle.setText(type.equals("DEPOSIT") ? "NẠP TIỀN VÀO VÍ" : "RÚT TIỀN KHỎI VÍ");
             lblCurrentBal.setText(lblSellerBalance != null ? lblSellerBalance.getText() : "0 VNĐ");
 
-            // Gắn sự kiện chọn phương thức thanh toán
-            String sel  = "-fx-background-color: #1a0707; -fx-border-color: #D00000; -fx-border-width: 3px; -fx-padding: 16px; -fx-cursor: hand;";
-            String norm = "-fx-background-color: #191e36; -fx-border-color: black; -fx-border-width: 3px; -fx-padding: 16px; -fx-cursor: hand;";
-            List<VBox> payCards = Arrays.asList(
-                (VBox) popupContent.lookup("#cardBank"),
-                (VBox) popupContent.lookup("#cardMomo"),
-                (VBox) popupContent.lookup("#cardCredit"),
-                (VBox) popupContent.lookup("#cardVNPay")
-            );
-            for (VBox card : payCards) {
-                card.setOnMouseClicked(e -> {
-                    payCards.forEach(c -> c.setStyle(norm));
-                    card.setStyle(sel);
-                    Label nameLbl = (Label) card.getChildren().get(1);
-                    if (lblSelMethod != null) lblSelMethod.setText(nameLbl.getText());
+            cbMethod.setItems(FXCollections.observableArrayList("Ngân hàng", "Ví Momo", "Thẻ tín dụng"));
+            cbMethod.getSelectionModel().selectFirst();
+
+            // Wire payment card click handlers
+            VBox cardBank = (VBox) popupContent.lookup("#cardPayBank");
+            VBox cardMomo = (VBox) popupContent.lookup("#cardPayMomo");
+            VBox cardCard = (VBox) popupContent.lookup("#cardPayCard");
+            String styleActive = "-fx-background-color: #D00000; -fx-border-color: black; -fx-border-width: 3px; -fx-padding: 15px; -fx-cursor: hand; -fx-effect: dropshadow(one-pass-box, black, 0, 1.0, 3, 3);";
+            String styleInactive = "-fx-background-color: #151a32; -fx-border-color: #333; -fx-border-width: 3px; -fx-padding: 15px; -fx-cursor: hand;";
+            if (cardBank != null && cardMomo != null && cardCard != null) {
+                cardBank.setOnMouseClicked(ev -> {
+                    cbMethod.getSelectionModel().select(0);
+                    cardBank.setStyle(styleActive); cardMomo.setStyle(styleInactive); cardCard.setStyle(styleInactive);
+                });
+                cardMomo.setOnMouseClicked(ev -> {
+                    cbMethod.getSelectionModel().select(1);
+                    cardBank.setStyle(styleInactive); cardMomo.setStyle(styleActive); cardCard.setStyle(styleInactive);
+                });
+                cardCard.setOnMouseClicked(ev -> {
+                    cbMethod.getSelectionModel().select(2);
+                    cardBank.setStyle(styleInactive); cardMomo.setStyle(styleInactive); cardCard.setStyle(styleActive);
                 });
             }
 
+            // Tạo lớp nền mờ Dimmer
             StackPane dimmer = new StackPane();
-            dimmer.setStyle("-fx-background-color: rgba(0,0,0,0.8);");
+            dimmer.setStyle("-fx-background-color: rgba(0, 0, 0, 0.75);");
             dimmer.getChildren().add(popupContent);
+
             rootStackPane.getChildren().add(dimmer);
 
             btnCancel.setOnAction(e -> rootStackPane.getChildren().remove(dimmer));
@@ -982,9 +1285,9 @@ public class SellerController implements Initializable {
                 String amountStr = txtAmount.getText().trim();
                 if (!amountStr.isEmpty()) {
                     try {
-                        Long.parseLong(amountStr);
-                        rootStackPane.getChildren().remove(dimmer);
+                        Long.parseLong(amountStr); // Kiểm tra định dạng số
                         sendFinanceRequest(type.equals("DEPOSIT") ? "REQUEST_DEPOSIT" : "REQUEST_WITHDRAW", amountStr);
+                        rootStackPane.getChildren().remove(dimmer);
                     } catch (NumberFormatException ex) {
                         txtAmount.setStyle("-fx-border-color: #ff4d4d; -fx-background-color: #1a0a0a;");
                     }

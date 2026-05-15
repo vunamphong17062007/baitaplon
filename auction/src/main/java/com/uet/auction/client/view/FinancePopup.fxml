@@ -4,108 +4,76 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 
-<VBox prefWidth="520.0" spacing="0.0"
-      style="-fx-background-color: #1a1a2e; -fx-border-color: black; -fx-border-width: 3px; -fx-effect: dropshadow(one-pass-box, black, 8, 0, 8, 8);"
-      stylesheets="@style.css" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1">
+<VBox prefWidth="520.0" spacing="0.0" style="-fx-background-color: #1a1a2e; -fx-border-color: black; -fx-border-width: 3px; -fx-effect: dropshadow(one-pass-box, black, 8, 0, 8, 8);" stylesheets="@style.css" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1">
    <children>
-
       <!-- HEADER -->
-      <HBox alignment="CENTER_LEFT" prefHeight="70.0" spacing="15.0"
-            style="-fx-background-color: #d00000; -fx-border-color: black; -fx-border-width: 0 0 3px 0;">
+      <HBox alignment="CENTER_LEFT" prefHeight="70.0" spacing="15.0" style="-fx-background-color: #d00000; -fx-border-color: black; -fx-border-width: 0 0 3px 0;">
          <padding><Insets left="25.0" /></padding>
          <children>
             <Label text="💰" style="-fx-font-size: 24px;" />
-            <Label fx:id="lblPopupTitle" text="NẠP TIỀN VÀO VÍ ĐẤU GIÁ"
-                   style="-fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 20px;" />
+            <Label fx:id="lblPopupTitle" text="NẠP TIỀN VÀO VÍ ĐẤU GIÁ" style="-fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 20px;" />
          </children>
       </HBox>
 
       <VBox spacing="22.0" style="-fx-padding: 28px;">
          <children>
-
-            <!-- SỐ DƯ HIỆN TẠI -->
-            <HBox alignment="CENTER_LEFT"
-                  style="-fx-background-color: #151a32; -fx-border-color: black; -fx-border-width: 2px; -fx-padding: 15px;">
+            <!-- Số dư hiện tại -->
+            <HBox alignment="CENTER_LEFT" style="-fx-background-color: #151a32; -fx-border-color: black; -fx-border-width: 2px; -fx-padding: 15px;">
                <children>
-                  <Label text="SỐ DƯ HIỆN TẠI:"
-                         style="-fx-text-fill: #8c8c8c; -fx-font-weight: bold; -fx-font-size: 12px;" />
+                  <Label text="SỐ DƯ HIỆN TẠI:" style="-fx-text-fill: #8c8c8c; -fx-font-weight: bold; -fx-font-size: 12px;" />
                   <Region HBox.hgrow="ALWAYS" />
-                  <Label fx:id="lblCurrentBalance" text="0 VNĐ"
-                         style="-fx-text-fill: #ffb4a8; -fx-font-weight: 900; -fx-font-size: 22px;" />
+                  <Label fx:id="lblCurrentBalance" text="0 VNĐ" style="-fx-text-fill: #ffb4a8; -fx-font-weight: 900; -fx-font-size: 22px;" />
                </children>
             </HBox>
 
-            <!-- SỐ TIỀN -->
+            <!-- Số tiền -->
             <VBox spacing="6.0">
                <children>
-                  <Label text="SỐ TIỀN MUỐN GIAO DỊCH (VNĐ)"
-                         style="-fx-text-fill: white; -fx-font-size: 10px; -fx-font-weight: 900;" />
+                  <Label text="SỐ TIỀN MUỐN GIAO DỊCH (VNĐ)" style="-fx-text-fill: white; -fx-font-size: 10px; -fx-font-weight: 900;" />
                   <StackPane alignment="CENTER_RIGHT">
-                     <TextField fx:id="txtPopupAmount" promptText="Nhập số tiền..."
-                                styleClass="neo-input-dark"
-                                style="-fx-font-size: 18px; -fx-padding: 12px;" />
-                     <Label text="VNĐ"
-                            style="-fx-text-fill: #8c8c8c; -fx-padding: 0 15 0 0; -fx-font-weight: bold;" />
+                     <TextField fx:id="txtPopupAmount" promptText="Nhập số tiền..." styleClass="neo-input-dark" style="-fx-font-size: 18px; -fx-padding: 12px;" />
+                     <Label text="VNĐ" style="-fx-text-fill: #8c8c8c; -fx-padding: 0 15 0 0; -fx-font-weight: bold;" />
                   </StackPane>
                </children>
             </VBox>
 
-            <!-- PHƯƠNG THỨC THANH TOÁN -->
+            <!-- Phương thức thanh toán - Icon cards -->
             <VBox spacing="10.0">
                <children>
-                  <Label text="PHƯƠNG THỨC THANH TOÁN"
-                         style="-fx-text-fill: white; -fx-font-size: 10px; -fx-font-weight: 900;" />
+                  <Label text="PHƯƠNG THỨC THANH TOÁN" style="-fx-text-fill: white; -fx-font-size: 10px; -fx-font-weight: 900;" />
 
-                  <!-- Hidden label tracks selected method for controller -->
-                  <Label fx:id="lblSelectedMethod" text="Ngân hàng" visible="false" managed="false" />
+                  <!-- ComboBox ẩn để tương thích ngược với controller -->
+                  <ComboBox fx:id="cbPaymentMethod" maxWidth="Infinity" styleClass="neo-input-dark"
+                            prefHeight="0.0" minHeight="0.0" maxHeight="0.0" visible="false" />
 
-                  <!-- Hàng 1 -->
-                  <HBox spacing="10.0">
+                  <!-- Icon cards -->
+                  <HBox spacing="12.0">
                      <children>
-                        <VBox fx:id="cardBank" alignment="CENTER" HBox.hgrow="ALWAYS" spacing="6.0"
-                              style="-fx-background-color: #191e36; -fx-border-color: #D00000; -fx-border-width: 3px; -fx-padding: 16px; -fx-cursor: hand;">
+                        <VBox fx:id="cardPayBank" HBox.hgrow="ALWAYS" alignment="CENTER" spacing="6.0"
+                              style="-fx-background-color: #D00000; -fx-border-color: black; -fx-border-width: 3px; -fx-padding: 15px; -fx-cursor: hand; -fx-effect: dropshadow(one-pass-box, black, 0, 1.0, 3, 3);">
                            <children>
-                              <Label text="🏦" style="-fx-font-size: 34px;" />
-                              <Label text="NGÂN HÀNG"
-                                     style="-fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 11px;" />
-                              <Label text="Chuyển khoản trực tiếp"
-                                     style="-fx-text-fill: #8c8c8c; -fx-font-size: 9px;" />
+                              <Label text="🏦" style="-fx-font-size: 26px;" />
+                              <Label text="NGÂN HÀNG" style="-fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 11px;" />
+                              <Label text="Vietcombank / BIDV" style="-fx-text-fill: rgba(255,255,255,0.75); -fx-font-size: 9px;" />
+                              <Label text="STK: 1234 5678 9012" style="-fx-text-fill: white; -fx-font-size: 9px; -fx-font-weight: bold;" />
                            </children>
                         </VBox>
-                        <VBox fx:id="cardMomo" alignment="CENTER" HBox.hgrow="ALWAYS" spacing="6.0"
-                              style="-fx-background-color: #191e36; -fx-border-color: black; -fx-border-width: 3px; -fx-padding: 16px; -fx-cursor: hand;">
+                        <VBox fx:id="cardPayMomo" HBox.hgrow="ALWAYS" alignment="CENTER" spacing="6.0"
+                              style="-fx-background-color: #151a32; -fx-border-color: #333; -fx-border-width: 3px; -fx-padding: 15px; -fx-cursor: hand;">
                            <children>
-                              <Label text="📱" style="-fx-font-size: 34px;" />
-                              <Label text="VÍ MOMO"
-                                     style="-fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 11px;" />
-                              <Label text="Ví điện tử Momo"
-                                     style="-fx-text-fill: #8c8c8c; -fx-font-size: 9px;" />
+                              <Label text="💜" style="-fx-font-size: 26px;" />
+                              <Label text="VÍ MOMO" style="-fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 11px;" />
+                              <Label text="BIDDINGXXX OFFICIAL" style="-fx-text-fill: #b8b6d0; -fx-font-size: 9px;" />
+                              <Label text="SĐT: 0912 345 678" style="-fx-text-fill: #b8b6d0; -fx-font-size: 9px; -fx-font-weight: bold;" />
                            </children>
                         </VBox>
-                     </children>
-                  </HBox>
-
-                  <!-- Hàng 2 -->
-                  <HBox spacing="10.0">
-                     <children>
-                        <VBox fx:id="cardCredit" alignment="CENTER" HBox.hgrow="ALWAYS" spacing="6.0"
-                              style="-fx-background-color: #191e36; -fx-border-color: black; -fx-border-width: 3px; -fx-padding: 16px; -fx-cursor: hand;">
+                        <VBox fx:id="cardPayCard" HBox.hgrow="ALWAYS" alignment="CENTER" spacing="6.0"
+                              style="-fx-background-color: #151a32; -fx-border-color: #333; -fx-border-width: 3px; -fx-padding: 15px; -fx-cursor: hand;">
                            <children>
-                              <Label text="💳" style="-fx-font-size: 34px;" />
-                              <Label text="THẺ TÍN DỤNG"
-                                     style="-fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 11px;" />
-                              <Label text="Visa / Mastercard"
-                                     style="-fx-text-fill: #8c8c8c; -fx-font-size: 9px;" />
-                           </children>
-                        </VBox>
-                        <VBox fx:id="cardVNPay" alignment="CENTER" HBox.hgrow="ALWAYS" spacing="6.0"
-                              style="-fx-background-color: #191e36; -fx-border-color: black; -fx-border-width: 3px; -fx-padding: 16px; -fx-cursor: hand;">
-                           <children>
-                              <Label text="💸" style="-fx-font-size: 34px;" />
-                              <Label text="VNPAY"
-                                     style="-fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 11px;" />
-                              <Label text="Quét mã QR Code"
-                                     style="-fx-text-fill: #8c8c8c; -fx-font-size: 9px;" />
+                              <Label text="💳" style="-fx-font-size: 26px;" />
+                              <Label text="THẺ TÍN DỤNG" style="-fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 11px;" />
+                              <Label text="Visa / Mastercard / JCB" style="-fx-text-fill: #b8b6d0; -fx-font-size: 9px;" />
+                              <Label text="Phí xử lý: 1.5%" style="-fx-text-fill: #ffd700; -fx-font-size: 9px; -fx-font-weight: bold;" />
                            </children>
                         </VBox>
                      </children>
@@ -113,31 +81,25 @@
                </children>
             </VBox>
 
-            <!-- GHI CHÚ -->
-            <HBox spacing="15.0"
-                  style="-fx-background-color: #232941; -fx-border-color: transparent transparent transparent #d00000; -fx-border-width: 0 0 0 8px; -fx-padding: 14px;">
+            <!-- Lưu ý -->
+            <HBox spacing="12.0" style="-fx-background-color: #232941; -fx-border-color: transparent transparent transparent #d00000; -fx-border-width: 0 0 0 6px; -fx-padding: 12px;">
                <children>
-                  <Label text="ℹ" style="-fx-text-fill: #d00000; -fx-font-size: 18px;" />
-                  <Label text="Giao dịch có thể mất 1-2 phút để xử lý. Vui lòng không đóng cửa sổ này cho đến khi hoàn tất."
-                         wrapText="true"
+                  <Label text="ℹ" style="-fx-text-fill: #d00000; -fx-font-size: 16px;" />
+                  <Label text="Giao dịch có thể mất 1-2 phút để xử lý. Vui lòng chờ sau khi xác nhận." wrapText="true"
                          style="-fx-text-fill: #b8b6d0; -fx-font-size: 11px; -fx-font-style: italic;" />
                </children>
             </HBox>
 
-            <!-- NÚT -->
+            <!-- Nút xác nhận / hủy -->
             <HBox spacing="15.0">
                <children>
-                  <Button fx:id="btnPopupConfirm" maxWidth="Infinity" prefHeight="55.0"
-                          styleClass="neo-btn-red" text="XÁC NHẬN GIAO DỊCH" HBox.hgrow="ALWAYS" />
-                  <Button fx:id="btnPopupCancel" maxWidth="Infinity" prefHeight="55.0"
-                          styleClass="neo-btn-dark" text="HỦY" HBox.hgrow="ALWAYS" />
+                  <Button fx:id="btnPopupConfirm" maxWidth="Infinity" prefHeight="55.0" styleClass="neo-btn-red" text="✔  XÁC NHẬN GIAO DỊCH" HBox.hgrow="ALWAYS" />
+                  <Button fx:id="btnPopupCancel" maxWidth="Infinity" prefHeight="55.0" styleClass="neo-btn-dark" text="✕  HỦY" HBox.hgrow="ALWAYS" />
                </children>
             </HBox>
-
          </children>
       </VBox>
 
-      <Region prefHeight="8.0"
-              style="-fx-background-color: linear-gradient(to right, black, #d00000, black);" />
+      <Region prefHeight="8.0" style="-fx-background-color: linear-gradient(to right, black, #d00000, black);" />
    </children>
 </VBox>

@@ -1,10 +1,5 @@
 package com.uet.auction.client.controller;
 
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
-import java.io.PrintWriter;
-import java.net.Socket;
-
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
@@ -19,22 +14,38 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleGroup;
 import javafx.stage.Stage;
 
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.io.PrintWriter;
+import java.net.Socket;
+
 public class LoginController {
 
     // --- CÁC BIẾN CHO PHẦN ĐĂNG NHẬP ---
-    @FXML private RadioButton rbBidder;
-    @FXML private RadioButton rbSeller;
-    @FXML private ToggleGroup roleGroup;
-    @FXML private TextField txtUsername;
-    @FXML private PasswordField txtPassword;
-    @FXML private Button btnLogin;
-    @FXML private Label lblMessage;
+    @FXML
+    private RadioButton rbBidder;
+    @FXML
+    private RadioButton rbSeller;
+    @FXML
+    private ToggleGroup roleGroup;
+    @FXML
+    private TextField txtUsername;
+    @FXML
+    private PasswordField txtPassword;
+    @FXML
+    private Button btnLogin;
+    @FXML
+    private Label lblMessage;
 
     // --- CÁC BIẾN CHO PHẦN ĐĂNG KÝ ---
-    @FXML private TextField txtRegEmail;
-    @FXML private PasswordField txtRegPassword;
-    @FXML private PasswordField txtRegConfirm;
-    @FXML private Label lblRegMessage;
+    @FXML
+    private TextField txtRegEmail;
+    @FXML
+    private PasswordField txtRegPassword;
+    @FXML
+    private PasswordField txtRegConfirm;
+    @FXML
+    private Label lblRegMessage;
 
     // ==========================================
     // 1. XỬ LÝ SỰ KIỆN ĐĂNG NHẬP
@@ -58,24 +69,21 @@ public class LoginController {
         lblMessage.setStyle("-fx-text-fill: white;");
         lblMessage.setText("Đang kết nối đến Server...");
 
-        // Kết nối qua mạng LAN với IP của máy chạy Server
-        try (Socket socket = new Socket("192.168.1.8", 8080);
-             PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
-             BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
+        // Chạy socket trên background thread, tránh block JavaFX UI thread
+        new Thread(() -> {
+            try (Socket socket = new Socket("192.168.1.7", 8080);
+                    PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
+                    BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
-            // Gửi lệnh LOGIN
-            out.println("LOGIN;" + username + ";" + password);
-            String response = in.readLine();
+                out.println("LOGIN;" + username + ";" + password);
+                String response = in.readLine();
 
-            if (response != null && response.startsWith("SUCCESS")) {
-                // Đăng nhập thành công, lưu lại Phiên hoạt động
-                UserSession.currentUser = username;
-                UserSession.role = response.split(";")[1];
+                if (response != null && response.startsWith("SUCCESS")) {
+                    UserSession.currentUser = username;
+                    UserSession.role = response.split(";")[1];
 
-                Platform.runLater(() -> {
-                    try {
-                        // KIỂM TRA PHÂN QUYỀN ĐỂ CHUYỂN MÀN 
-                        // KIỂM TRA PHÂN QUYỀN ĐỂ CHUYỂN MÀN HÌNH (3 VAI TRÒ)
+                    Platform.runLater(() -> {
+                        try {
                             String fxmlPath = "";
                             switch (UserSession.role) {
                                 case "ADMIN":
@@ -86,35 +94,36 @@ public class LoginController {
                                     break;
                                 case "BIDDER":
                                 default:
-                                    // Người mua (Bidder) sẽ được vào trang xem đấu giá bình thường
                                     fxmlPath = "/com/uet/auction/client/view/Dashboard.fxml";
                                     break;
-                                }
-                        FXMLLoader loader = new FXMLLoader(getClass().getResource(fxmlPath));
-                        Parent root = loader.load();
-                        
-                        Stage stage = (Stage) btnLogin.getScene().getWindow();
-                        Scene scene = new Scene(root);
-                        stage.setScene(scene);
-                        stage.setTitle("BIDDINGXXX - Sàn đấu giá (Vai trò: " + UserSession.role + ")");
-                        stage.centerOnScreen();
-                        
-                    } catch (Exception ex) {
-                        System.out.println("Lỗi khi chuyển đổi màn hình: " + ex.getMessage());
-                        ex.printStackTrace();
-                    }
+                            }
+                            FXMLLoader loader = new FXMLLoader(getClass().getResource(fxmlPath));
+                            Parent root = loader.load();
+                            Stage stage = (Stage) btnLogin.getScene().getWindow();
+                            stage.setScene(new Scene(root));
+                            stage.setTitle("BIDDINGXXX - Sàn đấu giá (Vai trò: " + UserSession.role + ")");
+                            stage.centerOnScreen();
+                        } catch (Exception ex) {
+                            lblMessage.setStyle("-fx-text-fill: #ff4d4d;");
+                            lblMessage.setText("Lỗi tải giao diện: " + ex.getMessage());
+                            ex.printStackTrace();
+                        }
+                    });
+                } else {
+                    String errorMsg = (response != null && response.contains(";")) ? response.split(";")[1] : "Lỗi không xác định";
+                    Platform.runLater(() -> {
+                        lblMessage.setStyle("-fx-text-fill: #ff4d4d;");
+                        lblMessage.setText("Lỗi: " + errorMsg);
+                    });
+                }
+            } catch (Exception e) {
+                Platform.runLater(() -> {
+                    lblMessage.setStyle("-fx-text-fill: #ff4d4d;");
+                    lblMessage.setText("Không thể kết nối! Máy chủ chưa bật?");
                 });
-            } else {
-                // Sai tài khoản / Mật khẩu
-                String errorMsg = response.split(";")[1];
-                lblMessage.setStyle("-fx-text-fill: #ff4d4d;");
-                lblMessage.setText("Lỗi: " + errorMsg);
+                System.out.println("Lỗi Client Socket: " + e.getMessage());
             }
-        } catch (Exception e) {
-            lblMessage.setStyle("-fx-text-fill: #ff4d4d;");
-            lblMessage.setText("Không thể kết nối! Máy chủ chưa bật?");
-            System.out.println("Lỗi Client Socket: " + e.getMessage());
-        }
+        }).start();
     }
 
     // ==========================================
@@ -144,27 +153,35 @@ public class LoginController {
             return;
         }
 
-        try (Socket socket = new Socket("192.168.1.8", 8080);
-             PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
-             BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
+        new Thread(() -> {
+            try (Socket socket = new Socket("192.168.1.7", 8080);
+                    PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
+                    BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
-            out.println("REGISTER;" + email + ";" + pass + ";" + role);
-            String response = in.readLine();
+                out.println("REGISTER;" + email + ";" + pass + ";" + role);
+                String response = in.readLine();
 
-            if (response != null && response.startsWith("SUCCESS")) {
-                lblRegMessage.setStyle("-fx-text-fill: #00A86B;"); // Màu xanh báo thành công
-                lblRegMessage.setText("Đăng ký thành công! Hãy đăng nhập bên trái.");
-                txtRegEmail.clear();
-                txtRegPassword.clear();
-                txtRegConfirm.clear();
-            } else {
-                String errorMsg = response.split(";")[1];
-                lblRegMessage.setStyle("-fx-text-fill: #ff4d4d;");
-                lblRegMessage.setText("Lỗi: " + errorMsg);
+                if (response != null && response.startsWith("SUCCESS")) {
+                    Platform.runLater(() -> {
+                        lblRegMessage.setStyle("-fx-text-fill: #00A86B;");
+                        lblRegMessage.setText("Đăng ký thành công! Hãy đăng nhập bên trái.");
+                        txtRegEmail.clear();
+                        txtRegPassword.clear();
+                        txtRegConfirm.clear();
+                    });
+                } else {
+                    String errorMsg = (response != null && response.contains(";")) ? response.split(";")[1] : "Lỗi không xác định";
+                    Platform.runLater(() -> {
+                        lblRegMessage.setStyle("-fx-text-fill: #ff4d4d;");
+                        lblRegMessage.setText("Lỗi: " + errorMsg);
+                    });
+                }
+            } catch (Exception e) {
+                Platform.runLater(() -> {
+                    lblRegMessage.setStyle("-fx-text-fill: #ff4d4d;");
+                    lblRegMessage.setText("Không thể kết nối máy chủ!");
+                });
             }
-        } catch (Exception e) {
-            lblRegMessage.setStyle("-fx-text-fill: #ff4d4d;");
-            lblRegMessage.setText("Không thể kết nối máy chủ!");
-        }
+        }).start();
     }
 }

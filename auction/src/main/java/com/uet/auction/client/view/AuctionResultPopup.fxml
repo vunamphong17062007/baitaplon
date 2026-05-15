@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<!-- Load bằng code, add vào rootStackPane dưới dạng overlay -->
+<VBox fx:id="popupRoot" prefWidth="600.0" spacing="0.0" maxWidth="600.0"
+      style="-fx-background-color: #1a1a2e; -fx-border-color: black; -fx-border-width: 3px; -fx-effect: dropshadow(one-pass-box, black, 0, 1.0, 8, 8);"
+      stylesheets="@style.css" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1">
+   <children>
+
+      <!-- HEADER: màu thay đổi theo kết quả -->
+      <VBox fx:id="headerBar" alignment="CENTER" spacing="8.0"
+            style="-fx-background-color: #0d1f0d; -fx-border-color: black; -fx-border-width: 0 0 3px 0; -fx-padding: 30px;">
+         <children>
+            <Label fx:id="lblIcon" text="🏆"
+                   style="-fx-font-size: 64px;" />
+            <Label fx:id="lblResultTag"
+                   text="THÀNH CÔNG"
+                   style="-fx-background-color: #4ade80; -fx-text-fill: #0d1f0d; -fx-font-weight: 900; -fx-font-size: 11px; -fx-padding: 4px 14px;" />
+         </children>
+      </VBox>
+
+      <!-- BODY -->
+      <VBox alignment="CENTER" spacing="22.0" style="-fx-padding: 35px 40px;">
+         <children>
+
+            <!-- Tiêu đề lớn -->
+            <Label fx:id="lblResultTitle" text="CHÚC MỪNG!"
+                   style="-fx-text-fill: #4ade80; -fx-font-size: 42px; -fx-font-weight: 900;" />
+            <Label fx:id="lblResultSubtitle" text="BẠN ĐÃ THẮNG PHIÊN ĐẤU GIÁ!"
+                   style="-fx-text-fill: white; -fx-font-size: 15px; -fx-font-weight: 900;" />
+
+            <!-- Thông tin sản phẩm -->
+            <VBox spacing="12.0"
+                  style="-fx-background-color: #070c24; -fx-border-color: black; -fx-border-width: 3px; -fx-padding: 20px; -fx-effect: dropshadow(one-pass-box, black, 0, 1.0, 4, 4);">
+               <children>
+                  <Label text="THÔNG TIN PHIÊN ĐẤU GIÁ"
+                         style="-fx-text-fill: #8c8c8c; -fx-font-size: 10px; -fx-font-weight: 900;" />
+                  <HBox alignment="CENTER_LEFT" spacing="10.0">
+                     <children>
+                        <Label text="📦 SẢN PHẨM:"
+                               style="-fx-text-fill: #b8b6d0; -fx-font-size: 12px; -fx-font-weight: bold;" />
+                        <Label fx:id="lblResultProduct" text="---" wrapText="true"
+                               style="-fx-text-fill: white; -fx-font-size: 13px; -fx-font-weight: 900;" maxWidth="380.0" />
+                     </children>
+                  </HBox>
+                  <HBox alignment="CENTER_LEFT" spacing="10.0">
+                     <children>
+                        <Label text="💰 GIÁ CHỐT:"
+                               style="-fx-text-fill: #b8b6d0; -fx-font-size: 12px; -fx-font-weight: bold;" />
+                        <Label fx:id="lblResultPrice" text="0 VNĐ"
+                               style="-fx-text-fill: #ffd700; -fx-font-size: 22px; -fx-font-weight: 900;" />
+                     </children>
+                  </HBox>
+                  <Label fx:id="lblResultExtra" text=""
+                         style="-fx-text-fill: #8c8c8c; -fx-font-size: 11px; -fx-font-style: italic;"
+                         wrapText="true" />
+               </children>
+            </VBox>
+
+            <!-- Nút đóng -->
+            <Button fx:id="btnResultClose" text="✔  ĐÃ HIỂU — ĐÓNG LẠI"
+                    prefHeight="55.0" maxWidth="Infinity"
+                    style="-fx-background-color: #4ade80; -fx-text-fill: #0d1f0d; -fx-border-color: black; -fx-border-width: 3px; -fx-font-weight: 900; -fx-font-size: 14px; -fx-cursor: hand; -fx-effect: dropshadow(one-pass-box, black, 0, 1.0, 4, 4);" />
+
+         </children>
+      </VBox>
+
+      <!-- Bottom gradient bar -->
+      <Region fx:id="bottomBar" prefHeight="8.0"
+              style="-fx-background-color: linear-gradient(to right, black, #4ade80, black);" />
+
+   </children>
+</VBox>
