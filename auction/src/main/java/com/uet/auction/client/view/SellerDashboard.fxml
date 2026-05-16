@@ -26,7 +26,7 @@
                         <Button fx:id="btnNavProducts" alignment="BASELINE_LEFT" maxWidth="Infinity" onAction="#handleGoToProducts" prefHeight="50.0" styleClass="neo-btn-red" text="📦 QUẢN LÝ SẢN PHẨM" />
                         <Button fx:id="btnNavStats" alignment="BASELINE_LEFT" maxWidth="Infinity" onAction="#handleNavStats" prefHeight="50.0" styleClass="neo-btn-dark" text="📊 THỐNG KÊ DOANH THU" />
                         <Button alignment="BASELINE_LEFT" maxWidth="Infinity" onAction="#handleRequestWithdraw" prefHeight="50.0" styleClass="neo-btn-dark" text="💰 RÚT TIỀN" />
-                        <Button alignment="BASELINE_LEFT" maxWidth="Infinity" prefHeight="50.0" styleClass="neo-btn-dark" text="💬 TIN NHẮN HỖ TRỢ" />
+                        <Button fx:id="btnNavChat" alignment="BASELINE_LEFT" maxWidth="Infinity" onAction="#handleOpenChat" prefHeight="50.0" styleClass="neo-btn-dark" text="💬 TIN NHẮN HỖ TRỢ" />
                         <Button fx:id="btnNavHistory" alignment="BASELINE_LEFT" maxWidth="Infinity" onAction="#handleShowHistory" prefHeight="50.0" styleClass="neo-btn-dark" text="📋 LỊCH SỬ ĐẤU GIÁ" />
                      </children>
                   </VBox>
@@ -425,6 +425,43 @@
                   </HBox>
 
                </children>
+            </VBox>
+
+            <!-- ==================== PANEL 4: CHAT HỖ TRỢ (ẩn mặc định) ==================== -->
+            <VBox fx:id="sellerChatPane" HBox.hgrow="ALWAYS" visible="false" managed="false"
+                  style="-fx-background-color: #03071E;">
+               <HBox style="-fx-background-color: #1a1a2e; -fx-border-color: black; -fx-border-width: 0 0 3px 0; -fx-padding: 14px 20px;" alignment="CENTER_LEFT" spacing="12.0">
+                  <Label text="👤" style="-fx-font-size: 20px;" />
+                  <VBox spacing="2.0">
+                     <Label text="HỘI THOẠI VỚI ADMIN" style="-fx-text-fill: white; -fx-font-size: 15px; -fx-font-weight: 900;" />
+                     <Label text="● ADMIN TRỰC TUYẾN" style="-fx-text-fill: #4ade80; -fx-font-size: 10px; -fx-font-weight: bold;" />
+                  </VBox>
+               </HBox>
+               <ScrollPane fx:id="sellerChatScrollPane" fitToWidth="true" VBox.vgrow="ALWAYS"
+                           style="-fx-background: #03071E; -fx-background-color: #03071E; -fx-border-color: transparent;">
+                  <content>
+                     <VBox fx:id="vboxSellerChatMessages" spacing="10.0" style="-fx-padding: 15px;" />
+                  </content>
+               </ScrollPane>
+               <ScrollPane fitToWidth="false" prefHeight="46.0"
+                           style="-fx-background: #1a1a2e; -fx-background-color: #1a1a2e; -fx-border-color: black; -fx-border-width: 1px 0 1px 0;">
+                  <content>
+                     <HBox spacing="8.0" style="-fx-padding: 8px 12px;" alignment="CENTER_LEFT">
+                        <Button onAction="#handleSellerChatQuick1" text="Sản phẩm chưa được Admin duyệt" styleClass="neo-btn-dark" style="-fx-font-size: 10px; -fx-padding: 5 10;" />
+                        <Button onAction="#handleSellerChatQuick2" text="Yêu cầu rút tiền chưa xử lý" styleClass="neo-btn-dark" style="-fx-font-size: 10px; -fx-padding: 5 10;" />
+                        <Button onAction="#handleSellerChatQuick3" text="Bidder không hợp lệ trong phiên" styleClass="neo-btn-dark" style="-fx-font-size: 10px; -fx-padding: 5 10;" />
+                        <Button onAction="#handleSellerChatQuick4" text="Cần chỉnh sửa thông tin sản phẩm" styleClass="neo-btn-dark" style="-fx-font-size: 10px; -fx-padding: 5 10;" />
+                        <Button onAction="#handleSellerChatQuick5" text="Có lỗi kỹ thuật khi đăng sản phẩm" styleClass="neo-btn-dark" style="-fx-font-size: 10px; -fx-padding: 5 10;" />
+                     </HBox>
+                  </content>
+               </ScrollPane>
+               <HBox spacing="10.0" style="-fx-background-color: #1a1a2e; -fx-padding: 12px 15px; -fx-border-color: black; -fx-border-width: 3px 0 0 0;" alignment="CENTER">
+                  <TextField fx:id="txtSellerChatInput" promptText="Nhập tin nhắn..."
+                             HBox.hgrow="ALWAYS" maxWidth="Infinity"
+                             style="-fx-background-color: #03071E; -fx-text-fill: white; -fx-border-color: #444; -fx-border-width: 2px; -fx-padding: 10px; -fx-font-size: 13px;" />
+                  <Button onAction="#handleSendSellerMessage" text="GỬI ▶"
+                          style="-fx-background-color: #D00000; -fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 13px; -fx-border-color: black; -fx-border-width: 3px; -fx-padding: 10 22; -fx-cursor: hand;" />
+               </HBox>
             </VBox>
 
          </children>

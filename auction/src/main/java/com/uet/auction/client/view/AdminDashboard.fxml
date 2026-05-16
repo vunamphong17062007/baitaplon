@@ -36,6 +36,9 @@
                              text="💳  PHƯƠNG THỨC THANH TOÁN" styleClass="neo-btn-dark" style="-fx-padding: 15px; -fx-font-size: 12px;" />
                      <Button fx:id="btnNavReports" maxWidth="Infinity" alignment="BASELINE_LEFT"
                              text="📊  BÁO CÁO" styleClass="neo-btn-dark" style="-fx-padding: 15px; -fx-font-size: 12px;" />
+                     <Button fx:id="btnNavChat" maxWidth="Infinity" alignment="BASELINE_LEFT"
+                             onAction="#handleNavChat"
+                             text="💬  CHAT HỖ TRỢ" styleClass="neo-btn-dark" style="-fx-padding: 15px; -fx-font-size: 12px;" />
                   </VBox>
 
                   <VBox style="-fx-border-color: black; -fx-border-width: 3px 0 0 0; -fx-padding: 15px;" spacing="10.0">
@@ -316,6 +319,67 @@
                         </ScrollPane>
                      </children>
                   </VBox>
+
+                  <!-- PANEL 4: CHAT HỖ TRỢ -->
+                  <HBox fx:id="panelChat" style="-fx-background-color: #03071E;" VBox.vgrow="ALWAYS">
+                     <children>
+
+                        <!-- CỘT TRÁI: DANH SÁCH USER -->
+                        <VBox prefWidth="220.0" style="-fx-background-color: #0d1228; -fx-border-color: black; -fx-border-width: 0 3px 0 0;">
+                           <HBox style="-fx-background-color: #D00000; -fx-border-color: black; -fx-border-width: 0 0 3px 0; -fx-padding: 14px 16px;" alignment="CENTER_LEFT">
+                              <Label text="💬 NGƯỜI DÙNG" style="-fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 13px;" />
+                           </HBox>
+                           <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS"
+                                       style="-fx-background: #0d1228; -fx-background-color: #0d1228; -fx-border-color: transparent;">
+                              <content>
+                                 <VBox fx:id="vboxChatUserList" spacing="0.0" />
+                              </content>
+                           </ScrollPane>
+                        </VBox>
+
+                        <!-- CỘT PHẢI: KHUNG HỘI THOẠI -->
+                        <VBox HBox.hgrow="ALWAYS" style="-fx-background-color: #03071E;">
+                           <!-- Header hội thoại -->
+                           <HBox style="-fx-background-color: #1a1a2e; -fx-border-color: black; -fx-border-width: 0 0 3px 0; -fx-padding: 12px 20px;" alignment="CENTER_LEFT" spacing="12.0">
+                              <Label text="👤" style="-fx-font-size: 18px;" />
+                              <Label fx:id="lblChatWithUser" text="Chọn người dùng để xem hội thoại"
+                                     style="-fx-text-fill: white; -fx-font-size: 15px; -fx-font-weight: 900;" />
+                           </HBox>
+
+                           <!-- Khu vực tin nhắn -->
+                           <ScrollPane fx:id="chatScrollPane" fitToWidth="true" VBox.vgrow="ALWAYS"
+                                       style="-fx-background: #03071E; -fx-background-color: #03071E; -fx-border-color: transparent;">
+                              <content>
+                                 <VBox fx:id="vboxAdminChatMessages" spacing="10.0" style="-fx-padding: 15px;" />
+                              </content>
+                           </ScrollPane>
+
+                           <!-- Tin nhắn nhanh của admin -->
+                           <ScrollPane fitToWidth="false" prefHeight="46.0"
+                                       style="-fx-background: #1a1a2e; -fx-background-color: #1a1a2e; -fx-border-color: black; -fx-border-width: 1px 0 1px 0;">
+                              <content>
+                                 <HBox spacing="8.0" style="-fx-padding: 8px 12px;" alignment="CENTER_LEFT">
+                                    <Button onAction="#handleAdminQuick1" text="Xin chào! Tôi có thể giúp gì?" styleClass="neo-btn-dark" style="-fx-font-size: 10px; -fx-padding: 5 10;" />
+                                    <Button onAction="#handleAdminQuick2" text="Chúng tôi đã nhận yêu cầu." styleClass="neo-btn-dark" style="-fx-font-size: 10px; -fx-padding: 5 10;" />
+                                    <Button onAction="#handleAdminQuick3" text="Vấn đề đã được xử lý." styleClass="neo-btn-dark" style="-fx-font-size: 10px; -fx-padding: 5 10;" />
+                                    <Button onAction="#handleAdminQuick4" text="Vui lòng liên hệ lại sau." styleClass="neo-btn-dark" style="-fx-font-size: 10px; -fx-padding: 5 10;" />
+                                    <Button onAction="#handleAdminQuick5" text="Yêu cầu đã được duyệt." styleClass="neo-btn-dark" style="-fx-font-size: 10px; -fx-padding: 5 10;" />
+                                 </HBox>
+                              </content>
+                           </ScrollPane>
+
+                           <!-- Input gửi tin -->
+                           <HBox spacing="10.0" style="-fx-background-color: #1a1a2e; -fx-padding: 12px 15px; -fx-border-color: black; -fx-border-width: 3px 0 0 0;" alignment="CENTER">
+                              <TextField fx:id="txtAdminChatInput" promptText="Nhập phản hồi cho người dùng..."
+                                         HBox.hgrow="ALWAYS" maxWidth="Infinity"
+                                         style="-fx-background-color: #03071E; -fx-text-fill: white; -fx-border-color: #444; -fx-border-width: 2px; -fx-padding: 10px; -fx-font-size: 13px;" />
+                              <Button onAction="#handleSendAdminMessage" text="GỬI ▶"
+                                      style="-fx-background-color: #D00000; -fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 13px; -fx-border-color: black; -fx-border-width: 3px; -fx-padding: 10 22; -fx-cursor: hand;" />
+                           </HBox>
+                        </VBox>
+
+                     </children>
+                  </HBox>
 
                </children>
             </StackPane>

@@ -60,9 +60,14 @@ public class SellerController implements Initializable {
     @FXML private VBox mainContentPane;
     @FXML private VBox historyPane;
     @FXML private VBox statsPane;
+    @FXML private VBox sellerChatPane;
     @FXML private Button btnNavProducts;
     @FXML private Button btnNavHistory;
     @FXML private Button btnNavStats;
+    @FXML private Button btnNavChat;
+    @FXML private VBox vboxSellerChatMessages;
+    @FXML private javafx.scene.control.ScrollPane sellerChatScrollPane;
+    @FXML private javafx.scene.control.TextField txtSellerChatInput;
 
     // --- PANEL THỐNG KÊ DOANH THU ---
     @FXML private Label lblStatTotalRevenue;
@@ -85,12 +90,13 @@ public class SellerController implements Initializable {
 
     private String cachedHistoryData = "";
 
-    private final String SERVER_IP = "192.168.1.13"; // Đổi thành IP LAN nếu chạy 2 máy
+    private final String SERVER_IP = "192.168.1.13";
     private final int SERVER_PORT = 8080;
     private File selectedImageFile = null;
     private String lastBalanceData = "";
     private Timeline autoUpdateTimeline;
-    private String lastItemsData = ""; // Biến bộ nhớ đệm để so sánh dữ liệu cũ và mới
+    private Timeline chatRefreshTimer;
+    private String lastItemsData = "";
 
     @Override
     public void initialize(URL location, ResourceBundle resources) {
@@ -701,6 +707,239 @@ public class SellerController implements Initializable {
     }
 
     // ==========================================
+    // CHAT HỖ TRỢ
+    // ==========================================
+    @FXML
+    void handleOpenChat(ActionEvent event) {
+        hideAllPanels();
+        if (sellerChatPane != null) { sellerChatPane.setVisible(true); sellerChatPane.setManaged(true); }
+        setNavActive(btnNavChat, btnNavProducts, btnNavHistory, btnNavStats);
+        chatRefreshTimer = new Timeline(new javafx.animation.KeyFrame(
+                javafx.util.Duration.seconds(3), ev -> loadSellerChatMessages()));
+        chatRefreshTimer.setCycleCount(Timeline.INDEFINITE);
+        chatRefreshTimer.play();
+        loadSellerChatMessages();
+    }
+
+    private void loadSellerChatMessages() {
+        new Thread(() -> {
+            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+                 PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
+                 BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
+                out.println("GET_MESSAGES;" + UserSession.currentUser);
+                String response = in.readLine();
+                Platform.runLater(() -> {
+                    if (vboxSellerChatMessages == null) return;
+                    vboxSellerChatMessages.getChildren().clear();
+                    if (response != null && response.startsWith("SUCCESS;")) {
+                        String data = response.substring(8);
+                        if (!data.isEmpty()) {
+                            for (String entry : data.split(";")) {
+                                if (entry.trim().isEmpty()) continue;
+                                String[] p = entry.split("\\|", 3);
+                                if (p.length < 3) continue;
+                                boolean isMe = !p[0].equals("ADMIN");
+                                vboxSellerChatMessages.getChildren().add(
+                                        buildSellerChatBubble(isMe ? "Bạn" : "ADMIN", p[1], p[2], isMe));
+                            }
+                        }
+                        if (vboxSellerChatMessages.getChildren().isEmpty()) {
+                            Label lbl = new Label("Chưa có tin nhắn. Hãy gửi câu hỏi!");
+                            lbl.setStyle("-fx-text-fill: #555; -fx-font-size: 11px; -fx-font-style: italic;");
+                            vboxSellerChatMessages.getChildren().add(lbl);
+                        }
+                    }
+                    if (sellerChatScrollPane != null) sellerChatScrollPane.setVvalue(1.0);
+                });
+            } catch (Exception e) { /* ignore */ }
+        }).start();
+    }
+
+    @FXML void handleSendSellerMessage(ActionEvent event) {
+        if (txtSellerChatInput == null) return;
+        String msg = txtSellerChatInput.getText().trim();
+        if (msg.isEmpty()) return;
+        txtSellerChatInput.clear();
+        new Thread(() -> {
+            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+                 PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
+                 BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
+                out.println("SEND_MESSAGE;" + UserSession.currentUser + ";" + msg);
+                in.readLine();
+                Platform.runLater(this::loadSellerChatMessages);
+            } catch (Exception e) { /* ignore */ }
+        }).start();
+    }
+
+    @FXML void handleSellerChatQuick1(ActionEvent e) { if (txtSellerChatInput != null) txtSellerChatInput.setText("Sản phẩm chưa được Admin duyệt"); }
+    @FXML void handleSellerChatQuick2(ActionEvent e) { if (txtSellerChatInput != null) txtSellerChatInput.setText("Yêu cầu rút tiền chưa xử lý"); }
+    @FXML void handleSellerChatQuick3(ActionEvent e) { if (txtSellerChatInput != null) txtSellerChatInput.setText("Bidder không hợp lệ trong phiên"); }
+    @FXML void handleSellerChatQuick4(ActionEvent e) { if (txtSellerChatInput != null) txtSellerChatInput.setText("Cần chỉnh sửa thông tin sản phẩm"); }
+    @FXML void handleSellerChatQuick5(ActionEvent e) { if (txtSellerChatInput != null) txtSellerChatInput.setText("Có lỗi kỹ thuật khi đăng sản phẩm"); }
+
+    private void buildSellerChatOverlay(String[] quickMessages) {
+        VBox popup = new VBox(0);
+        popup.setPrefSize(560, 640);
+        popup.setMaxSize(560, 640);
+        popup.setStyle("-fx-background-color: #03071E; -fx-border-color: black; -fx-border-width: 3px;" +
+                       "-fx-effect: dropshadow(one-pass-box,black,0,1.0,8,8);");
+
+        // Header — giống admin
+        HBox header = new HBox(12);
+        header.setAlignment(Pos.CENTER_LEFT);
+        header.setStyle("-fx-background-color: #1a1a2e; -fx-border-color: black; -fx-border-width: 0 0 3px 0; -fx-padding: 14px 20px;");
+        Label lblIcon = new Label("👤"); lblIcon.setStyle("-fx-font-size: 20px;");
+        VBox titleBox = new VBox(2);
+        HBox.setHgrow(titleBox, Priority.ALWAYS);
+        Label lblTitle = new Label("HỘI THOẠI VỚI ADMIN");
+        lblTitle.setStyle("-fx-text-fill: white; -fx-font-size: 15px; -fx-font-weight: 900;");
+        Label lblOnline = new Label("● ADMIN TRỰC TUYẾN");
+        lblOnline.setStyle("-fx-text-fill: #4ade80; -fx-font-size: 10px; -fx-font-weight: bold;");
+        titleBox.getChildren().addAll(lblTitle, lblOnline);
+        Button btnClose = new Button("✕");
+        btnClose.setStyle("-fx-background-color: transparent; -fx-text-fill: #8c8c8c;" +
+                          "-fx-font-size: 18px; -fx-cursor: hand; -fx-border-color: transparent; -fx-font-weight: 900;");
+        header.getChildren().addAll(lblIcon, titleBox, btnClose);
+
+        // Messages area — nền #03071E
+        VBox msgBox = new VBox(10);
+        msgBox.setStyle("-fx-padding: 15px;");
+        javafx.scene.control.ScrollPane scrollPane = new javafx.scene.control.ScrollPane(msgBox);
+        scrollPane.setFitToWidth(true);
+        scrollPane.setStyle("-fx-background: #03071E; -fx-background-color: #03071E; -fx-border-color: transparent;");
+        VBox.setVgrow(scrollPane, Priority.ALWAYS);
+
+        // Quick chips — giống admin
+        javafx.scene.control.ScrollPane quickScroll = new javafx.scene.control.ScrollPane();
+        quickScroll.setHbarPolicy(javafx.scene.control.ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        quickScroll.setVbarPolicy(javafx.scene.control.ScrollPane.ScrollBarPolicy.NEVER);
+        quickScroll.setFitToHeight(true);
+        quickScroll.setStyle("-fx-background: #1a1a2e; -fx-background-color: #1a1a2e;" +
+                             "-fx-border-color: black; -fx-border-width: 1px 0 1px 0;");
+        HBox quickBox = new HBox(8);
+        quickBox.setAlignment(Pos.CENTER_LEFT);
+        quickBox.setStyle("-fx-padding: 8px 12px;");
+        for (String qm : quickMessages) {
+            Button chip = new Button(qm);
+            chip.setStyle("-fx-background-color: #232941; -fx-text-fill: #b8b6d0; -fx-font-size: 10px;" +
+                          "-fx-border-color: #444; -fx-border-width: 2px; -fx-padding: 5 10;" +
+                          "-fx-cursor: hand; -fx-effect: dropshadow(one-pass-box,black,0,0.5,2,2);");
+            quickBox.getChildren().add(chip);
+        }
+        quickScroll.setContent(quickBox);
+        quickScroll.setPrefHeight(46);
+
+        // Input row — giống admin
+        HBox inputRow = new HBox(10);
+        inputRow.setStyle("-fx-background-color: #1a1a2e; -fx-padding: 12px 15px;" +
+                          "-fx-border-color: black; -fx-border-width: 3px 0 0 0;");
+        inputRow.setAlignment(Pos.CENTER);
+        javafx.scene.control.TextField txtInput = new javafx.scene.control.TextField();
+        txtInput.setPromptText("Nhập tin nhắn...");
+        txtInput.setStyle("-fx-background-color: #03071E; -fx-text-fill: white; -fx-border-color: #444;" +
+                          "-fx-border-width: 2px; -fx-padding: 10px; -fx-font-size: 13px;");
+        HBox.setHgrow(txtInput, Priority.ALWAYS);
+        Button btnSend = new Button("GỬI ▶");
+        btnSend.setStyle("-fx-background-color: #D00000; -fx-text-fill: white; -fx-font-weight: 900;" +
+                         "-fx-font-size: 13px; -fx-border-color: black; -fx-border-width: 3px;" +
+                         "-fx-padding: 10 22; -fx-cursor: hand;");
+        inputRow.getChildren().addAll(txtInput, btnSend);
+
+        for (javafx.scene.Node node : quickBox.getChildren()) {
+            Button chip = (Button) node;
+            chip.setOnAction(ev -> txtInput.setText(chip.getText()));
+        }
+
+        popup.getChildren().addAll(header, scrollPane, quickScroll, inputRow);
+
+        StackPane dimmer = new StackPane(popup);
+        dimmer.setAlignment(Pos.CENTER);
+        dimmer.setStyle("-fx-background-color: rgba(0,0,0,0.75);");
+        Runnable closeChat = () -> {
+            if (chatRefreshTimer != null) chatRefreshTimer.stop();
+            rootStackPane.getChildren().remove(dimmer);
+        };
+        btnClose.setOnAction(ev -> closeChat.run());
+        dimmer.setOnMouseClicked(ev -> { if (ev.getTarget() == dimmer) closeChat.run(); });
+        rootStackPane.getChildren().add(dimmer);
+
+        String username = UserSession.currentUser;
+        Runnable loadMessages = () -> new Thread(() -> {
+            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+                 PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
+                 BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
+                out.println("GET_MESSAGES;" + username);
+                String response = in.readLine();
+                Platform.runLater(() -> {
+                    msgBox.getChildren().clear();
+                    if (response != null && response.startsWith("SUCCESS;")) {
+                        String data = response.substring(8);
+                        if (!data.isEmpty()) {
+                            for (String entry : data.split(";")) {
+                                if (entry.trim().isEmpty()) continue;
+                                String[] p = entry.split("\\|", 3);
+                                if (p.length < 3) continue;
+                                boolean isMe = !p[0].equals("ADMIN");
+                                msgBox.getChildren().add(buildSellerChatBubble(
+                                        isMe ? "Bạn" : "ADMIN", p[1], p[2], isMe));
+                            }
+                        }
+                        if (msgBox.getChildren().isEmpty()) {
+                            Label lbl = new Label("Chưa có tin nhắn. Hãy gửi câu hỏi!");
+                            lbl.setStyle("-fx-text-fill: #555; -fx-font-size: 11px; -fx-font-style: italic;");
+                            msgBox.getChildren().add(lbl);
+                        }
+                    }
+                    scrollPane.setVvalue(1.0);
+                });
+            } catch (Exception e) { /* ignore */ }
+        }).start();
+
+        Runnable doSend = () -> {
+            String msg = txtInput.getText().trim();
+            if (msg.isEmpty()) return;
+            txtInput.clear();
+            new Thread(() -> {
+                try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+                     PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
+                     BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
+                    out.println("SEND_MESSAGE;" + username + ";" + msg);
+                    in.readLine();
+                    Platform.runLater(loadMessages::run);
+                } catch (Exception e) { /* ignore */ }
+            }).start();
+        };
+        btnSend.setOnAction(ev -> doSend.run());
+        txtInput.setOnAction(ev -> doSend.run());
+
+        if (chatRefreshTimer != null) chatRefreshTimer.stop();
+        chatRefreshTimer = new Timeline(new javafx.animation.KeyFrame(
+                javafx.util.Duration.seconds(3), ev -> loadMessages.run()));
+        chatRefreshTimer.setCycleCount(Timeline.INDEFINITE);
+        chatRefreshTimer.play();
+        loadMessages.run();
+    }
+
+    private VBox buildSellerChatBubble(String sender, String message, String time, boolean isMe) {
+        VBox bubble = new VBox(2);
+        bubble.setMaxWidth(420);
+        bubble.setStyle("-fx-padding: 8 14; -fx-background-radius: 8;" +
+                        (isMe ? "-fx-background-color: #1a1a2e;" : "-fx-background-color: #1a3a1a;"));
+        Label lblSender = new Label(sender);
+        lblSender.setStyle("-fx-text-fill: " + (isMe ? "#60a5fa" : "#4ade80") +
+                           "; -fx-font-size: 10px; -fx-font-weight: 900;");
+        Label lblMsg = new Label(message);
+        lblMsg.setStyle("-fx-text-fill: white; -fx-font-size: 13px;");
+        lblMsg.setWrapText(true); lblMsg.setMaxWidth(380);
+        Label lblTime = new Label(time);
+        lblTime.setStyle("-fx-text-fill: #555; -fx-font-size: 9px;");
+        bubble.getChildren().addAll(lblSender, lblMsg, lblTime);
+        HBox wrapper = new HBox(bubble);
+        wrapper.setAlignment(isMe ? Pos.CENTER_RIGHT : Pos.CENTER_LEFT);
+        return new VBox(wrapper);
+    }
+
+    // ==========================================
     // 5. ĐĂNG XUẤT
     // ==========================================
     @FXML
@@ -781,28 +1020,33 @@ public class SellerController implements Initializable {
     // ==========================================
     // 6. ĐIỀU HƯỚNG PANEL
     // ==========================================
-    @FXML
-    void handleGoToProducts(ActionEvent event) {
-        mainContentPane.setVisible(true);  mainContentPane.setManaged(true);
+    private void hideAllPanels() {
+        mainContentPane.setVisible(false); mainContentPane.setManaged(false);
         historyPane.setVisible(false);     historyPane.setManaged(false);
         statsPane.setVisible(false);       statsPane.setManaged(false);
+        if (sellerChatPane != null) { sellerChatPane.setVisible(false); sellerChatPane.setManaged(false); }
+        if (chatRefreshTimer != null) chatRefreshTimer.stop();
+    }
+
+    @FXML
+    void handleGoToProducts(ActionEvent event) {
+        hideAllPanels();
+        mainContentPane.setVisible(true); mainContentPane.setManaged(true);
         setNavActive(btnNavProducts, btnNavHistory, btnNavStats);
     }
 
     @FXML
     void handleShowHistory(ActionEvent event) {
-        mainContentPane.setVisible(false); mainContentPane.setManaged(false);
-        historyPane.setVisible(true);      historyPane.setManaged(true);
-        statsPane.setVisible(false);       statsPane.setManaged(false);
+        hideAllPanels();
+        historyPane.setVisible(true); historyPane.setManaged(true);
         setNavActive(btnNavHistory, btnNavProducts, btnNavStats);
         loadSellerHistory();
     }
 
     @FXML
     void handleNavStats(ActionEvent event) {
-        mainContentPane.setVisible(false); mainContentPane.setManaged(false);
-        historyPane.setVisible(false);     historyPane.setManaged(false);
-        statsPane.setVisible(true);        statsPane.setManaged(true);
+        hideAllPanels();
+        statsPane.setVisible(true); statsPane.setManaged(true);
         setNavActive(btnNavStats, btnNavProducts, btnNavHistory);
         loadStatsData();
     }

@@ -13,14 +13,16 @@ import java.net.ServerSocket;
 import java.net.Socket;
 
 import com.uet.auction.server.dao.UserDAO;
-import com.uet.auction.server.dao.ProductDAO; // Sửa Import
+import com.uet.auction.server.dao.ProductDAO;
+import com.uet.auction.server.dao.ChatDAO;
 import com.uet.auction.server.model.User;
 
 public class ServerMain {
     public static void main(String[] args) {
         int port = 8080;
         UserDAO userDAO = new UserDAO();
-        ProductDAO productDAO = new ProductDAO(); // Đổi tên Object
+        ProductDAO productDAO = new ProductDAO();
+        ChatDAO chatDAO = new ChatDAO();
 
         new Thread(() -> {
             while (true) {
@@ -117,6 +119,27 @@ public class ServerMain {
                     }
                     else if (request.startsWith("GET_ALL_USERS")) {
                         out.println("SUCCESS;" + userDAO.getAllUsers());
+                    }
+                    else if (request.startsWith("SEND_MESSAGE")) {
+                        String[] p = request.split(";", 3);
+                        if (p.length == 3) {
+                            boolean ok = chatDAO.sendMessage(p[1].trim(), "ADMIN", p[2].trim());
+                            out.println(ok ? "SUCCESS;Đã gửi!" : "FAIL;Lỗi gửi tin.");
+                        }
+                    }
+                    else if (request.startsWith("GET_MESSAGES")) {
+                        String[] p = request.split(";");
+                        if (p.length == 2) out.println("SUCCESS;" + chatDAO.getMessagesForUser(p[1].trim()));
+                    }
+                    else if (request.startsWith("GET_CHAT_USERS")) {
+                        out.println("SUCCESS;" + chatDAO.getChatUserList());
+                    }
+                    else if (request.startsWith("SEND_ADMIN_REPLY")) {
+                        String[] p = request.split(";", 3);
+                        if (p.length == 3) {
+                            boolean ok = chatDAO.sendMessage("ADMIN", p[1].trim(), p[2].trim());
+                            out.println(ok ? "SUCCESS;Đã gửi!" : "FAIL;Lỗi gửi tin.");
+                        }
                     }
                     else if (request.startsWith("GET_SYSTEM_REVENUE")) {
                         out.println("SUCCESS;" + userDAO.getSystemRevenue());

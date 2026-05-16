@@ -40,11 +40,13 @@ public class AdminController implements Initializable {
     @FXML private VBox panelOverview;
     @FXML private VBox panelAuctions;
     @FXML private VBox panelPayments;
+    @FXML private HBox panelChat;
 
     // === NAV BUTTONS ===
     @FXML private Button btnNavOverview;
     @FXML private Button btnNavAuctions;
     @FXML private Button btnNavPayments;
+    @FXML private Button btnNavChat;
 
     // === RIGHT PANEL ===
     @FXML private VBox rightUserDetailPanel;
@@ -89,6 +91,15 @@ public class AdminController implements Initializable {
     @FXML private VBox vboxEndingProducts;
     @FXML private Label lblEndingProductCount;
 
+    // === CHAT PANEL ===
+    @FXML private VBox vboxChatUserList;
+    @FXML private VBox vboxAdminChatMessages;
+    @FXML private javafx.scene.control.ScrollPane chatScrollPane;
+    @FXML private Label lblChatWithUser;
+    @FXML private javafx.scene.control.TextField txtAdminChatInput;
+    private String currentChatUser = null;
+    private Timeline chatAdminTimer;
+
     private final String SERVER_IP = "192.168.1.13";
     private final int SERVER_PORT = 8080;
     private String lastUserData = "";
@@ -100,6 +111,7 @@ public class AdminController implements Initializable {
     public void initialize(URL location, ResourceBundle resources) {
         if (panelAuctions != null) { panelAuctions.setVisible(false); panelAuctions.setManaged(false); }
         if (panelPayments != null) { panelPayments.setVisible(false); panelPayments.setManaged(false); }
+        if (panelChat != null)     { panelChat.setVisible(false);     panelChat.setManaged(false); }
 
         System.out.println("Giao diện Quản trị viên (Admin) đã tải thành công!");
         loadAllUsers();
@@ -147,16 +159,37 @@ public class AdminController implements Initializable {
         loadPendingRequests();
     }
 
+    @FXML void handleNavChat(ActionEvent event) {
+        activePanel = "CHAT";
+        // hide VBox panels
+        for (VBox p : new VBox[]{panelOverview, panelAuctions, panelPayments}) {
+            if (p != null) { p.setVisible(false); p.setManaged(false); }
+        }
+        if (panelChat != null) { panelChat.setVisible(true); panelChat.setManaged(true); }
+        setNavActive(btnNavChat);
+        setRightPanel(false);
+        loadChatUserList();
+        if (chatAdminTimer != null) chatAdminTimer.stop();
+        chatAdminTimer = new Timeline(new KeyFrame(Duration.seconds(3), e -> {
+            loadChatUserList();
+            if (currentChatUser != null) loadAdminMessages(currentChatUser);
+        }));
+        chatAdminTimer.setCycleCount(Timeline.INDEFINITE);
+        chatAdminTimer.play();
+    }
+
     private void showPanel(VBox active) {
         for (VBox p : new VBox[]{panelOverview, panelAuctions, panelPayments}) {
             if (p == null) continue;
             p.setVisible(p == active);
             p.setManaged(p == active);
         }
+        if (panelChat != null) { panelChat.setVisible(false); panelChat.setManaged(false); }
+        if (chatAdminTimer != null) { chatAdminTimer.stop(); chatAdminTimer = null; }
     }
 
     private void setNavActive(Button active) {
-        for (Button b : new Button[]{btnNavOverview, btnNavAuctions, btnNavPayments}) {
+        for (Button b : new Button[]{btnNavOverview, btnNavAuctions, btnNavPayments, btnNavChat}) {
             if (b == null) continue;
             b.getStyleClass().removeAll("neo-btn-red", "neo-btn-dark");
             b.getStyleClass().add(b == active ? "neo-btn-red" : "neo-btn-dark");
@@ -1240,6 +1273,132 @@ public class AdminController implements Initializable {
             e.printStackTrace();
         }
     }
+
+    // ==========================================
+    // CHAT ADMIN
+    // ==========================================
+    private void loadChatUserList() {
+        new Thread(() -> {
+            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+                 PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
+                 BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
+                out.println("GET_CHAT_USERS");
+                String response = in.readLine();
+                Platform.runLater(() -> {
+                    if (vboxChatUserList == null) return;
+                    vboxChatUserList.getChildren().clear();
+                    if (response == null || !response.startsWith("SUCCESS;")) return;
+                    String data = response.substring(8);
+                    if (data.isEmpty()) {
+                        Label lbl = new Label("Chưa có cuộc hội thoại nào.");
+                        lbl.setStyle("-fx-text-fill: #555; -fx-font-size: 11px; -fx-padding: 15px;");
+                        vboxChatUserList.getChildren().add(lbl);
+                        return;
+                    }
+                    for (String user : data.split(";")) {
+                        if (user.trim().isEmpty()) continue;
+                        HBox row = new HBox(10);
+                        row.setAlignment(Pos.CENTER_LEFT);
+                        row.setStyle("-fx-background-color: " +
+                                (user.equals(currentChatUser) ? "#D00000" : "#0d1228") +
+                                "; -fx-border-color: #1a1a2e; -fx-border-width: 0 0 1px 0;" +
+                                "-fx-padding: 12px 16px; -fx-cursor: hand;");
+                        Label lblAvatar = new Label("👤");
+                        lblAvatar.setStyle("-fx-font-size: 16px;");
+                        Label lblUser = new Label(user);
+                        lblUser.setStyle("-fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 12px;");
+                        row.getChildren().addAll(lblAvatar, lblUser);
+                        row.setOnMouseClicked(ev -> {
+                            currentChatUser = user;
+                            if (lblChatWithUser != null)
+                                lblChatWithUser.setText("Hội thoại với: " + user.toUpperCase());
+                            loadChatUserList();
+                            loadAdminMessages(user);
+                        });
+                        vboxChatUserList.getChildren().add(row);
+                    }
+                });
+            } catch (Exception e) {}
+        }).start();
+    }
+
+    private void loadAdminMessages(String username) {
+        new Thread(() -> {
+            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+                 PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
+                 BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
+                out.println("GET_MESSAGES;" + username);
+                String response = in.readLine();
+                Platform.runLater(() -> {
+                    if (vboxAdminChatMessages == null) return;
+                    vboxAdminChatMessages.getChildren().clear();
+                    if (response == null || !response.startsWith("SUCCESS;")) return;
+                    String data = response.substring(8);
+                    if (data.isEmpty()) {
+                        Label lbl = new Label("Chưa có tin nhắn.");
+                        lbl.setStyle("-fx-text-fill: #555; -fx-font-size: 11px; -fx-font-style: italic;");
+                        vboxAdminChatMessages.getChildren().add(lbl);
+                        return;
+                    }
+                    for (String entry : data.split(";")) {
+                        if (entry.trim().isEmpty()) continue;
+                        String[] p = entry.split("\\|", 3);
+                        if (p.length < 3) continue;
+                        boolean isAdmin = p[0].equals("ADMIN");
+                        vboxAdminChatMessages.getChildren().add(buildAdminChatBubble(
+                                isAdmin ? "Admin" : p[0], p[1], p[2], isAdmin));
+                    }
+                    if (chatScrollPane != null)
+                        Platform.runLater(() -> chatScrollPane.setVvalue(1.0));
+                });
+            } catch (Exception e) {}
+        }).start();
+    }
+
+    private VBox buildAdminChatBubble(String sender, String message, String time, boolean isAdmin) {
+        VBox bubble = new VBox(2);
+        bubble.setMaxWidth(500);
+        bubble.setStyle("-fx-padding: 8 14; -fx-background-radius: 8;" +
+                        (isAdmin ? "-fx-background-color: #1a3a1a;" : "-fx-background-color: #1a1a2e;"));
+        Label lblSender = new Label(sender);
+        lblSender.setStyle("-fx-text-fill: " + (isAdmin ? "#4ade80" : "#60a5fa") +
+                           "; -fx-font-size: 10px; -fx-font-weight: 900;");
+        Label lblMsg = new Label(message);
+        lblMsg.setStyle("-fx-text-fill: white; -fx-font-size: 13px;");
+        lblMsg.setWrapText(true); lblMsg.setMaxWidth(460);
+        Label lblTime = new Label(time);
+        lblTime.setStyle("-fx-text-fill: #555; -fx-font-size: 9px;");
+        bubble.getChildren().addAll(lblSender, lblMsg, lblTime);
+        HBox wrapper = new HBox(bubble);
+        wrapper.setAlignment(isAdmin ? Pos.CENTER_RIGHT : Pos.CENTER_LEFT);
+        return new VBox(wrapper);
+    }
+
+    @FXML void handleSendAdminMessage(ActionEvent event) {
+        if (currentChatUser == null || txtAdminChatInput == null) return;
+        String msg = txtAdminChatInput.getText().trim();
+        if (msg.isEmpty()) return;
+        txtAdminChatInput.clear();
+        new Thread(() -> {
+            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+                 PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
+                 BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
+                out.println("SEND_ADMIN_REPLY;" + currentChatUser + ";" + msg);
+                in.readLine();
+                Platform.runLater(() -> loadAdminMessages(currentChatUser));
+            } catch (Exception e) {}
+        }).start();
+    }
+
+    private void setAdminChatInput(String text) {
+        if (txtAdminChatInput != null) txtAdminChatInput.setText(text);
+    }
+
+    @FXML void handleAdminQuick1(ActionEvent e) { setAdminChatInput("Xin chào! Tôi có thể giúp gì cho bạn?"); }
+    @FXML void handleAdminQuick2(ActionEvent e) { setAdminChatInput("Chúng tôi đã nhận được yêu cầu của bạn."); }
+    @FXML void handleAdminQuick3(ActionEvent e) { setAdminChatInput("Vấn đề của bạn đã được xử lý xong."); }
+    @FXML void handleAdminQuick4(ActionEvent e) { setAdminChatInput("Vui lòng liên hệ lại sau ít phút."); }
+    @FXML void handleAdminQuick5(ActionEvent e) { setAdminChatInput("Yêu cầu của bạn đã được duyệt thành công."); }
 
     // ==========================================
     // LOGOUT
