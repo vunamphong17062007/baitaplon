@@ -337,6 +337,19 @@ public class SellerController implements Initializable {
             lblTime.setStyle("-fx-text-fill: #ffd700; -fx-font-weight: bold; -fx-font-size: 11px;");
             lblStatus.setText("🟡 CHỜ DUYỆT");
             lblStatus.setStyle("-fx-text-fill: #ffd700; -fx-font-weight: bold; -fx-font-size: 10px;");
+        } else if (status.equals("ENDING_REQUESTED")) {
+            lblStatus.setText("🟠 CHỜ KẾT THÚC");
+            lblStatus.setStyle("-fx-text-fill: #fb923c; -fx-font-weight: bold; -fx-font-size: 10px;");
+            try {
+                long endTimeMs = Long.parseLong(endTimeMsStr);
+                Timeline countdown = new Timeline(new javafx.animation.KeyFrame(javafx.util.Duration.seconds(1), e -> {
+                    long rem = endTimeMs - System.currentTimeMillis();
+                    if (rem <= 0) { lblTime.setText("HẾT GIỜ"); return; }
+                    lblTime.setText(String.format("%02d:%02d:%02d", rem/3600000, (rem%3600000)/60000, (rem%60000)/1000));
+                }));
+                countdown.setCycleCount(Timeline.INDEFINITE);
+                countdown.play();
+            } catch (Exception ex) { lblTime.setText("--:--:--"); }
         } else {
             try {
                 long endTimeMs = Long.parseLong(endTimeMsStr);
@@ -366,14 +379,19 @@ public class SellerController implements Initializable {
         // 8. CỘT THAO TÁC
         HBox actionBox = new HBox(5);
         actionBox.setAlignment(Pos.CENTER);
-        actionBox.setPrefWidth(90);
+        actionBox.setPrefWidth(175);
 
         Button btnView = new Button("XEM");
-        btnView.setStyle(
-                "-fx-background-color: white; -fx-text-fill: black; -fx-font-weight: 900; -fx-font-size: 9px; -fx-cursor: hand;");
+        btnView.setStyle("-fx-background-color: white; -fx-text-fill: black; -fx-font-weight: 900; -fx-font-size: 9px; -fx-cursor: hand;");
         btnView.setOnAction(e -> showItemDetails(id, name, startPrice, currentPrice, bidder));
-
         actionBox.getChildren().add(btnView);
+
+        if (status.equals("ACTIVE")) {
+            Button btnEnd = new Button("⏹ KẾT THÚC");
+            btnEnd.setStyle("-fx-background-color: #fb923c; -fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 9px; -fx-cursor: hand;");
+            btnEnd.setOnAction(e -> showEndAuctionConfirm(id, name));
+            actionBox.getChildren().add(btnEnd);
+        }
 
         row.getChildren().addAll(lblId, lblName, lblTime, lblStart, lblCurrent, lblBidder, lblStatus, actionBox);
         return row;
@@ -527,6 +545,159 @@ public class SellerController implements Initializable {
         } catch (Exception e) {
             return raw + " đ";
         }
+    }
+
+    // ==========================================
+    // YÊU CẦU KẾT THÚC PHIÊN
+    // ==========================================
+    private void showEndAuctionConfirm(String id, String name) {
+        VBox popup = new VBox(0);
+        popup.setMaxSize(440, javafx.scene.layout.Region.USE_PREF_SIZE);
+        popup.setStyle("-fx-background-color: #1a1a2e; -fx-border-color: black; -fx-border-width: 3px;" +
+                       "-fx-effect: dropshadow(one-pass-box,black,0,1.0,8,8);");
+
+        VBox header = new VBox(8);
+        header.setAlignment(Pos.CENTER);
+        header.setStyle("-fx-background-color: #7c2d12; -fx-border-color: black; -fx-border-width: 0 0 3px 0; -fx-padding: 22px;");
+        Label lblIcon = new Label("⏹");
+        lblIcon.setStyle("-fx-font-size: 40px;");
+        Label lblTitle = new Label("YÊU CẦU KẾT THÚC PHIÊN");
+        lblTitle.setStyle("-fx-text-fill: white; -fx-font-size: 17px; -fx-font-weight: 900;");
+        header.getChildren().addAll(lblIcon, lblTitle);
+
+        VBox body = new VBox(12);
+        body.setAlignment(Pos.CENTER);
+        body.setStyle("-fx-padding: 25px 28px;");
+        Label lblName = new Label("\"" + name + "\"");
+        lblName.setStyle("-fx-text-fill: #fb923c; -fx-font-size: 14px; -fx-font-weight: 900;");
+        lblName.setWrapText(true); lblName.setAlignment(Pos.CENTER); lblName.setMaxWidth(Double.MAX_VALUE);
+        Label lblInfo = new Label("Yêu cầu sẽ gửi đến Admin để phê duyệt.\nBidder cao nhất hiện tại sẽ giành chiến thắng nếu được duyệt.");
+        lblInfo.setStyle("-fx-text-fill: #b8b6d0; -fx-font-size: 11px; -fx-font-style: italic;");
+        lblInfo.setWrapText(true); lblInfo.setAlignment(Pos.CENTER); lblInfo.setMaxWidth(Double.MAX_VALUE);
+
+        HBox btnRow = new HBox(12);
+        btnRow.setAlignment(Pos.CENTER);
+        Button btnConfirm = new Button("📤  GỬI YÊU CẦU");
+        btnConfirm.setStyle("-fx-background-color: #fb923c; -fx-text-fill: white; -fx-font-weight: 900;" +
+                            "-fx-font-size: 12px; -fx-border-color: black; -fx-border-width: 3px;" +
+                            "-fx-padding: 10 22; -fx-cursor: hand;");
+        Button btnCancel = new Button("✕  HỦY");
+        btnCancel.setStyle("-fx-background-color: #232941; -fx-text-fill: white; -fx-font-weight: 900;" +
+                           "-fx-font-size: 12px; -fx-border-color: black; -fx-border-width: 3px;" +
+                           "-fx-padding: 10 22; -fx-cursor: hand;");
+        btnRow.getChildren().addAll(btnConfirm, btnCancel);
+        body.getChildren().addAll(lblName, lblInfo, btnRow);
+
+        javafx.scene.layout.Region bar = new javafx.scene.layout.Region();
+        bar.setPrefHeight(7);
+        bar.setStyle("-fx-background-color: linear-gradient(to right, black, #fb923c, black);");
+        popup.getChildren().addAll(header, body, bar);
+
+        StackPane dimmer = new StackPane(popup);
+        dimmer.setAlignment(Pos.CENTER);
+        dimmer.setStyle("-fx-background-color: rgba(0,0,0,0.82);");
+        rootStackPane.getChildren().add(dimmer);
+
+        btnCancel.setOnAction(ev -> rootStackPane.getChildren().remove(dimmer));
+        dimmer.setOnMouseClicked(ev -> { if (ev.getTarget() == dimmer) rootStackPane.getChildren().remove(dimmer); });
+        btnConfirm.setOnAction(ev -> {
+            rootStackPane.getChildren().remove(dimmer);
+            sendEndAuctionRequest(id, name);
+        });
+    }
+
+    private void sendEndAuctionRequest(String id, String name) {
+        new Thread(() -> {
+            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+                 PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
+                 BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
+                out.println("REQUEST_END_AUCTION;" + id + ";" + UserSession.currentUser);
+                String response = in.readLine();
+                boolean ok = response != null && response.startsWith("SUCCESS");
+                String msg = ok ? response.split(";")[1] : "Không thể gửi yêu cầu.";
+                Platform.runLater(() -> {
+                    showEndRequestResult(ok, msg);
+                    if (ok) { lastItemsData = ""; loadMyItems(); }
+                });
+            } catch (Exception e) {
+                Platform.runLater(() -> showEndRequestResult(false, "Không thể kết nối máy chủ."));
+            }
+        }).start();
+    }
+
+    private void showEndRequestResult(boolean success, String message) {
+        String accentColor = success ? "#fb923c" : "#D00000";
+        String headerBg    = success ? "#431407" : "#2d0505";
+        String iconText    = success ? "📤" : "✕";
+        String titleText   = success ? "YÊU CẦU ĐÃ GỬI" : "GỬI THẤT BẠI";
+
+        VBox popup = new VBox(0);
+        popup.setMaxSize(400, javafx.scene.layout.Region.USE_PREF_SIZE);
+        popup.setStyle("-fx-background-color: #1a1a2e; -fx-border-color: black; -fx-border-width: 3px;" +
+                       "-fx-effect: dropshadow(one-pass-box, black, 0, 1.0, 8, 8);");
+
+        // Header
+        VBox header = new VBox(8);
+        header.setAlignment(Pos.CENTER);
+        header.setStyle("-fx-background-color: " + headerBg + "; -fx-border-color: black;" +
+                        "-fx-border-width: 0 0 3px 0; -fx-padding: 22px;");
+        Label lblIcon = new Label(iconText);
+        lblIcon.setStyle("-fx-font-size: 42px;");
+        Label lblTag = new Label(titleText);
+        lblTag.setStyle("-fx-background-color: " + accentColor + "; -fx-text-fill: " +
+                        (success ? "black" : "white") +
+                        "; -fx-font-weight: 900; -fx-font-size: 11px; -fx-padding: 3 14;");
+        header.getChildren().addAll(lblIcon, lblTag);
+
+        // Body
+        VBox body = new VBox(0);
+        body.setAlignment(Pos.CENTER);
+        body.setStyle("-fx-padding: 22px 28px;");
+        Label lblMsg = new Label(message);
+        lblMsg.setStyle("-fx-text-fill: white; -fx-font-size: 13px; -fx-font-weight: bold;");
+        lblMsg.setWrapText(true);
+        lblMsg.setAlignment(Pos.CENTER);
+        lblMsg.setMaxWidth(Double.MAX_VALUE);
+        if (success) {
+            Label lblSub = new Label("Admin sẽ xem xét và phê duyệt sớm nhất.");
+            lblSub.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 11px; -fx-font-style: italic;");
+            lblSub.setAlignment(Pos.CENTER);
+            lblSub.setMaxWidth(Double.MAX_VALUE);
+            body.getChildren().addAll(lblMsg, lblSub);
+        } else {
+            body.getChildren().add(lblMsg);
+        }
+
+        // Footer
+        HBox footer = new HBox();
+        footer.setAlignment(Pos.CENTER);
+        footer.setStyle("-fx-background-color: #070c24; -fx-border-color: black;" +
+                        "-fx-border-width: 3px 0 0 0; -fx-padding: 14px;");
+        Button btnClose = new Button("✔  ĐÃ HIỂU");
+        btnClose.setStyle("-fx-background-color: " + accentColor + "; -fx-text-fill: " +
+                          (success ? "black" : "white") +
+                          "; -fx-font-weight: 900; -fx-font-size: 13px;" +
+                          "-fx-border-color: black; -fx-border-width: 3px;" +
+                          "-fx-padding: 10 40; -fx-cursor: hand;");
+        footer.getChildren().add(btnClose);
+
+        javafx.scene.layout.Region bar = new javafx.scene.layout.Region();
+        bar.setPrefHeight(7);
+        bar.setStyle("-fx-background-color: linear-gradient(to right, black, " + accentColor + ", black);");
+
+        popup.getChildren().addAll(header, body, footer, bar);
+
+        StackPane dimmer = new StackPane(popup);
+        dimmer.setAlignment(Pos.CENTER);
+        dimmer.setStyle("-fx-background-color: rgba(0,0,0,0.75);");
+        rootStackPane.getChildren().add(dimmer);
+
+        btnClose.setOnAction(ev -> rootStackPane.getChildren().remove(dimmer));
+
+        Timeline autoClose = new Timeline(
+            new KeyFrame(javafx.util.Duration.seconds(5),
+                ev -> rootStackPane.getChildren().remove(dimmer)));
+        autoClose.play();
     }
 
     // ==========================================
@@ -703,7 +874,10 @@ public class SellerController implements Initializable {
             // Tính thống kê toàn bộ (không theo filter)
             if (isSuccess) {
                 successCount++;
-                try { totalRevenue += Long.parseLong(info[2].trim()); } catch (Exception ignored) {}
+                try {
+                    long fullPrice = Long.parseLong(info[2].trim());
+                    totalRevenue += (long)(fullPrice * 0.99); // Seller nhận 99%, 1% là phí sàn
+                } catch (Exception ignored) {}
             } else {
                 failCount++;
             }
@@ -719,7 +893,7 @@ public class SellerController implements Initializable {
 
         lblSuccessCount.setText(String.valueOf(successCount));
         lblFailCount.setText(String.valueOf(failCount));
-        lblTotalRevenue.setText(String.format("%,d VNĐ", totalRevenue));
+        lblTotalRevenue.setText(String.format("%,d VNĐ", totalRevenue).replace(",", "."));
     }
 
     private HBox createHistoryRow(int stt, String[] info, boolean isSuccess) {
@@ -760,8 +934,132 @@ public class SellerController implements Initializable {
         lblDate.setAlignment(Pos.CENTER);
         lblDate.setStyle("-fx-text-fill: #b8b6d0; -fx-font-size: 11px;");
 
-        row.getChildren().addAll(lblStt, lblName, lblPrice, lblWinner, lblStatus, lblDate);
+        Button btnDetail = new Button("XEM LỊCH SỬ");
+        btnDetail.setPrefWidth(110);
+        btnDetail.setStyle("-fx-background-color: white; -fx-text-fill: black; -fx-font-weight: 900;" +
+                           "-fx-font-size: 9px; -fx-cursor: hand; -fx-padding: 5 8;");
+        btnDetail.setOnAction(e -> showBidHistoryPopup(info[0], info[1]));
+
+        row.getChildren().addAll(lblStt, lblName, lblPrice, lblWinner, lblStatus, lblDate, btnDetail);
         return row;
+    }
+
+    private void showBidHistoryPopup(String productId, String productName) {
+        new Thread(() -> {
+            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+                 PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
+                 BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
+
+                out.println("GET_BID_HISTORY;" + productId);
+                String response = in.readLine();
+
+                Platform.runLater(() -> {
+                    VBox popup = new VBox(0);
+                    popup.setMaxSize(560, 520);
+                    popup.setStyle("-fx-background-color: #1a1a2e; -fx-border-color: black; -fx-border-width: 3px;" +
+                                   "-fx-effect: dropshadow(one-pass-box,black,0,1.0,8,8);");
+
+                    // Header
+                    VBox header = new VBox(5);
+                    header.setStyle("-fx-background-color: #D00000; -fx-border-color: black; -fx-border-width: 0 0 3px 0; -fx-padding: 18px 22px;");
+                    Label lblTag = new Label("LỊCH SỬ ĐẶT GIÁ");
+                    lblTag.setStyle("-fx-text-fill: rgba(255,255,255,0.7); -fx-font-size: 10px; -fx-font-weight: 900;");
+                    Label lblTitle = new Label(productName.toUpperCase());
+                    lblTitle.setStyle("-fx-text-fill: white; -fx-font-size: 16px; -fx-font-weight: 900;");
+                    lblTitle.setWrapText(true);
+                    Label lblId = new Label("MÃ SẢN PHẨM: #" + productId);
+                    lblId.setStyle("-fx-text-fill: rgba(255,255,255,0.6); -fx-font-size: 10px;");
+                    header.getChildren().addAll(lblTag, lblTitle, lblId);
+
+                    // Column headers
+                    HBox colHeader = new HBox();
+                    colHeader.setStyle("-fx-background-color: #0d1228; -fx-border-color: #333; -fx-border-width: 0 0 2px 0; -fx-padding: 10px 18px;");
+                    Label cTime   = new Label("THỜI GIAN");      cTime.setPrefWidth(160);  cTime.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 10px; -fx-font-weight: 900;");
+                    Label cBidder = new Label("NGƯỜI ĐẶT");      cBidder.setPrefWidth(160); HBox.setHgrow(cBidder, javafx.scene.layout.Priority.ALWAYS); cBidder.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 10px; -fx-font-weight: 900;");
+                    Label cPrice  = new Label("GIÁ ĐẶT");        cPrice.setPrefWidth(130);  cPrice.setAlignment(javafx.geometry.Pos.CENTER_RIGHT); cPrice.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 10px; -fx-font-weight: 900;");
+                    colHeader.getChildren().addAll(cTime, cBidder, cPrice);
+
+                    // Bid list
+                    VBox bidList = new VBox(0);
+                    if (response != null && response.startsWith("SUCCESS;")) {
+                        String data = response.length() > 8 ? response.substring(8) : "";
+                        if (data.isEmpty()) {
+                            Label empty = new Label("Chưa có lượt đặt giá nào.");
+                            empty.setStyle("-fx-text-fill: #888; -fx-font-size: 12px; -fx-padding: 20px; -fx-font-style: italic;");
+                            bidList.getChildren().add(empty);
+                        } else {
+                            String[] bids = data.split(";");
+                            int idx = 0;
+                            for (String bid : bids) {
+                                if (bid.trim().isEmpty()) continue;
+                                String[] parts = bid.split(",");
+                                if (parts.length < 3) continue;
+                                String bidder = parts[0];
+                                String price  = parts[1];
+                                String time   = parts[2]; // "HH:mm:ss dd/MM/yyyy"
+
+                                String rowBg = (idx % 2 == 0) ? "#0a1130" : "#070c24";
+                                HBox bidRow = new HBox();
+                                bidRow.setStyle("-fx-background-color: " + rowBg +
+                                               "; -fx-border-color: #1a1a2e; -fx-border-width: 0 0 1px 0; -fx-padding: 10px 18px;");
+                                bidRow.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+
+                                // Tách giờ và ngày để hiện 2 dòng
+                                String[] timeParts = time.split(" ");
+                                VBox timeBox = new VBox(1);
+                                timeBox.setPrefWidth(160);
+                                Label lblTime = new Label(timeParts[0]);
+                                lblTime.setStyle("-fx-text-fill: #b8b6d0; -fx-font-size: 12px; -fx-font-weight: bold;");
+                                Label lblDate = new Label(timeParts.length > 1 ? timeParts[1] : "");
+                                lblDate.setStyle("-fx-text-fill: #555; -fx-font-size: 10px;");
+                                timeBox.getChildren().addAll(lblTime, lblDate);
+
+                                Label lblBidder = new Label(bidder);
+                                lblBidder.setPrefWidth(160);
+                                HBox.setHgrow(lblBidder, javafx.scene.layout.Priority.ALWAYS);
+                                lblBidder.setStyle("-fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 12px;");
+
+                                String priceFormatted;
+                                try { priceFormatted = String.format("%,d đ", Long.parseLong(price)).replace(",", "."); }
+                                catch (Exception ex) { priceFormatted = price + " đ"; }
+                                Label lblPrice = new Label(priceFormatted);
+                                lblPrice.setPrefWidth(130);
+                                lblPrice.setAlignment(javafx.geometry.Pos.CENTER_RIGHT);
+                                lblPrice.setStyle("-fx-text-fill: #4ade80; -fx-font-weight: 900; -fx-font-size: 13px;");
+
+                                bidRow.getChildren().addAll(timeBox, lblBidder, lblPrice);
+                                bidList.getChildren().add(bidRow);
+                                idx++;
+                            }
+                        }
+                    }
+
+                    ScrollPane scroll = new ScrollPane(bidList);
+                    scroll.setFitToWidth(true);
+                    scroll.setStyle("-fx-background: transparent; -fx-background-color: transparent;");
+                    VBox.setVgrow(scroll, javafx.scene.layout.Priority.ALWAYS);
+
+                    // Footer
+                    HBox footer = new HBox();
+                    footer.setAlignment(javafx.geometry.Pos.CENTER);
+                    footer.setStyle("-fx-background-color: #070c24; -fx-border-color: black; -fx-border-width: 3px 0 0 0; -fx-padding: 14px;");
+                    Button btnClose = new Button("✔  ĐÓNG");
+                    btnClose.setStyle("-fx-background-color: #D00000; -fx-text-fill: white; -fx-font-weight: 900;" +
+                                      "-fx-font-size: 13px; -fx-border-color: black; -fx-border-width: 3px;" +
+                                      "-fx-padding: 10 40; -fx-cursor: hand;");
+                    footer.getChildren().add(btnClose);
+
+                    popup.getChildren().addAll(header, colHeader, scroll, footer);
+
+                    StackPane dimmer = new StackPane(popup);
+                    dimmer.setAlignment(javafx.geometry.Pos.CENTER);
+                    dimmer.setStyle("-fx-background-color: rgba(0,0,0,0.82);");
+                    btnClose.setOnAction(ev -> rootStackPane.getChildren().remove(dimmer));
+                    dimmer.setOnMouseClicked(ev -> { if (ev.getTarget() == dimmer) rootStackPane.getChildren().remove(dimmer); });
+                    rootStackPane.getChildren().add(dimmer);
+                });
+            } catch (Exception e) { e.printStackTrace(); }
+        }).start();
     }
 
     // ==========================================
@@ -826,7 +1124,7 @@ public class SellerController implements Initializable {
             boolean isSuccess = !info[3].equals("Không có");
             if (isSuccess) {
                 successCount++;
-                try { totalRevenue += Long.parseLong(info[2].trim()); } catch (Exception ignored) {}
+                try { totalRevenue += (long)(Long.parseLong(info[2].trim()) * 0.99); } catch (Exception ignored) {}
                 successItems.add(info);
             }
         }
@@ -865,8 +1163,9 @@ public class SellerController implements Initializable {
         String[] barColors = {"#ffd700", "#D00000", "#4ade80", "#c084fc", "#ffb4a8"};
         for (int i = 0; i < chartLimit; i++) {
             String[] info = successItems.get(i);
-            long price = parseLongSafe(info[2]);
-            double ratio = (double) price / chartMax;
+            long fullPrice = parseLongSafe(info[2]);
+            long sellerReceived = (long)(fullPrice * 0.99);
+            double ratio = (double) fullPrice / chartMax;
 
             VBox entry = new VBox(4);
             Label lblName = new Label("#" + (i + 1) + "  " + truncate(info[1], 28));
@@ -877,7 +1176,7 @@ public class SellerController implements Initializable {
             HBox bar = new HBox();
             bar.setStyle("-fx-background-color: " + barColors[i] + "; -fx-min-height: 16px; -fx-max-height: 16px;");
             bar.setPrefWidth(Math.max(4, 240 * ratio));
-            Label lblVal = new Label(String.format("%,d đ", price).replace(",", "."));
+            Label lblVal = new Label(String.format("%,d đ", sellerReceived).replace(",", "."));
             lblVal.setStyle("-fx-text-fill: #b8b6d0; -fx-font-size: 10px;");
             barRow.getChildren().addAll(bar, lblVal);
 

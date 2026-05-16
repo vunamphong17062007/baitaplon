@@ -111,6 +111,99 @@ public class ProductDAO {
         return sb.toString();
     }
 
+    // 2d. Seller yêu cầu kết thúc phiên sớm
+    public boolean requestEndAuction(int productId, String seller) {
+        String sql = "UPDATE products SET status = 'ENDING_REQUESTED' " +
+                     "WHERE id = ? AND seller_username = ? AND status = 'ACTIVE'";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, productId);
+            stmt.setString(2, seller);
+            return stmt.executeUpdate() > 0;
+        } catch (Exception e) { e.printStackTrace(); return false; }
+    }
+
+    // 2e. Lấy danh sách sản phẩm đang chờ kết thúc
+    public String getEndingRequestedProducts() {
+        StringBuilder sb = new StringBuilder();
+        String sql = "SELECT id, name, category, current_price, seller_username, highest_bidder " +
+                     "FROM products WHERE status = 'ENDING_REQUESTED' ORDER BY id DESC";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
+            while (rs.next()) {
+                String winner = rs.getString("highest_bidder");
+                if (winner == null) winner = "CHƯA CÓ";
+                sb.append(rs.getInt("id")).append("#")
+                  .append(rs.getString("name")).append("#")
+                  .append(rs.getString("category")).append("#")
+                  .append(rs.getLong("current_price")).append("#")
+                  .append(rs.getString("seller_username")).append("#")
+                  .append(winner).append(";");
+            }
+        } catch (Exception e) { e.printStackTrace(); }
+        return sb.toString();
+    }
+
+    // 2f. Admin duyệt kết thúc phiên → chạy settlement ngay
+    public boolean approveEndAuction(int productId) {
+        Connection conn = null;
+        try {
+            conn = DatabaseConnection.getConnection();
+            conn.setAutoCommit(false);
+
+            String selectSql = "SELECT current_price, seller_username, highest_bidder " +
+                               "FROM products WHERE id = ? AND status = 'ENDING_REQUESTED' FOR UPDATE";
+            long finalPrice = 0; String seller = null, winner = null;
+            try (PreparedStatement stmt = conn.prepareStatement(selectSql)) {
+                stmt.setInt(1, productId);
+                try (ResultSet rs = stmt.executeQuery()) {
+                    if (!rs.next()) { conn.rollback(); return false; }
+                    finalPrice = rs.getLong("current_price");
+                    seller     = rs.getString("seller_username");
+                    winner     = rs.getString("highest_bidder");
+                }
+            }
+
+            if (winner != null && !winner.equals("CHƯA CÓ") && finalPrice > 0) {
+                long adminFee  = (long)(finalPrice * 0.01);
+                long sellerNet = finalPrice - adminFee;
+                try (PreparedStatement stmt = conn.prepareStatement(
+                        "UPDATE users SET balance = balance + ? WHERE username = ?")) {
+                    stmt.setLong(1, sellerNet); stmt.setString(2, seller); stmt.executeUpdate();
+                }
+                try (PreparedStatement stmt = conn.prepareStatement(
+                        "UPDATE users SET balance = balance + ? WHERE role = 'ADMIN' LIMIT 1")) {
+                    stmt.setLong(1, adminFee); stmt.executeUpdate();
+                }
+                System.out.println("✅ KẾT THÚC SỚM #" + productId + ": Seller +" + sellerNet + ", Admin +" + adminFee);
+            }
+
+            try (PreparedStatement stmt = conn.prepareStatement(
+                    "UPDATE products SET status = 'COMPLETED', end_time = NOW() WHERE id = ?")) {
+                stmt.setInt(1, productId); stmt.executeUpdate();
+            }
+
+            conn.commit();
+            return true;
+        } catch (Exception e) {
+            if (conn != null) try { conn.rollback(); } catch (Exception ex) {}
+            e.printStackTrace(); return false;
+        } finally {
+            if (conn != null) try { conn.setAutoCommit(true); conn.close(); } catch (Exception ex) {}
+        }
+    }
+
+    // 2g. Admin từ chối → trả về ACTIVE
+    public boolean rejectEndRequest(int productId) {
+        String sql = "UPDATE products SET status = 'ACTIVE' WHERE id = ? AND status = 'ENDING_REQUESTED'";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, productId);
+            return stmt.executeUpdate() > 0;
+        } catch (Exception e) { e.printStackTrace(); return false; }
+    }
+
     // 2c. Admin duyệt hoặc từ chối sản phẩm
     public boolean reviewProduct(int id, boolean approve) {
         String sql = approve

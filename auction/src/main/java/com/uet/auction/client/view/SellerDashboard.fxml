@@ -80,7 +80,7 @@
                                     <Label alignment="CENTER_RIGHT" prefWidth="100" text="GIÁ HIỆN TẠI" style="-fx-text-fill: #b8b6d0; -fx-font-weight: 900; -fx-font-size: 10px;" />
                                     <Label alignment="CENTER" prefWidth="90" text="TOP BIDDER" style="-fx-text-fill: #b8b6d0; -fx-font-weight: 900; -fx-font-size: 10px;" />
                                     <Label alignment="CENTER" prefWidth="90" text="TRẠNG THÁI" style="-fx-text-fill: #b8b6d0; -fx-font-weight: 900; -fx-font-size: 10px;" />
-                                    <Label alignment="CENTER" prefWidth="90" text="THAO TÁC" style="-fx-text-fill: #b8b6d0; -fx-font-weight: 900; -fx-font-size: 10px;" />
+                                    <Label alignment="CENTER" prefWidth="175" text="THAO TÁC" style="-fx-text-fill: #b8b6d0; -fx-font-weight: 900; -fx-font-size: 10px;" />
                                  </children>
                               </HBox>
                               <ScrollPane fitToWidth="true" style="-fx-background: transparent; -fx-background-color: transparent;" VBox.vgrow="ALWAYS">
@@ -278,6 +278,7 @@
                               <Label alignment="CENTER" prefWidth="120" text="NGƯỜI THẮNG" style="-fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 11px;" />
                               <Label alignment="CENTER" prefWidth="105" text="TRẠNG THÁI" style="-fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 11px;" />
                               <Label alignment="CENTER" prefWidth="125" text="NGÀY KẾT THÚC" style="-fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 11px;" />
+                              <Label alignment="CENTER" prefWidth="110" text="CHI TIẾT" style="-fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 11px;" />
                            </children>
                         </HBox>
 

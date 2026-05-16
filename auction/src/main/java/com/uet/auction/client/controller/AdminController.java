@@ -85,6 +85,10 @@ public class AdminController implements Initializable {
     @FXML private VBox vboxPendingProducts;
     @FXML private Label lblPendingProductCount;
 
+    // === ENDING PRODUCTS ===
+    @FXML private VBox vboxEndingProducts;
+    @FXML private Label lblEndingProductCount;
+
     private final String SERVER_IP = "192.168.1.13";
     private final int SERVER_PORT = 8080;
     private String lastUserData = "";
@@ -104,7 +108,7 @@ public class AdminController implements Initializable {
         Timeline autoRefresh = new Timeline(new KeyFrame(Duration.seconds(3), event -> {
             loadSystemRevenue();
             switch (activePanel) {
-                case "AUCTIONS":  loadCategoryData(activeCatFilter); loadPendingProducts(); break;
+                case "AUCTIONS":  loadCategoryData(activeCatFilter); loadPendingProducts(); loadEndingProducts(); break;
                 case "PAYMENTS":  loadPendingRequests();              break;
                 default:          loadAllUsers();                     break;
             }
@@ -132,6 +136,7 @@ public class AdminController implements Initializable {
         setRightPanel(false);
         loadCategoryData("");
         loadPendingProducts();
+        loadEndingProducts();
     }
 
     @FXML void handleNavPayments(ActionEvent event) {
@@ -507,6 +512,145 @@ public class AdminController implements Initializable {
                 } catch (Exception e) { e.printStackTrace(); }
             }).start();
         }
+    }
+
+    // ==========================================
+    // ENDING PRODUCTS (AUCTIONS PANEL)
+    // ==========================================
+    private void loadEndingProducts() {
+        new Thread(() -> {
+            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+                 PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
+                 BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
+
+                out.println("GET_ENDING_PRODUCTS");
+                String response = in.readLine();
+
+                Platform.runLater(() -> {
+                    if (vboxEndingProducts == null) return;
+                    vboxEndingProducts.getChildren().clear();
+
+                    if (response == null || !response.startsWith("SUCCESS;")) return;
+                    String data = response.substring(8);
+
+                    if (data.isEmpty()) {
+                        Label lbl = new Label("Không có phiên nào đang chờ kết thúc.");
+                        lbl.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 11px; -fx-padding: 15px;");
+                        vboxEndingProducts.getChildren().add(lbl);
+                        if (lblEndingProductCount != null) lblEndingProductCount.setText("(0)");
+                        return;
+                    }
+
+                    String[] items = data.split(";", -1);
+                    int count = 0;
+                    for (String item : items) {
+                        if (item.trim().isEmpty()) continue;
+                        String[] p = item.split("#", -1);
+                        if (p.length >= 6) {
+                            vboxEndingProducts.getChildren().add(
+                                createEndingRow(p[0], p[1], p[2], p[3], p[4], p[5]));
+                            count++;
+                        }
+                    }
+                    if (lblEndingProductCount != null)
+                        lblEndingProductCount.setText("(" + count + ")");
+                });
+            } catch (Exception e) {
+                System.out.println("❌ Lỗi tải sản phẩm chờ kết thúc: " + e.getMessage());
+            }
+        }).start();
+    }
+
+    // id, name, category, currentPrice, seller, highestBidder
+    private HBox createEndingRow(String id, String name, String category,
+                                  String currentPrice, String seller, String highestBidder) {
+        HBox row = new HBox(10);
+        row.setAlignment(Pos.CENTER_LEFT);
+        row.setStyle("-fx-background-color: #1a0e05; -fx-border-color: #333; -fx-border-width: 0 0 1px 0; -fx-padding: 12px 15px;");
+
+        Label lblId = new Label("#" + id);
+        lblId.setPrefWidth(50);
+        lblId.setStyle("-fx-text-fill: #fb923c; -fx-font-weight: bold;");
+
+        Label lblName = new Label(name);
+        lblName.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(lblName, Priority.ALWAYS);
+        lblName.setStyle("-fx-text-fill: white; -fx-font-weight: bold;");
+
+        Label lblSeller = new Label(seller);
+        lblSeller.setPrefWidth(100);
+        lblSeller.setStyle("-fx-text-fill: #b8b6d0; -fx-font-size: 11px;");
+
+        String winnerDisplay = highestBidder.equals("CHƯA CÓ") ? "—" : highestBidder;
+        Label lblWinner = new Label(winnerDisplay);
+        lblWinner.setPrefWidth(130);
+        lblWinner.setStyle("-fx-text-fill: #4ade80; -fx-font-weight: bold; -fx-font-size: 11px;");
+
+        Label lblPrice = new Label(formatPrice(currentPrice));
+        lblPrice.setPrefWidth(120);
+        lblPrice.setAlignment(Pos.CENTER_RIGHT);
+        lblPrice.setStyle("-fx-text-fill: #ffd700; -fx-font-weight: 900;");
+
+        HBox actions = new HBox(6);
+        actions.setPrefWidth(210);
+        actions.setAlignment(Pos.CENTER);
+
+        Button btnView = new Button("XEM");
+        btnView.setStyle("-fx-background-color: white; -fx-text-fill: black; -fx-font-weight: 900; -fx-font-size: 10px; -fx-cursor: hand; -fx-padding: 5 8;");
+        btnView.setOnAction(e -> loadAndShowProductDetail(id));
+
+        Button btnApprove = new Button("✔ DUYỆT KẾT THÚC");
+        btnApprove.setStyle("-fx-background-color: #fb923c; -fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 10px; -fx-cursor: hand; -fx-padding: 5 8;");
+        btnApprove.setOnAction(e -> handleApproveEndAuction(id, name, row));
+
+        Button btnReject = new Button("✕ TỪ CHỐI");
+        btnReject.setStyle("-fx-background-color: #D00000; -fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 10px; -fx-cursor: hand; -fx-padding: 5 8;");
+        btnReject.setOnAction(e -> handleRejectEndRequest(id, row));
+
+        actions.getChildren().addAll(btnView, btnApprove, btnReject);
+        row.getChildren().addAll(lblId, lblName, lblSeller, lblWinner, lblPrice, actions);
+        return row;
+    }
+
+    private void handleApproveEndAuction(String id, String name, HBox row) {
+        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+        confirm.setTitle("Duyệt kết thúc phiên");
+        confirm.setHeaderText("Kết thúc phiên đấu giá \"" + name + "\" (#" + id + ")?");
+        confirm.setContentText("Bidder cao nhất sẽ thắng. Tiền sẽ được thanh toán ngay.");
+        Optional<ButtonType> result = confirm.showAndWait();
+        if (result.isPresent() && result.get() == ButtonType.OK) {
+            if (vboxEndingProducts != null) vboxEndingProducts.getChildren().remove(row);
+            new Thread(() -> {
+                try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+                     PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
+                     BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
+                    out.println("APPROVE_END_AUCTION;" + id);
+                    String response = in.readLine();
+                    boolean ok = response != null && response.startsWith("SUCCESS");
+                    Platform.runLater(() -> {
+                        showAlert(ok ? Alert.AlertType.INFORMATION : Alert.AlertType.ERROR,
+                                  ok ? "Thành công" : "Lỗi",
+                                  ok ? "Đã kết thúc phiên #" + id + " và thanh toán thành công!"
+                                     : "Không thể xử lý yêu cầu.");
+                        loadEndingProducts();
+                        loadCategoryData(activeCatFilter);
+                    });
+                } catch (Exception e) { e.printStackTrace(); }
+            }).start();
+        }
+    }
+
+    private void handleRejectEndRequest(String id, HBox row) {
+        if (vboxEndingProducts != null) vboxEndingProducts.getChildren().remove(row);
+        new Thread(() -> {
+            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+                 PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
+                 BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
+                out.println("REJECT_END_REQUEST;" + id);
+                in.readLine();
+                Platform.runLater(() -> loadEndingProducts());
+            } catch (Exception e) { e.printStackTrace(); }
+        }).start();
     }
 
     // ==========================================

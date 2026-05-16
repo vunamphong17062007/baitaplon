@@ -147,6 +147,28 @@
                                     </ScrollPane>
                                  </VBox>
 
+                                 <!-- SẢN PHẨM CHỜ KẾT THÚC -->
+                                 <HBox alignment="CENTER_LEFT" spacing="12.0">
+                                    <Label text="▐  SẢN PHẨM CHỜ KẾT THÚC" style="-fx-text-fill: #fb923c; -fx-font-weight: 900; -fx-font-size: 14px;" />
+                                    <Label fx:id="lblEndingProductCount" text="(0)"
+                                           style="-fx-background-color: #fb923c; -fx-text-fill: black; -fx-font-weight: 900; -fx-font-size: 11px; -fx-padding: 2px 8px;" />
+                                 </HBox>
+                                 <VBox style="-fx-border-color: #fb923c; -fx-border-width: 3px;" styleClass="kinetic-shadow">
+                                    <HBox style="-fx-background-color: #fb923c; -fx-border-color: black; -fx-border-width: 0 0 2px 0; -fx-padding: 10px 15px;">
+                                       <Label prefWidth="50" text="ID" style="-fx-text-fill: black; -fx-font-weight: 900; -fx-font-size: 11px;" />
+                                       <Label maxWidth="Infinity" HBox.hgrow="ALWAYS" text="TÊN SẢN PHẨM" style="-fx-text-fill: black; -fx-font-weight: 900; -fx-font-size: 11px;" />
+                                       <Label prefWidth="100" text="NGƯỜI BÁN" style="-fx-text-fill: black; -fx-font-weight: 900; -fx-font-size: 11px;" />
+                                       <Label prefWidth="130" text="TOP BIDDER" style="-fx-text-fill: black; -fx-font-weight: 900; -fx-font-size: 11px;" />
+                                       <Label alignment="CENTER_RIGHT" prefWidth="120" text="GIÁ HIỆN TẠI" style="-fx-text-fill: black; -fx-font-weight: 900; -fx-font-size: 11px;" />
+                                       <Label alignment="CENTER" prefWidth="210" text="THAO TÁC" style="-fx-text-fill: black; -fx-font-weight: 900; -fx-font-size: 11px;" />
+                                    </HBox>
+                                    <ScrollPane fitToWidth="true" prefHeight="160.0" style="-fx-background: transparent; -fx-background-color: transparent;">
+                                       <content>
+                                          <VBox fx:id="vboxEndingProducts" spacing="0.0" />
+                                       </content>
+                                    </ScrollPane>
+                                 </VBox>
+
                               <!-- Thẻ danh mục -->
                                  <Label text="▐  THỐNG KÊ THEO DANH MỤC" style="-fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 14px;" />
                                  <HBox spacing="15.0">

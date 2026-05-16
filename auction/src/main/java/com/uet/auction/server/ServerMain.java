@@ -165,6 +165,30 @@ public class ServerMain {
                     else if (request.startsWith("GET_PENDING_PRODUCTS")) {
                         out.println("SUCCESS;" + productDAO.getPendingProducts());
                     }
+                    else if (request.startsWith("GET_ENDING_PRODUCTS")) {
+                        out.println("SUCCESS;" + productDAO.getEndingRequestedProducts());
+                    }
+                    else if (request.startsWith("REQUEST_END_AUCTION")) {
+                        String[] parts = request.split(";");
+                        if (parts.length == 3) {
+                            boolean ok = productDAO.requestEndAuction(Integer.parseInt(parts[1].trim()), parts[2].trim());
+                            out.println(ok ? "SUCCESS;Yêu cầu kết thúc đã gửi tới Admin!" : "FAIL;Không thể gửi yêu cầu.");
+                        }
+                    }
+                    else if (request.startsWith("APPROVE_END_AUCTION")) {
+                        String[] parts = request.split(";");
+                        if (parts.length == 2) {
+                            boolean ok = productDAO.approveEndAuction(Integer.parseInt(parts[1].trim()));
+                            out.println(ok ? "SUCCESS;Đã kết thúc phiên và thanh toán!" : "FAIL;Lỗi khi xử lý.");
+                        }
+                    }
+                    else if (request.startsWith("REJECT_END_REQUEST")) {
+                        String[] parts = request.split(";");
+                        if (parts.length == 2) {
+                            boolean ok = productDAO.rejectEndRequest(Integer.parseInt(parts[1].trim()));
+                            out.println(ok ? "SUCCESS;Đã từ chối, phiên tiếp tục." : "FAIL;Lỗi khi xử lý.");
+                        }
+                    }
                     else if (request.startsWith("REVIEW_PRODUCT")) {
                         String[] parts = request.split(";");
                         if (parts.length == 3) {
