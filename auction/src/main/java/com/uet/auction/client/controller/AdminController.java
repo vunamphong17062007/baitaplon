@@ -209,7 +209,7 @@ public class AdminController implements Initializable {
     // ==========================================
     private void loadSystemRevenue() {
         new Thread(() -> {
-            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+            try (Socket socket = com.uet.auction.client.ServerConfig.connect();
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
                 out.println("GET_SYSTEM_REVENUE");
@@ -236,9 +236,27 @@ public class AdminController implements Initializable {
     // ==========================================
     // LOAD USERS (OVERVIEW)
     // ==========================================
+    private VBox createLoadingNode() {
+        VBox box = new VBox(10);
+        box.setAlignment(Pos.CENTER);
+        box.setStyle("-fx-padding: 40px;");
+        javafx.scene.control.ProgressIndicator pi = new javafx.scene.control.ProgressIndicator(-1.0);
+        pi.setPrefSize(32, 32);
+        pi.setStyle("-fx-accent: #D00000;");
+        Label lbl = new Label("Đang tải dữ liệu...");
+        lbl.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 12px; -fx-font-style: italic;");
+        box.getChildren().addAll(pi, lbl);
+        return box;
+    }
+
     private void loadAllUsers() {
+        // Hiện loading nếu chỉ có header (index 0) mà chưa có dữ liệu
+        if (vboxUserList != null && vboxUserList.getChildren().size() <= 1) {
+            if (vboxUserList.getChildren().size() == 1)
+                vboxUserList.getChildren().add(createLoadingNode());
+        }
         new Thread(() -> {
-            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+            try (Socket socket = com.uet.auction.client.ServerConfig.connect();
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -247,13 +265,22 @@ public class AdminController implements Initializable {
 
                 if (response != null && response.startsWith("SUCCESS;")) {
                     String dataStr = response.substring(8);
-                    if (dataStr.equals(lastUserData)) return;
+                    // Chỉ bỏ qua khi dữ liệu không rỗng và không đổi
+                    if (!dataStr.isEmpty() && dataStr.equals(lastUserData)) return;
                     lastUserData = dataStr;
 
                     Platform.runLater(() -> {
                         if (vboxUserList == null) return;
                         if (vboxUserList.getChildren().size() > 1) {
                             vboxUserList.getChildren().remove(1, vboxUserList.getChildren().size());
+                        }
+                        if (dataStr.isEmpty()) {
+                            Label lbl = new Label("Không có người dùng nào trong hệ thống.");
+                            lbl.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 12px; -fx-font-style: italic; -fx-padding: 20px;");
+                            vboxUserList.getChildren().add(lbl);
+                            if (lblStatUsers != null) lblStatUsers.setText("0");
+                            if (lblStatPending != null) lblStatPending.setText("0");
+                            return;
                         }
                         String[] users = dataStr.split(";");
                         int userCount = 0, pendingCount = 0;
@@ -367,7 +394,7 @@ public class AdminController implements Initializable {
     // ==========================================
     private void loadPendingProducts() {
         new Thread(() -> {
-            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+            try (Socket socket = com.uet.auction.client.ServerConfig.connect();
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -537,7 +564,7 @@ public class AdminController implements Initializable {
         if (result.isPresent() && result.get() == ButtonType.OK) {
             if (vboxPendingProducts != null) vboxPendingProducts.getChildren().remove(row);
             new Thread(() -> {
-                try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+                try (Socket socket = com.uet.auction.client.ServerConfig.connect();
                      PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                      BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
                     out.println("REVIEW_PRODUCT;" + id + ";" + (approve ? "APPROVE" : "REJECT"));
@@ -553,7 +580,7 @@ public class AdminController implements Initializable {
     // ==========================================
     private void loadEndingProducts() {
         new Thread(() -> {
-            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+            try (Socket socket = com.uet.auction.client.ServerConfig.connect();
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -655,7 +682,7 @@ public class AdminController implements Initializable {
         if (result.isPresent() && result.get() == ButtonType.OK) {
             if (vboxEndingProducts != null) vboxEndingProducts.getChildren().remove(row);
             new Thread(() -> {
-                try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+                try (Socket socket = com.uet.auction.client.ServerConfig.connect();
                      PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                      BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
                     out.println("APPROVE_END_AUCTION;" + id);
@@ -677,7 +704,7 @@ public class AdminController implements Initializable {
     private void handleRejectEndRequest(String id, HBox row) {
         if (vboxEndingProducts != null) vboxEndingProducts.getChildren().remove(row);
         new Thread(() -> {
-            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+            try (Socket socket = com.uet.auction.client.ServerConfig.connect();
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
                 out.println("REJECT_END_REQUEST;" + id);
@@ -729,8 +756,11 @@ public class AdminController implements Initializable {
     }
 
     private void loadCategoryData(String filterCat) {
+        if (vboxCategoryList != null && vboxCategoryList.getChildren().isEmpty()) {
+            vboxCategoryList.getChildren().add(createLoadingNode());
+        }
         new Thread(() -> {
-            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+            try (Socket socket = com.uet.auction.client.ServerConfig.connect();
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -744,6 +774,11 @@ public class AdminController implements Initializable {
                         vboxCategoryList.getChildren().clear();
                         int vehicle = 0, electronics = 0, art = 0, antique = 0, other = 0;
 
+                        if (data.isEmpty()) {
+                            Label lbl = new Label("Hiện không có phiên đấu giá nào đang diễn ra.");
+                            lbl.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 12px; -fx-font-style: italic; -fx-padding: 20px;");
+                            vboxCategoryList.getChildren().add(lbl);
+                        }
                         if (!data.isEmpty()) {
                             String[] items = data.split(";", -1);
                             for (String item : items) {
@@ -826,7 +861,7 @@ public class AdminController implements Initializable {
 
     private void loadAndShowProductDetail(String id) {
         new Thread(() -> {
-            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+            try (Socket socket = com.uet.auction.client.ServerConfig.connect();
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -860,11 +895,12 @@ public class AdminController implements Initializable {
 
         String[] labels;
         switch (category.toUpperCase()) {
-            case "VEHICLE":     labels = new String[]{"Động cơ", "Số km"}; break;
-            case "ELECTRONICS": labels = new String[]{"Hãng", "Bảo hành (tháng)"}; break;
-            case "ART":         labels = new String[]{"Tác giả", "Năm sáng tác"}; break;
-            case "ANTIQUE":     labels = new String[]{"Thời kỳ", "Chất liệu"}; break;
-            default:            labels = new String[]{"Mô tả", "Tình trạng"}; break;
+            case "VEHICLE":     labels = new String[]{"Động cơ", "Số km đã đi"}; break;
+            case "ELECTRONICS": labels = new String[]{"Hãng sản xuất", "Bảo hành (tháng)"}; break;
+            case "ART":         labels = new String[]{"Tác giả / Họa sĩ", "Năm sáng tác"}; break;
+            case "ANTIQUE":     labels = new String[]{"Thời kỳ / Triều đại", "Chất liệu"}; break;
+            case "GENERAL":
+            default:            labels = new String[]{"Mô tả ngắn", "Tình trạng"}; break;
         }
 
         VBox popup = new VBox(0);
@@ -986,7 +1022,7 @@ public class AdminController implements Initializable {
     private void executeDeleteProduct(String id, String name, HBox row) {
         if (vboxCategoryList != null) vboxCategoryList.getChildren().remove(row);
         new Thread(() -> {
-            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+            try (Socket socket = com.uet.auction.client.ServerConfig.connect();
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
                 out.println("DELETE_PRODUCT;" + id);
@@ -1065,7 +1101,7 @@ public class AdminController implements Initializable {
     // ==========================================
     private void loadPendingRequests() {
         new Thread(() -> {
-            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+            try (Socket socket = com.uet.auction.client.ServerConfig.connect();
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -1175,7 +1211,7 @@ public class AdminController implements Initializable {
 
         Optional<ButtonType> result = confirm.showAndWait();
         if (result.isPresent() && result.get() == ButtonType.OK) {
-            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+            try (Socket socket = com.uet.auction.client.ServerConfig.connect();
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -1205,7 +1241,7 @@ public class AdminController implements Initializable {
 
         Optional<ButtonType> result = confirm.showAndWait();
         if (result.isPresent() && result.get() == ButtonType.OK) {
-            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+            try (Socket socket = com.uet.auction.client.ServerConfig.connect();
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -1280,7 +1316,7 @@ public class AdminController implements Initializable {
     // ==========================================
     private void loadChatUserList() {
         new Thread(() -> {
-            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+            try (Socket socket = com.uet.auction.client.ServerConfig.connect();
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
                 out.println("GET_CHAT_USERS");
@@ -1325,7 +1361,7 @@ public class AdminController implements Initializable {
 
     private void loadAdminMessages(String username) {
         new Thread(() -> {
-            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+            try (Socket socket = com.uet.auction.client.ServerConfig.connect();
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
                 out.println("GET_MESSAGES;" + username);
@@ -1381,7 +1417,7 @@ public class AdminController implements Initializable {
         if (msg.isEmpty()) return;
         txtAdminChatInput.clear();
         new Thread(() -> {
-            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+            try (Socket socket = com.uet.auction.client.ServerConfig.connect();
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
                 out.println("SEND_ADMIN_REPLY;" + currentChatUser + ";" + msg);

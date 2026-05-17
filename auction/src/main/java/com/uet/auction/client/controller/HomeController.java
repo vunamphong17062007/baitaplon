@@ -110,6 +110,7 @@ public class HomeController implements Initializable {
 
     @Override
     public void initialize(URL location, ResourceBundle resources) {
+        loadSavedProductIds();
         loadLiveAuctions();
         loadBalance();
         balanceTimer = new Timeline(new KeyFrame(Duration.seconds(2), event -> {
@@ -124,9 +125,25 @@ public class HomeController implements Initializable {
         auctionTimer.play();
     }
 
+    private VBox createLoadingNode() {
+        VBox box = new VBox(10);
+        box.setAlignment(Pos.CENTER);
+        box.setStyle("-fx-padding: 50px;");
+        javafx.scene.control.ProgressIndicator pi = new javafx.scene.control.ProgressIndicator(-1.0);
+        pi.setPrefSize(34, 34);
+        pi.setStyle("-fx-accent: #D00000;");
+        Label lbl = new Label("Đang tải dữ liệu...");
+        lbl.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 12px; -fx-font-style: italic;");
+        box.getChildren().addAll(pi, lbl);
+        return box;
+    }
+
     private void loadLiveAuctions() {
+        if (vboxAuctionList != null && vboxAuctionList.getChildren().isEmpty()) {
+            vboxAuctionList.getChildren().add(createLoadingNode());
+        }
         new Thread(() -> {
-            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+            try (Socket socket = com.uet.auction.client.ServerConfig.connect();
                     PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                     BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -136,20 +153,25 @@ public class HomeController implements Initializable {
                 if (response != null && response.startsWith("SUCCESS;")) {
                     String data = response.length() > 8 ? response.substring(8) : "";
 
-                    if (data.equals(lastAuctionData))
+                    // Chỉ bỏ qua khi dữ liệu KHÔNG RỖNG và không đổi
+                    // (Dữ liệu rỗng vẫn phải chạy để xóa spinner)
+                    if (!data.isEmpty() && data.equals(lastAuctionData))
                         return;
                     lastAuctionData = data;
 
                     Platform.runLater(() -> {
                         if (!currentScreen.equals("HOME"))
-                            return; // 🛡️ Chặn không cho vẽ lại đè lên màn hình lịch sử
+                            return;
                         vboxAuctionList.getChildren().clear();
 
-                        // 🔴 TRƯỜNG HỢP TRỐNG: Cập nhật số lượng về 0
                         if (data.isEmpty()) {
-                            if (lblActiveCount != null) {
-                                lblActiveCount.setText("ĐANG DIỄN RA (0)");
-                            }
+                            if (lblActiveCount != null) lblActiveCount.setText("ĐANG DIỄN RA (0)");
+                            Label lbl = new Label("Hiện không có sản phẩm nào trên sàn.");
+                            lbl.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 13px; -fx-font-style: italic;");
+                            VBox empty = new VBox(lbl);
+                            empty.setAlignment(Pos.CENTER);
+                            empty.setStyle("-fx-padding: 50px;");
+                            vboxAuctionList.getChildren().add(empty);
                             return;
                         }
 
@@ -176,19 +198,13 @@ public class HomeController implements Initializable {
                                     activeCount++;
                                 }
 
-                                // 🔴 BỘ LỌC: SẮP KẾT THÚC (Dưới 15 Phút = 900,000 mili-giây)
-                                if (currentFilter.equals("ENDING_SOON")) {
-                                    // Bỏ qua nếu thời gian còn lại lớn hơn 15 phút hoặc đã hết hạn
-                                    if (remainingMs > 900000 || remainingMs <= 0) {
-                                        continue;
-                                    }
-                                }
+                                // Bộ lọc theo tab: SẮP KẾT THÚC / ĐÃ LƯU
                                 if (currentFilter.equals("ENDING_SOON")) {
                                     if (remainingMs > 900000 || remainingMs <= 0)
                                         continue;
                                 } else if (currentFilter.equals("SAVED")) {
                                     if (!savedProductIds.contains(id))
-                                        continue; // Nếu ID không nằm trong danh sách đã lưu thì bỏ qua
+                                        continue;
                                 }
 
                                 // Lọc theo danh mục
@@ -367,15 +383,15 @@ public class HomeController implements Initializable {
 
         btnSave.setOnAction(e -> {
             if (savedProductIds.contains(id)) {
-                // Hủy lưu
                 savedProductIds.remove(id);
+                persistSavedProducts();
                 btnSave.setStyle("-fx-background-color: #334155; -fx-text-fill: white;");
                 if (currentFilter.equals("SAVED")) {
-                    loadLiveAuctions(); // Làm mới danh sách nếu đang ở tab Đã lưu
+                    loadLiveAuctions();
                 }
             } else {
-                // Lưu sản phẩm
                 savedProductIds.add(id);
+                persistSavedProducts();
                 btnSave.setStyle("-fx-background-color: #facc15; -fx-text-fill: black; -fx-font-weight: bold;");
             }
         });
@@ -395,7 +411,7 @@ public class HomeController implements Initializable {
             long bidAmount = Long.parseLong(txtBidAmount.getText().trim());
 
             // Gửi lệnh lên Server
-            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT); // Đổi IP nếu chạy 2 máy
+            try (Socket socket = com.uet.auction.client.ServerConfig.connect(); // Đổi IP nếu chạy 2 máy
                     PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                     BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -405,13 +421,13 @@ public class HomeController implements Initializable {
                 String response = in.readLine();
 
                 if (response != null && response.startsWith("SUCCESS")) {
-                    String msg = response.split(";")[1];
+                    String msg = com.uet.auction.client.ServerConfig.payload(response);
                     showBidResultPopup(true, msg);
                     loadLiveAuctions();
                     loadBalance();
                     loadBidHistory(selectedProductId);
                 } else if (response != null && response.startsWith("FAIL")) {
-                    showBidResultPopup(false, response.split(";")[1]);
+                    showBidResultPopup(false, com.uet.auction.client.ServerConfig.payload(response));
                 }
 
             }
@@ -576,7 +592,7 @@ public class HomeController implements Initializable {
     public void loadBalance() {
         loadBalanceRealTime();
         new Thread(() -> {
-            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+            try (Socket socket = com.uet.auction.client.ServerConfig.connect();
                     PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                     BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -584,7 +600,7 @@ public class HomeController implements Initializable {
                 String response = in.readLine();
 
                 if (response != null && response.startsWith("SUCCESS;")) {
-                    String balanceVal = response.split(";")[1];
+                    String balanceVal = com.uet.auction.client.ServerConfig.payload(response);
 
                     // Cập nhật giao diện phải dùng Platform.runLater
                     Platform.runLater(() -> {
@@ -601,7 +617,7 @@ public class HomeController implements Initializable {
     @FXML
     private void loadBalanceRealTime() {
         new Thread(() -> {
-            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+            try (Socket socket = com.uet.auction.client.ServerConfig.connect();
                     PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                     BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -609,7 +625,7 @@ public class HomeController implements Initializable {
                 String response = in.readLine();
 
                 if (response != null && response.startsWith("SUCCESS;")) {
-                    String currentBalance = response.split(";")[1];
+                    String currentBalance = com.uet.auction.client.ServerConfig.payload(response);
 
                     // CHỈ CẬP NHẬT KHI SỐ TIỀN KHÁC VỚI LẦN TRƯỚC
                     if (!currentBalance.equals(lastBalanceData)) {
@@ -635,7 +651,7 @@ public class HomeController implements Initializable {
     private void loadBidHistory(int productId) {
         new Thread(() -> {
             // Thay bằng IP Server của bạn
-            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+            try (Socket socket = com.uet.auction.client.ServerConfig.connect();
                     PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                     BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -790,7 +806,7 @@ public class HomeController implements Initializable {
     // --- 3. HÀM GỬI LỆNH LÊN SERVER ---
     private void sendFinanceRequest(String command, String amount) {
         new Thread(() -> {
-            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+            try (Socket socket = com.uet.auction.client.ServerConfig.connect();
                     PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                     BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -803,12 +819,12 @@ public class HomeController implements Initializable {
                         Alert alert = new Alert(Alert.AlertType.INFORMATION);
                         alert.setTitle("Thành công");
                         alert.setHeaderText(null);
-                        alert.setContentText(response.split(";")[1]);
+                        alert.setContentText(com.uet.auction.client.ServerConfig.payload(response));
                         alert.showAndWait();
                     } else {
                         Alert alert = new Alert(Alert.AlertType.ERROR);
                         alert.setTitle("Lỗi");
-                        alert.setContentText(response != null ? response.split(";")[1] : "Không phản hồi từ Server");
+                        alert.setContentText(response != null ? com.uet.auction.client.ServerConfig.payload(response) : "Không phản hồi từ Server");
                         alert.showAndWait();
                     }
                 });
@@ -911,8 +927,13 @@ public class HomeController implements Initializable {
     }
 
     private void loadParticipatedHistory() {
+        // Luôn hiện loading vì đây là lần load tường minh (không phải timer)
+        if (vboxAuctionList != null) {
+            vboxAuctionList.getChildren().clear();
+            vboxAuctionList.getChildren().add(createLoadingNode());
+        }
         new Thread(() -> {
-            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+            try (Socket socket = com.uet.auction.client.ServerConfig.connect();
                     PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                     BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -920,12 +941,17 @@ public class HomeController implements Initializable {
                 String response = in.readLine();
 
                 Platform.runLater(() -> {
-                    vboxAuctionList.getChildren().clear(); // Xóa bảng ở giữa để rải lịch sử vào
+                    vboxAuctionList.getChildren().clear();
 
                     if (response != null && response.startsWith("SUCCESS;")) {
                         String data = response.length() > 8 ? response.substring(8) : "";
                         if (data.isEmpty()) {
-                            // Báo rỗng
+                            Label lbl = new Label("Bạn chưa tham gia phiên đấu giá nào.");
+                            lbl.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 13px; -fx-font-style: italic;");
+                            VBox empty = new VBox(lbl);
+                            empty.setAlignment(Pos.CENTER);
+                            empty.setStyle("-fx-padding: 50px;");
+                            vboxAuctionList.getChildren().add(empty);
                             return;
                         }
 
@@ -1051,8 +1077,14 @@ public class HomeController implements Initializable {
                     }
                     break;
 
-                default: // Trường hợp khác hoặc mô tả chung
-                    sb.append("• Thông tin: ").append(details.replace("|", "\n• "));
+                case "GENERAL":
+                default:
+                    if (parts.length >= 2) {
+                        sb.append("• Mô tả: ").append(parts[0]).append("\n");
+                        sb.append("• Tình trạng: ").append(parts[1]);
+                    } else if (parts.length == 1) {
+                        sb.append("• Mô tả: ").append(parts[0]);
+                    }
                     break;
             }
             lblSpecificDetails.setText(sb.toString());
@@ -1170,7 +1202,7 @@ public class HomeController implements Initializable {
 
     private void loadChatMessages() {
         new Thread(() -> {
-            try (java.net.Socket socket = new java.net.Socket(SERVER_IP, SERVER_PORT);
+            try (java.net.Socket socket = com.uet.auction.client.ServerConfig.connect();
                  java.io.PrintWriter out = new java.io.PrintWriter(socket.getOutputStream(), true);
                  java.io.BufferedReader in = new java.io.BufferedReader(
                          new java.io.InputStreamReader(socket.getInputStream()))) {
@@ -1209,7 +1241,7 @@ public class HomeController implements Initializable {
         if (msg.isEmpty()) return;
         txtChatInput.clear();
         new Thread(() -> {
-            try (java.net.Socket socket = new java.net.Socket(SERVER_IP, SERVER_PORT);
+            try (java.net.Socket socket = com.uet.auction.client.ServerConfig.connect();
                  java.io.PrintWriter out = new java.io.PrintWriter(socket.getOutputStream(), true);
                  java.io.BufferedReader in = new java.io.BufferedReader(
                          new java.io.InputStreamReader(socket.getInputStream()))) {
@@ -1343,5 +1375,39 @@ public class HomeController implements Initializable {
         } catch (Exception e) {
             e.printStackTrace();
         }
+    }
+
+    // ============================================================
+    // LƯU SẢN PHẨM — PERSIST GIỮA CÁC PHIÊN
+    // ============================================================
+    private void loadSavedProductIds() {
+        String username = UserSession.currentUser;
+        if (username == null || username.isEmpty()) return;
+        try {
+            java.util.prefs.Preferences prefs =
+                    java.util.prefs.Preferences.userNodeForPackage(HomeController.class);
+            String saved = prefs.get("saved_" + username, "");
+            savedProductIds.clear();
+            if (!saved.isEmpty()) {
+                for (String idStr : saved.split(",")) {
+                    try { savedProductIds.add(Integer.parseInt(idStr.trim())); }
+                    catch (NumberFormatException ignored) {}
+                }
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private void persistSavedProducts() {
+        String username = UserSession.currentUser;
+        if (username == null || username.isEmpty()) return;
+        try {
+            java.util.prefs.Preferences prefs =
+                    java.util.prefs.Preferences.userNodeForPackage(HomeController.class);
+            String saved = savedProductIds.stream()
+                    .map(String::valueOf)
+                    .collect(java.util.stream.Collectors.joining(","));
+            prefs.put("saved_" + username, saved);
+            prefs.flush();
+        } catch (Exception ignored) {}
     }
 }

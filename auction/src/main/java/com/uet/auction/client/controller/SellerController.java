@@ -177,7 +177,7 @@ public class SellerController implements Initializable {
             d2 = d2.isEmpty() ? "Trống" : d2;
             String specificDetails = d1 + "|" + d2;
 
-            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+            try (Socket socket = com.uet.auction.client.ServerConfig.connect();
                     PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                     BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -188,11 +188,11 @@ public class SellerController implements Initializable {
                 String response = in.readLine();
                 if (response != null && response.startsWith("SUCCESS")) {
                     // Lấy ID sản phẩm vừa được Server tạo
-                    int newProductId = Integer.parseInt(response.split(";")[1]);
+                    int newProductId = Integer.parseInt(com.uet.auction.client.ServerConfig.payload(response));
 
                     // NẾU CÓ CHỌN ẢNH -> MỞ MỘT KẾT NỐI MỚI TOANH ĐỂ UPLOAD
                     if (selectedImageFile != null) {
-                        try (Socket imgSocket = new Socket(SERVER_IP, SERVER_PORT); // 🔴 TẠO SOCKET MỚI
+                        try (Socket imgSocket = com.uet.auction.client.ServerConfig.connect(); // 🔴 TẠO SOCKET MỚI
                                 PrintWriter imgOut = new PrintWriter(imgSocket.getOutputStream(), true);
                                 BufferedReader imgIn = new BufferedReader(
                                         new InputStreamReader(imgSocket.getInputStream()))) {
@@ -236,7 +236,7 @@ public class SellerController implements Initializable {
                     lastItemsData = ""; // Ép làm mới danh sách
                     loadMyItems();
                 } else {
-                    String errMsg = (response != null && response.contains(";")) ? response.split(";")[1] : "Lỗi không xác định";
+                    String errMsg = (response != null && response.contains(";")) ? com.uet.auction.client.ServerConfig.payload(response) : "Lỗi không xác định";
                     showToast("Đăng thất bại: " + errMsg, true);
                 }
             }
@@ -250,9 +250,25 @@ public class SellerController implements Initializable {
     // ==========================================
     // 3. TẢI DANH SÁCH SẢN PHẨM & VẼ GIAO DIỆN
     // ==========================================
+    private VBox createLoadingNode() {
+        VBox box = new VBox(10);
+        box.setAlignment(Pos.CENTER);
+        box.setStyle("-fx-padding: 50px;");
+        javafx.scene.control.ProgressIndicator pi = new javafx.scene.control.ProgressIndicator(-1.0);
+        pi.setPrefSize(34, 34);
+        pi.setStyle("-fx-accent: #D00000;");
+        javafx.scene.control.Label lbl = new javafx.scene.control.Label("Đang tải dữ liệu...");
+        lbl.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 12px; -fx-font-style: italic;");
+        box.getChildren().addAll(pi, lbl);
+        return box;
+    }
+
     private void loadMyItems() {
+        if (vboxMyItems != null && vboxMyItems.getChildren().isEmpty()) {
+            vboxMyItems.getChildren().add(createLoadingNode());
+        }
         new Thread(() -> {
-            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+            try (Socket socket = com.uet.auction.client.ServerConfig.connect();
                     PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                     BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -262,18 +278,24 @@ public class SellerController implements Initializable {
                 if (response != null && response.startsWith("SUCCESS;")) {
                     String dataStr = response.length() > 8 ? response.substring(8) : "";
 
-                    // Chỉ cập nhật nếu dữ liệu có thay đổi
-                    if (!dataStr.equals(lastItemsData)) {
-                        lastItemsData = dataStr;
+                    // Chỉ bỏ qua khi dữ liệu KHÔNG RỖNG và không đổi
+                    if (!dataStr.isEmpty() && dataStr.equals(lastItemsData)) return;
+                    lastItemsData = dataStr;
 
+                    {
                         Platform.runLater(() -> {
-                            // 🔴 ĐÃ SỬA: Xóa sạch toàn bộ các thẻ cũ trong danh sách
-                            // Do thanh tiêu đề (Header) đã được chuyển ra ngoài file FXML nên không cần
-                            // chừa lại index 0 nữa.
                             vboxMyItems.getChildren().clear();
 
-                            if (dataStr.isEmpty())
+                            if (dataStr.isEmpty()) {
+                                javafx.scene.control.Label lbl = new javafx.scene.control.Label(
+                                        "Bạn chưa có sản phẩm nào. Hãy đăng sản phẩm đầu tiên!");
+                                lbl.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 12px; -fx-font-style: italic;");
+                                javafx.scene.layout.VBox empty = new javafx.scene.layout.VBox(lbl);
+                                empty.setAlignment(Pos.CENTER);
+                                empty.setStyle("-fx-padding: 40px;");
+                                vboxMyItems.getChildren().add(empty);
                                 return;
+                            }
 
                             String[] items = dataStr.split(";");
                             for (String item : items) {
@@ -410,7 +432,7 @@ public class SellerController implements Initializable {
         new Thread(() -> {
             String categoryCode = "GENERAL";
             String specificDetails = "";
-            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+            try (Socket socket = com.uet.auction.client.ServerConfig.connect();
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
                 out.println("GET_PRODUCT_DETAIL;" + id);
@@ -614,13 +636,13 @@ public class SellerController implements Initializable {
 
     private void sendEndAuctionRequest(String id, String name) {
         new Thread(() -> {
-            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+            try (Socket socket = com.uet.auction.client.ServerConfig.connect();
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
                 out.println("REQUEST_END_AUCTION;" + id + ";" + UserSession.currentUser);
                 String response = in.readLine();
                 boolean ok = response != null && response.startsWith("SUCCESS");
-                String msg = ok ? response.split(";")[1] : "Không thể gửi yêu cầu.";
+                String msg = ok ? com.uet.auction.client.ServerConfig.payload(response) : "Không thể gửi yêu cầu.";
                 Platform.runLater(() -> {
                     showEndRequestResult(ok, msg);
                     if (ok) { lastItemsData = ""; loadMyItems(); }
@@ -723,7 +745,7 @@ public class SellerController implements Initializable {
 
     private void loadSellerChatMessages() {
         new Thread(() -> {
-            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+            try (Socket socket = com.uet.auction.client.ServerConfig.connect();
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
                 out.println("GET_MESSAGES;" + UserSession.currentUser);
@@ -761,7 +783,7 @@ public class SellerController implements Initializable {
         if (msg.isEmpty()) return;
         txtSellerChatInput.clear();
         new Thread(() -> {
-            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+            try (Socket socket = com.uet.auction.client.ServerConfig.connect();
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
                 out.println("SEND_MESSAGE;" + UserSession.currentUser + ";" + msg);
@@ -777,148 +799,6 @@ public class SellerController implements Initializable {
     @FXML void handleSellerChatQuick4(ActionEvent e) { if (txtSellerChatInput != null) txtSellerChatInput.setText("Cần chỉnh sửa thông tin sản phẩm"); }
     @FXML void handleSellerChatQuick5(ActionEvent e) { if (txtSellerChatInput != null) txtSellerChatInput.setText("Có lỗi kỹ thuật khi đăng sản phẩm"); }
 
-    private void buildSellerChatOverlay(String[] quickMessages) {
-        VBox popup = new VBox(0);
-        popup.setPrefSize(560, 640);
-        popup.setMaxSize(560, 640);
-        popup.setStyle("-fx-background-color: #03071E; -fx-border-color: black; -fx-border-width: 3px;" +
-                       "-fx-effect: dropshadow(one-pass-box,black,0,1.0,8,8);");
-
-        // Header — giống admin
-        HBox header = new HBox(12);
-        header.setAlignment(Pos.CENTER_LEFT);
-        header.setStyle("-fx-background-color: #1a1a2e; -fx-border-color: black; -fx-border-width: 0 0 3px 0; -fx-padding: 14px 20px;");
-        Label lblIcon = new Label("👤"); lblIcon.setStyle("-fx-font-size: 20px;");
-        VBox titleBox = new VBox(2);
-        HBox.setHgrow(titleBox, Priority.ALWAYS);
-        Label lblTitle = new Label("HỘI THOẠI VỚI ADMIN");
-        lblTitle.setStyle("-fx-text-fill: white; -fx-font-size: 15px; -fx-font-weight: 900;");
-        Label lblOnline = new Label("● ADMIN TRỰC TUYẾN");
-        lblOnline.setStyle("-fx-text-fill: #4ade80; -fx-font-size: 10px; -fx-font-weight: bold;");
-        titleBox.getChildren().addAll(lblTitle, lblOnline);
-        Button btnClose = new Button("✕");
-        btnClose.setStyle("-fx-background-color: transparent; -fx-text-fill: #8c8c8c;" +
-                          "-fx-font-size: 18px; -fx-cursor: hand; -fx-border-color: transparent; -fx-font-weight: 900;");
-        header.getChildren().addAll(lblIcon, titleBox, btnClose);
-
-        // Messages area — nền #03071E
-        VBox msgBox = new VBox(10);
-        msgBox.setStyle("-fx-padding: 15px;");
-        javafx.scene.control.ScrollPane scrollPane = new javafx.scene.control.ScrollPane(msgBox);
-        scrollPane.setFitToWidth(true);
-        scrollPane.setStyle("-fx-background: #03071E; -fx-background-color: #03071E; -fx-border-color: transparent;");
-        VBox.setVgrow(scrollPane, Priority.ALWAYS);
-
-        // Quick chips — giống admin
-        javafx.scene.control.ScrollPane quickScroll = new javafx.scene.control.ScrollPane();
-        quickScroll.setHbarPolicy(javafx.scene.control.ScrollPane.ScrollBarPolicy.AS_NEEDED);
-        quickScroll.setVbarPolicy(javafx.scene.control.ScrollPane.ScrollBarPolicy.NEVER);
-        quickScroll.setFitToHeight(true);
-        quickScroll.setStyle("-fx-background: #1a1a2e; -fx-background-color: #1a1a2e;" +
-                             "-fx-border-color: black; -fx-border-width: 1px 0 1px 0;");
-        HBox quickBox = new HBox(8);
-        quickBox.setAlignment(Pos.CENTER_LEFT);
-        quickBox.setStyle("-fx-padding: 8px 12px;");
-        for (String qm : quickMessages) {
-            Button chip = new Button(qm);
-            chip.setStyle("-fx-background-color: #232941; -fx-text-fill: #b8b6d0; -fx-font-size: 10px;" +
-                          "-fx-border-color: #444; -fx-border-width: 2px; -fx-padding: 5 10;" +
-                          "-fx-cursor: hand; -fx-effect: dropshadow(one-pass-box,black,0,0.5,2,2);");
-            quickBox.getChildren().add(chip);
-        }
-        quickScroll.setContent(quickBox);
-        quickScroll.setPrefHeight(46);
-
-        // Input row — giống admin
-        HBox inputRow = new HBox(10);
-        inputRow.setStyle("-fx-background-color: #1a1a2e; -fx-padding: 12px 15px;" +
-                          "-fx-border-color: black; -fx-border-width: 3px 0 0 0;");
-        inputRow.setAlignment(Pos.CENTER);
-        javafx.scene.control.TextField txtInput = new javafx.scene.control.TextField();
-        txtInput.setPromptText("Nhập tin nhắn...");
-        txtInput.setStyle("-fx-background-color: #03071E; -fx-text-fill: white; -fx-border-color: #444;" +
-                          "-fx-border-width: 2px; -fx-padding: 10px; -fx-font-size: 13px;");
-        HBox.setHgrow(txtInput, Priority.ALWAYS);
-        Button btnSend = new Button("GỬI ▶");
-        btnSend.setStyle("-fx-background-color: #D00000; -fx-text-fill: white; -fx-font-weight: 900;" +
-                         "-fx-font-size: 13px; -fx-border-color: black; -fx-border-width: 3px;" +
-                         "-fx-padding: 10 22; -fx-cursor: hand;");
-        inputRow.getChildren().addAll(txtInput, btnSend);
-
-        for (javafx.scene.Node node : quickBox.getChildren()) {
-            Button chip = (Button) node;
-            chip.setOnAction(ev -> txtInput.setText(chip.getText()));
-        }
-
-        popup.getChildren().addAll(header, scrollPane, quickScroll, inputRow);
-
-        StackPane dimmer = new StackPane(popup);
-        dimmer.setAlignment(Pos.CENTER);
-        dimmer.setStyle("-fx-background-color: rgba(0,0,0,0.75);");
-        Runnable closeChat = () -> {
-            if (chatRefreshTimer != null) chatRefreshTimer.stop();
-            rootStackPane.getChildren().remove(dimmer);
-        };
-        btnClose.setOnAction(ev -> closeChat.run());
-        dimmer.setOnMouseClicked(ev -> { if (ev.getTarget() == dimmer) closeChat.run(); });
-        rootStackPane.getChildren().add(dimmer);
-
-        String username = UserSession.currentUser;
-        Runnable loadMessages = () -> new Thread(() -> {
-            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
-                 PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
-                 BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
-                out.println("GET_MESSAGES;" + username);
-                String response = in.readLine();
-                Platform.runLater(() -> {
-                    msgBox.getChildren().clear();
-                    if (response != null && response.startsWith("SUCCESS;")) {
-                        String data = response.substring(8);
-                        if (!data.isEmpty()) {
-                            for (String entry : data.split(";")) {
-                                if (entry.trim().isEmpty()) continue;
-                                String[] p = entry.split("\\|", 3);
-                                if (p.length < 3) continue;
-                                boolean isMe = !p[0].equals("ADMIN");
-                                msgBox.getChildren().add(buildSellerChatBubble(
-                                        isMe ? "Bạn" : "ADMIN", p[1], p[2], isMe));
-                            }
-                        }
-                        if (msgBox.getChildren().isEmpty()) {
-                            Label lbl = new Label("Chưa có tin nhắn. Hãy gửi câu hỏi!");
-                            lbl.setStyle("-fx-text-fill: #555; -fx-font-size: 11px; -fx-font-style: italic;");
-                            msgBox.getChildren().add(lbl);
-                        }
-                    }
-                    scrollPane.setVvalue(1.0);
-                });
-            } catch (Exception e) { /* ignore */ }
-        }).start();
-
-        Runnable doSend = () -> {
-            String msg = txtInput.getText().trim();
-            if (msg.isEmpty()) return;
-            txtInput.clear();
-            new Thread(() -> {
-                try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
-                     PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
-                     BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
-                    out.println("SEND_MESSAGE;" + username + ";" + msg);
-                    in.readLine();
-                    Platform.runLater(loadMessages::run);
-                } catch (Exception e) { /* ignore */ }
-            }).start();
-        };
-        btnSend.setOnAction(ev -> doSend.run());
-        txtInput.setOnAction(ev -> doSend.run());
-
-        if (chatRefreshTimer != null) chatRefreshTimer.stop();
-        chatRefreshTimer = new Timeline(new javafx.animation.KeyFrame(
-                javafx.util.Duration.seconds(3), ev -> loadMessages.run()));
-        chatRefreshTimer.setCycleCount(Timeline.INDEFINITE);
-        chatRefreshTimer.play();
-        loadMessages.run();
-    }
 
     private VBox buildSellerChatBubble(String sender, String message, String time, boolean isMe) {
         VBox bubble = new VBox(2);
@@ -971,14 +851,14 @@ public class SellerController implements Initializable {
     // 1. Hàm cập nhật số dư thời gian thực
     private void loadSellerBalance() {
         new Thread(() -> {
-            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+            try (Socket socket = com.uet.auction.client.ServerConfig.connect();
                     PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                     BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
                 out.println("GET_BALANCE;" + UserSession.currentUser);
                 String response = in.readLine();
                 if (response != null && response.startsWith("SUCCESS;")) {
-                    String balance = response.split(";")[1];
+                    String balance = com.uet.auction.client.ServerConfig.payload(response);
 
                     // Chỉ cập nhật giao diện nếu số dư có thay đổi
                     if (!balance.equals(lastBalanceData)) {
@@ -993,7 +873,7 @@ public class SellerController implements Initializable {
 
     // --- Hàm phụ trợ gửi lệnh lên Server ---
     private void sendFinanceRequest(String command, String amount) {
-        try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+        try (Socket socket = com.uet.auction.client.ServerConfig.connect();
                 PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                 BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -1031,14 +911,14 @@ public class SellerController implements Initializable {
     void handleGoToProducts(ActionEvent event) {
         hideAllPanels();
         mainContentPane.setVisible(true); mainContentPane.setManaged(true);
-        setNavActive(btnNavProducts, btnNavHistory, btnNavStats);
+        setNavActive(btnNavProducts, btnNavHistory, btnNavStats, btnNavChat);
     }
 
     @FXML
     void handleShowHistory(ActionEvent event) {
         hideAllPanels();
         historyPane.setVisible(true); historyPane.setManaged(true);
-        setNavActive(btnNavHistory, btnNavProducts, btnNavStats);
+        setNavActive(btnNavHistory, btnNavProducts, btnNavStats, btnNavChat);
         loadSellerHistory();
     }
 
@@ -1046,7 +926,7 @@ public class SellerController implements Initializable {
     void handleNavStats(ActionEvent event) {
         hideAllPanels();
         statsPane.setVisible(true); statsPane.setManaged(true);
-        setNavActive(btnNavStats, btnNavProducts, btnNavHistory);
+        setNavActive(btnNavStats, btnNavProducts, btnNavHistory, btnNavChat);
         loadStatsData();
     }
 
@@ -1070,7 +950,7 @@ public class SellerController implements Initializable {
     // ==========================================
     private void loadSellerHistory() {
         new Thread(() -> {
-            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+            try (Socket socket = com.uet.auction.client.ServerConfig.connect();
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -1189,7 +1069,7 @@ public class SellerController implements Initializable {
 
     private void showBidHistoryPopup(String productId, String productName) {
         new Thread(() -> {
-            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+            try (Socket socket = com.uet.auction.client.ServerConfig.connect();
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -1331,7 +1211,7 @@ public class SellerController implements Initializable {
     // ==========================================
     private void loadStatsData() {
         new Thread(() -> {
-            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+            try (Socket socket = com.uet.auction.client.ServerConfig.connect();
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
