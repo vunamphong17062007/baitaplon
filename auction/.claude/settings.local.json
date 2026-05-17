@@ -4,7 +4,12 @@
       "Bash(mvn compile *)",
       "PowerShell(& \"C:\\\\Program Files\\\\Maven\\\\bin\\\\mvn.cmd\" -f \"c:\\\\Users\\\\ThinkPad\\\\Downloads\\\\baitaplon6\\\\auction\\\\pom.xml\" compile -q 2>&1)",
       "Bash(Get-ChildItem -Path \"c:\\\\Users\\\\ADMIN\\\\Downloads\\\\baitaplon6 \\(1\\)\\\\auction\\\\src\\\\main\\\\java\\\\com\\\\uet\\\\auction\" -Recurse -Directory)",
-      "Bash(Select-Object FullName)"
+      "Bash(Select-Object FullName)",
+      "Bash(git fetch *)",
+      "Bash(git merge *)",
+      "Bash(git checkout *)",
+      "Bash(git add *)",
+      "Bash(git commit *)"
     ]
   }
 }

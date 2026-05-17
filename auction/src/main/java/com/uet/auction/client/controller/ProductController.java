@@ -26,6 +26,8 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.cell.PropertyValueFactory;
 
 public class ProductController implements Initializable {
+    private static final String SERVER_IP   = com.uet.auction.client.ServerConfig.IP;
+    private static final int    SERVER_PORT = com.uet.auction.client.ServerConfig.PORT;
 
     // --- Các biến cơ bản ---
     @FXML
