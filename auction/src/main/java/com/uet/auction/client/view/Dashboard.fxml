@@ -37,6 +37,11 @@
                                     <Label text="⏱ LỊCH SỬ ĐẤU GIÁ" style="-fx-text-fill: white;" />
                                  </children>
                            </HBox>
+                           <HBox fx:id="btnMenuSupport" onMouseClicked="#handleMenuSupportClick" spacing="10.0" style="-fx-background-color: transparent; -fx-padding: 10; -fx-cursor: hand;">
+                                 <children>
+                                    <Label text="💬 HỖ TRỢ KHÁCH HÀNG" style="-fx-text-fill: white;" />
+                                 </children>
+                           </HBox>
                            
                            </children>
                      </VBox>
@@ -75,12 +80,61 @@
                   </HBox>
                   <Region prefHeight="15.0" />
 
-                  <ScrollPane fitToWidth="true" style="-fx-background: transparent; -fx-background-color: transparent;" VBox.vgrow="ALWAYS">
+                  <!-- Bộ lọc danh mục -->
+                  <HBox fx:id="hboxCatFilters" spacing="8.0">
+                     <Button fx:id="btnCatFilterAll" onAction="#handleCatFilterAll" text="🔍 TẤT CẢ" styleClass="neo-btn-red" style="-fx-font-size: 10px; -fx-padding: 5 10;" />
+                     <Button fx:id="btnCatFilterVehicle" onAction="#handleCatFilterVehicle" text="🚗 XE CỘ" styleClass="neo-btn-dark" style="-fx-font-size: 10px; -fx-padding: 5 10;" />
+                     <Button fx:id="btnCatFilterElec" onAction="#handleCatFilterElec" text="📱 ĐIỆN TỬ" styleClass="neo-btn-dark" style="-fx-font-size: 10px; -fx-padding: 5 10;" />
+                     <Button fx:id="btnCatFilterArt" onAction="#handleCatFilterArt" text="🎨 MỸ THUẬT" styleClass="neo-btn-dark" style="-fx-font-size: 10px; -fx-padding: 5 10;" />
+                     <Button fx:id="btnCatFilterAntique" onAction="#handleCatFilterAntique" text="🏺 ĐỒ CỔ" styleClass="neo-btn-dark" style="-fx-font-size: 10px; -fx-padding: 5 10;" />
+                     <Button fx:id="btnCatFilterOther" onAction="#handleCatFilterOther" text="📦 KHÁC" styleClass="neo-btn-dark" style="-fx-font-size: 10px; -fx-padding: 5 10;" />
+                  </HBox>
+                  <Region prefHeight="8.0" />
+
+                  <ScrollPane fx:id="scrollAuctionList" fitToWidth="true" style="-fx-background: transparent; -fx-background-color: transparent;" VBox.vgrow="ALWAYS">
                      <content>
                         <VBox fx:id="vboxAuctionList" spacing="20.0" style="-fx-padding: 10;">
                         </VBox>
                      </content>
                   </ScrollPane>
+
+                  <!-- CHAT PANEL (ẩn mặc định, giống admin) -->
+                  <VBox fx:id="chatPane" VBox.vgrow="ALWAYS" visible="false" managed="false"
+                        style="-fx-background-color: #03071E;">
+                     <HBox style="-fx-background-color: #1a1a2e; -fx-border-color: black; -fx-border-width: 0 0 3px 0; -fx-padding: 14px 20px;" alignment="CENTER_LEFT" spacing="12.0">
+                        <Label text="👤" style="-fx-font-size: 20px;" />
+                        <VBox spacing="2.0">
+                           <Label text="HỘI THOẠI VỚI ADMIN" style="-fx-text-fill: white; -fx-font-size: 15px; -fx-font-weight: 900;" />
+                           <Label text="● ADMIN TRỰC TUYẾN" style="-fx-text-fill: #4ade80; -fx-font-size: 10px; -fx-font-weight: bold;" />
+                        </VBox>
+                     </HBox>
+                     <ScrollPane fx:id="chatScrollPane" fitToWidth="true" VBox.vgrow="ALWAYS"
+                                 style="-fx-background: #03071E; -fx-background-color: #03071E; -fx-border-color: transparent;">
+                        <content>
+                           <VBox fx:id="vboxChatMessages" spacing="10.0" style="-fx-padding: 15px;" />
+                        </content>
+                     </ScrollPane>
+                     <ScrollPane fitToWidth="false" prefHeight="46.0"
+                                 style="-fx-background: #1a1a2e; -fx-background-color: #1a1a2e; -fx-border-color: black; -fx-border-width: 1px 0 1px 0;">
+                        <content>
+                           <HBox spacing="8.0" style="-fx-padding: 8px 12px;" alignment="CENTER_LEFT">
+                              <Button onAction="#handleChatQuick1" text="Tôi không thể đặt giá?" styleClass="neo-btn-dark" style="-fx-font-size: 10px; -fx-padding: 5 10;" />
+                              <Button onAction="#handleChatQuick2" text="Tiền chưa hoàn sau khi thua" styleClass="neo-btn-dark" style="-fx-font-size: 10px; -fx-padding: 5 10;" />
+                              <Button onAction="#handleChatQuick3" text="Phiên đấu giá không cập nhật" styleClass="neo-btn-dark" style="-fx-font-size: 10px; -fx-padding: 5 10;" />
+                              <Button onAction="#handleChatQuick4" text="Khiếu nại kết quả đấu giá" styleClass="neo-btn-dark" style="-fx-font-size: 10px; -fx-padding: 5 10;" />
+                              <Button onAction="#handleChatQuick5" text="Cần hỗ trợ kỹ thuật" styleClass="neo-btn-dark" style="-fx-font-size: 10px; -fx-padding: 5 10;" />
+                           </HBox>
+                        </content>
+                     </ScrollPane>
+                     <HBox spacing="10.0" style="-fx-background-color: #1a1a2e; -fx-padding: 12px 15px; -fx-border-color: black; -fx-border-width: 3px 0 0 0;" alignment="CENTER">
+                        <TextField fx:id="txtChatInput" promptText="Nhập tin nhắn..."
+                                   HBox.hgrow="ALWAYS" maxWidth="Infinity"
+                                   style="-fx-background-color: #03071E; -fx-text-fill: white; -fx-border-color: #444; -fx-border-width: 2px; -fx-padding: 10px; -fx-font-size: 13px;" />
+                        <Button onAction="#handleSendChatMessage" text="GỬI ▶"
+                                style="-fx-background-color: #D00000; -fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 13px; -fx-border-color: black; -fx-border-width: 3px; -fx-padding: 10 22; -fx-cursor: hand;" />
+                     </HBox>
+                  </VBox>
+
                </children>
             </VBox>
          </center>
