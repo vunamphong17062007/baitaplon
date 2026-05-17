@@ -90,8 +90,8 @@ public class SellerController implements Initializable {
 
     private String cachedHistoryData = "";
 
-    private final String SERVER_IP = "192.168.1.13";
-    private final int SERVER_PORT = 8080;
+    private final String SERVER_IP = com.uet.auction.client.ServerConfig.IP;
+    private final int SERVER_PORT = com.uet.auction.client.ServerConfig.PORT;
     private File selectedImageFile = null;
     private String lastBalanceData = "";
     private Timeline autoUpdateTimeline;
@@ -945,9 +945,8 @@ public class SellerController implements Initializable {
     @FXML
     void handleLogout(MouseEvent event) {
         try {
-            if (autoUpdateTimeline != null) {
-                autoUpdateTimeline.stop(); // Dừng bộ đếm khi đăng xuất
-            }
+            if (autoUpdateTimeline != null) autoUpdateTimeline.stop();
+            if (chatRefreshTimer != null) chatRefreshTimer.stop();
             UserSession.currentUser = "";
             UserSession.role = "";
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/uet/auction/client/view/Login.fxml"));

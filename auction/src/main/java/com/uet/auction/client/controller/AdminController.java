@@ -99,9 +99,10 @@ public class AdminController implements Initializable {
     @FXML private javafx.scene.control.TextField txtAdminChatInput;
     private String currentChatUser = null;
     private Timeline chatAdminTimer;
+    private Timeline autoRefreshTimer;
 
-    private final String SERVER_IP = "192.168.1.13";
-    private final int SERVER_PORT = 8080;
+    private final String SERVER_IP = com.uet.auction.client.ServerConfig.IP;
+    private final int SERVER_PORT = com.uet.auction.client.ServerConfig.PORT;
     private String lastUserData = "";
     private String selectedUsername = "";
     private String activePanel = "OVERVIEW";
@@ -117,7 +118,7 @@ public class AdminController implements Initializable {
         loadAllUsers();
         loadSystemRevenue();
 
-        Timeline autoRefresh = new Timeline(new KeyFrame(Duration.seconds(3), event -> {
+        autoRefreshTimer = new Timeline(new KeyFrame(Duration.seconds(3), event -> {
             loadSystemRevenue();
             switch (activePanel) {
                 case "AUCTIONS":  loadCategoryData(activeCatFilter); loadPendingProducts(); loadEndingProducts(); break;
@@ -125,8 +126,8 @@ public class AdminController implements Initializable {
                 default:          loadAllUsers();                     break;
             }
         }));
-        autoRefresh.setCycleCount(Timeline.INDEFINITE);
-        autoRefresh.play();
+        autoRefreshTimer.setCycleCount(Timeline.INDEFINITE);
+        autoRefreshTimer.play();
     }
 
     // ==========================================
@@ -1405,6 +1406,8 @@ public class AdminController implements Initializable {
     // ==========================================
     @FXML void handleLogout(ActionEvent event) {
         try {
+            if (autoRefreshTimer != null) autoRefreshTimer.stop();
+            if (chatAdminTimer != null) chatAdminTimer.stop();
             UserSession.currentUser = "";
             UserSession.role = "";
             FXMLLoader loader = new FXMLLoader(

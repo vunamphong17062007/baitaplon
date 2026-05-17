@@ -34,8 +34,6 @@
                      <Button fx:id="btnNavPayments" maxWidth="Infinity" alignment="BASELINE_LEFT"
                              onAction="#handleNavPayments"
                              text="💳  PHƯƠNG THỨC THANH TOÁN" styleClass="neo-btn-dark" style="-fx-padding: 15px; -fx-font-size: 12px;" />
-                     <Button fx:id="btnNavReports" maxWidth="Infinity" alignment="BASELINE_LEFT"
-                             text="📊  BÁO CÁO" styleClass="neo-btn-dark" style="-fx-padding: 15px; -fx-font-size: 12px;" />
                      <Button fx:id="btnNavChat" maxWidth="Infinity" alignment="BASELINE_LEFT"
                              onAction="#handleNavChat"
                              text="💬  CHAT HỖ TRỢ" styleClass="neo-btn-dark" style="-fx-padding: 15px; -fx-font-size: 12px;" />

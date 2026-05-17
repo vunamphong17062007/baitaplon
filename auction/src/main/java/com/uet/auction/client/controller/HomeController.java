@@ -30,6 +30,8 @@ import javafx.stage.StageStyle;
 import javafx.collections.FXCollections;
 
 public class HomeController implements Initializable {
+    private static final String SERVER_IP   = com.uet.auction.client.ServerConfig.IP;
+    private static final int    SERVER_PORT = com.uet.auction.client.ServerConfig.PORT;
     @FXML
     private Label lblActiveCount;
     @FXML
@@ -124,9 +126,7 @@ public class HomeController implements Initializable {
 
     private void loadLiveAuctions() {
         new Thread(() -> {
-            // Lưu ý: Hãy kiểm tra IP 192.168.1.13 có đúng là IP máy Server hiện tại không
-            // nhé!
-            try (Socket socket = new Socket("192.168.1.13", 8080);
+            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
                     PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                     BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -395,7 +395,7 @@ public class HomeController implements Initializable {
             long bidAmount = Long.parseLong(txtBidAmount.getText().trim());
 
             // Gửi lệnh lên Server
-            try (Socket socket = new Socket("192.168.1.13", 8080); // Đổi IP nếu chạy 2 máy
+            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT); // Đổi IP nếu chạy 2 máy
                     PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                     BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -422,13 +422,6 @@ public class HomeController implements Initializable {
         }
     }
 
-    private void showAlert(Alert.AlertType type, String title, String content) {
-        Alert alert = new Alert(type);
-        alert.setTitle(title);
-        alert.setHeaderText(null);
-        alert.setContentText(content);
-        alert.showAndWait();
-    }
 
     private void showToast(String message, boolean isError) {
         Platform.runLater(() -> {
@@ -551,10 +544,9 @@ public class HomeController implements Initializable {
     void handleLogout(javafx.event.Event event) {
         try {
             // 🔴 TIÊU DIỆT CÁC TIẾN TRÌNH NGẦM TRƯỚC KHI CHUYỂN TRANG
-            if (balanceTimer != null)
-                balanceTimer.stop();
-            if (auctionTimer != null)
-                auctionTimer.stop();
+            if (balanceTimer != null) balanceTimer.stop();
+            if (auctionTimer != null) auctionTimer.stop();
+            if (chatRefreshTimer != null) chatRefreshTimer.stop();
             // 1. Xóa sạch thông tin phiên đăng nhập
             UserSession.currentUser = "";
             UserSession.role = "";
@@ -584,7 +576,7 @@ public class HomeController implements Initializable {
     public void loadBalance() {
         loadBalanceRealTime();
         new Thread(() -> {
-            try (Socket socket = new Socket("192.168.1.13", 8080);
+            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
                     PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                     BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -609,7 +601,7 @@ public class HomeController implements Initializable {
     @FXML
     private void loadBalanceRealTime() {
         new Thread(() -> {
-            try (Socket socket = new Socket("192.168.1.13", 8080);
+            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
                     PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                     BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -643,7 +635,7 @@ public class HomeController implements Initializable {
     private void loadBidHistory(int productId) {
         new Thread(() -> {
             // Thay bằng IP Server của bạn
-            try (Socket socket = new Socket("192.168.1.13", 8080);
+            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
                     PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                     BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -711,14 +703,6 @@ public class HomeController implements Initializable {
         }).start();
     }
 
-    private String formatNumber(String numStr) {
-        try {
-            long num = Long.parseLong(numStr);
-            return String.format("%,d", num).replace(",", ".");
-        } catch (Exception e) {
-            return numStr;
-        }
-    }
 
     // --- 1. CÁC HÀM XỬ LÝ SỰ KIỆN NÚT BẤM ---
     @FXML
@@ -806,7 +790,7 @@ public class HomeController implements Initializable {
     // --- 3. HÀM GỬI LỆNH LÊN SERVER ---
     private void sendFinanceRequest(String command, String amount) {
         new Thread(() -> {
-            try (Socket socket = new Socket("192.168.1.13", 8080);
+            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
                     PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                     BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -928,7 +912,7 @@ public class HomeController implements Initializable {
 
     private void loadParticipatedHistory() {
         new Thread(() -> {
-            try (Socket socket = new Socket("192.168.1.13", 8080);
+            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
                     PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                     BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -1186,7 +1170,7 @@ public class HomeController implements Initializable {
 
     private void loadChatMessages() {
         new Thread(() -> {
-            try (java.net.Socket socket = new java.net.Socket("192.168.1.13", 8080);
+            try (java.net.Socket socket = new java.net.Socket(SERVER_IP, SERVER_PORT);
                  java.io.PrintWriter out = new java.io.PrintWriter(socket.getOutputStream(), true);
                  java.io.BufferedReader in = new java.io.BufferedReader(
                          new java.io.InputStreamReader(socket.getInputStream()))) {
@@ -1225,7 +1209,7 @@ public class HomeController implements Initializable {
         if (msg.isEmpty()) return;
         txtChatInput.clear();
         new Thread(() -> {
-            try (java.net.Socket socket = new java.net.Socket("192.168.1.13", 8080);
+            try (java.net.Socket socket = new java.net.Socket(SERVER_IP, SERVER_PORT);
                  java.io.PrintWriter out = new java.io.PrintWriter(socket.getOutputStream(), true);
                  java.io.BufferedReader in = new java.io.BufferedReader(
                          new java.io.InputStreamReader(socket.getInputStream()))) {
@@ -1242,152 +1226,6 @@ public class HomeController implements Initializable {
     @FXML void handleChatQuick4(javafx.event.ActionEvent e) { if (txtChatInput != null) txtChatInput.setText("Khiếu nại kết quả đấu giá"); }
     @FXML void handleChatQuick5(javafx.event.ActionEvent e) { if (txtChatInput != null) txtChatInput.setText("Cần hỗ trợ kỹ thuật"); }
 
-    // (Deprecated — replaced by FXML-based chatPane)
-    private void buildChatOverlay(String title, String[] quickMessages, String username) {
-        // Root popup — cùng màu nền với admin panel
-        VBox popup = new VBox(0);
-        popup.setPrefSize(560, 640);
-        popup.setMaxSize(560, 640);
-        popup.setStyle("-fx-background-color: #03071E; -fx-border-color: black; -fx-border-width: 3px;" +
-                       "-fx-effect: dropshadow(one-pass-box,black,0,1.0,8,8);");
-
-        // Header — giống admin (nền #1a1a2e, icon + tên + trạng thái + nút X)
-        HBox header = new HBox(12);
-        header.setAlignment(Pos.CENTER_LEFT);
-        header.setStyle("-fx-background-color: #1a1a2e; -fx-border-color: black; -fx-border-width: 0 0 3px 0; -fx-padding: 14px 20px;");
-        Label lblIcon = new Label("👤"); lblIcon.setStyle("-fx-font-size: 20px;");
-        VBox titleBox = new VBox(2);
-        HBox.setHgrow(titleBox, Priority.ALWAYS);
-        Label lblTitle = new Label("HỘI THOẠI VỚI ADMIN");
-        lblTitle.setStyle("-fx-text-fill: white; -fx-font-size: 15px; -fx-font-weight: 900;");
-        Label lblOnline = new Label("● ADMIN TRỰC TUYẾN");
-        lblOnline.setStyle("-fx-text-fill: #4ade80; -fx-font-size: 10px; -fx-font-weight: bold;");
-        titleBox.getChildren().addAll(lblTitle, lblOnline);
-        Button btnClose = new Button("✕");
-        btnClose.setStyle("-fx-background-color: transparent; -fx-text-fill: #8c8c8c;" +
-                          "-fx-font-size: 18px; -fx-cursor: hand; -fx-border-color: transparent;" +
-                          "-fx-font-weight: 900;");
-        header.getChildren().addAll(lblIcon, titleBox, btnClose);
-
-        // Messages area — nền #03071E như admin
-        VBox msgBox = new VBox(10);
-        msgBox.setStyle("-fx-padding: 15px;");
-        javafx.scene.control.ScrollPane scrollPane = new javafx.scene.control.ScrollPane(msgBox);
-        scrollPane.setFitToWidth(true);
-        scrollPane.setStyle("-fx-background: #03071E; -fx-background-color: #03071E; -fx-border-color: transparent;");
-        VBox.setVgrow(scrollPane, Priority.ALWAYS);
-
-        // Quick message chips — cùng style với admin
-        javafx.scene.control.ScrollPane quickScroll = new javafx.scene.control.ScrollPane();
-        quickScroll.setHbarPolicy(javafx.scene.control.ScrollPane.ScrollBarPolicy.AS_NEEDED);
-        quickScroll.setVbarPolicy(javafx.scene.control.ScrollPane.ScrollBarPolicy.NEVER);
-        quickScroll.setFitToHeight(true);
-        quickScroll.setStyle("-fx-background: #1a1a2e; -fx-background-color: #1a1a2e;" +
-                             "-fx-border-color: black; -fx-border-width: 1px 0 1px 0;");
-        HBox quickBox = new HBox(8);
-        quickBox.setAlignment(Pos.CENTER_LEFT);
-        quickBox.setStyle("-fx-padding: 8px 12px;");
-        for (String qm : quickMessages) {
-            Button chip = new Button(qm);
-            chip.setStyle("-fx-background-color: #232941; -fx-text-fill: #b8b6d0; -fx-font-size: 10px;" +
-                          "-fx-border-color: #444; -fx-border-width: 2px; -fx-padding: 5 10;" +
-                          "-fx-cursor: hand; -fx-effect: dropshadow(one-pass-box,black,0,0.5,2,2);");
-            quickBox.getChildren().add(chip);
-        }
-        quickScroll.setContent(quickBox);
-        quickScroll.setPrefHeight(46);
-
-        // Input row — giống admin (nền #1a1a2e, border-top 3px)
-        HBox inputRow = new HBox(10);
-        inputRow.setStyle("-fx-background-color: #1a1a2e; -fx-padding: 12px 15px;" +
-                          "-fx-border-color: black; -fx-border-width: 3px 0 0 0;");
-        inputRow.setAlignment(Pos.CENTER);
-        javafx.scene.control.TextField txtInput = new javafx.scene.control.TextField();
-        txtInput.setPromptText("Nhập tin nhắn...");
-        txtInput.setStyle("-fx-background-color: #03071E; -fx-text-fill: white; -fx-border-color: #444;" +
-                          "-fx-border-width: 2px; -fx-padding: 10px; -fx-font-size: 13px;");
-        HBox.setHgrow(txtInput, Priority.ALWAYS);
-        Button btnSend = new Button("GỬI ▶");
-        btnSend.setStyle("-fx-background-color: #D00000; -fx-text-fill: white; -fx-font-weight: 900;" +
-                         "-fx-font-size: 13px; -fx-border-color: black; -fx-border-width: 3px;" +
-                         "-fx-padding: 10 22; -fx-cursor: hand;");
-        inputRow.getChildren().addAll(txtInput, btnSend);
-
-        for (javafx.scene.Node node : quickBox.getChildren()) {
-            Button chip = (Button) node;
-            chip.setOnAction(ev -> txtInput.setText(chip.getText()));
-        }
-
-        popup.getChildren().addAll(header, scrollPane, quickScroll, inputRow);
-
-        StackPane dimmer = new StackPane(popup);
-        dimmer.setAlignment(Pos.CENTER);
-        dimmer.setStyle("-fx-background-color: rgba(0,0,0,0.75);");
-        Runnable closeChat = () -> {
-            if (chatRefreshTimer != null) chatRefreshTimer.stop();
-            resetSidebarStyles();
-            rootStackPane.getChildren().remove(dimmer);
-        };
-        btnClose.setOnAction(ev -> closeChat.run());
-        dimmer.setOnMouseClicked(ev -> { if (ev.getTarget() == dimmer) closeChat.run(); });
-        rootStackPane.getChildren().add(dimmer);
-
-        Runnable loadMessages = () -> new Thread(() -> {
-            try (java.net.Socket socket = new java.net.Socket("192.168.1.13", 8080);
-                 java.io.PrintWriter out = new java.io.PrintWriter(socket.getOutputStream(), true);
-                 java.io.BufferedReader in = new java.io.BufferedReader(
-                         new java.io.InputStreamReader(socket.getInputStream()))) {
-                out.println("GET_MESSAGES;" + username);
-                String response = in.readLine();
-                Platform.runLater(() -> {
-                    msgBox.getChildren().clear();
-                    if (response != null && response.startsWith("SUCCESS;")) {
-                        String data = response.substring(8);
-                        if (!data.isEmpty()) {
-                            for (String entry : data.split(";")) {
-                                if (entry.trim().isEmpty()) continue;
-                                String[] p = entry.split("\\|", 3);
-                                if (p.length < 3) continue;
-                                boolean isMe = !p[0].equals("ADMIN");
-                                msgBox.getChildren().add(buildChatBubble(
-                                        isMe ? "Bạn" : "ADMIN", p[1], p[2], isMe));
-                            }
-                        }
-                        if (msgBox.getChildren().isEmpty()) {
-                            Label lbl = new Label("Chưa có tin nhắn. Hãy gửi câu hỏi!");
-                            lbl.setStyle("-fx-text-fill: #555; -fx-font-size: 11px; -fx-font-style: italic;");
-                            msgBox.getChildren().add(lbl);
-                        }
-                    }
-                    scrollPane.setVvalue(1.0);
-                });
-            } catch (Exception e) { /* ignore */ }
-        }).start();
-
-        Runnable doSend = () -> {
-            String msg = txtInput.getText().trim();
-            if (msg.isEmpty()) return;
-            txtInput.clear();
-            new Thread(() -> {
-                try (java.net.Socket socket = new java.net.Socket("192.168.1.13", 8080);
-                     java.io.PrintWriter out = new java.io.PrintWriter(socket.getOutputStream(), true);
-                     java.io.BufferedReader in = new java.io.BufferedReader(
-                             new java.io.InputStreamReader(socket.getInputStream()))) {
-                    out.println("SEND_MESSAGE;" + username + ";" + msg);
-                    in.readLine();
-                    Platform.runLater(loadMessages::run);
-                } catch (Exception e) { /* ignore */ }
-            }).start();
-        };
-        btnSend.setOnAction(ev -> doSend.run());
-        txtInput.setOnAction(ev -> doSend.run());
-
-        if (chatRefreshTimer != null) chatRefreshTimer.stop();
-        chatRefreshTimer = new Timeline(new KeyFrame(Duration.seconds(3), ev -> loadMessages.run()));
-        chatRefreshTimer.setCycleCount(Timeline.INDEFINITE);
-        chatRefreshTimer.play();
-        loadMessages.run();
-    }
 
     private VBox buildChatBubble(String sender, String message, String time, boolean isMe) {
         VBox bubble = new VBox(2);
