@@ -1,0 +1,22 @@
+# Compiled output
+target/
+*.class
+
+# IDE files
+.idea/
+*.iml
+.vscode/
+*.code-workspace
+
+# Maven
+.mvn/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Uploaded images (runtime)
+uploads/
+
+# Local server config override (keep the template, not the local override)
+# server.properties in root is kept (template for users)

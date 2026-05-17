@@ -26,8 +26,6 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.cell.PropertyValueFactory;
 
 public class ProductController implements Initializable {
-    private static final String SERVER_IP   = com.uet.auction.client.ServerConfig.IP;
-    private static final int    SERVER_PORT = com.uet.auction.client.ServerConfig.PORT;
 
     // --- Các biến cơ bản ---
     @FXML
@@ -130,7 +128,7 @@ public class ProductController implements Initializable {
     // 3. HÀM GỌI SOCKET ĐỂ LẤY DỮ LIỆU SẢN PHẨM CỦA TÔI
     private void loadMyProducts() {
         ObservableList<Product> list = FXCollections.observableArrayList();
-        try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+        try (Socket socket = com.uet.auction.client.ServerConfig.connect();
                 PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                 BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -216,7 +214,7 @@ public class ProductController implements Initializable {
             // ---------------------------------------------------------
             // BƯỚC C: MỞ KẾT NỐI VÀ GỬI LỆNH 8 THÀNH PHẦN LÊN SERVER
             // ---------------------------------------------------------
-            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+            try (Socket socket = com.uet.auction.client.ServerConfig.connect();
                     PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                     BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -244,7 +242,7 @@ public class ProductController implements Initializable {
 
                 } else {
                     lblMessage.setStyle("-fx-text-fill: #ff4d4d;");
-                    lblMessage.setText("⚠ Lỗi: " + response.split(";")[1]);
+                    lblMessage.setText("⚠ Lỗi: " + com.uet.auction.client.ServerConfig.payload(response));
                 }
             }
 
@@ -271,7 +269,7 @@ public class ProductController implements Initializable {
         Optional<ButtonType> result = alert.showAndWait();
         if (result.isPresent() && result.get() == ButtonType.OK) {
             // 2. Gửi lệnh qua Socket
-            try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+            try (Socket socket = com.uet.auction.client.ServerConfig.connect();
                     PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                     BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -291,7 +289,7 @@ public class ProductController implements Initializable {
                     loadMyProducts();
                 } else {
                     lblMessage.setStyle("-fx-text-fill: #ff4d4d;");
-                    lblMessage.setText("⚠ Lỗi: " + response.split(";")[1]);
+                    lblMessage.setText("⚠ Lỗi: " + com.uet.auction.client.ServerConfig.payload(response));
                 }
             } catch (Exception e) {
                 lblMessage.setStyle("-fx-text-fill: #ff4d4d;");
@@ -335,7 +333,7 @@ public class ProductController implements Initializable {
                 String fileName = selectedFile.getName(); // Lấy tên file gốc (ví dụ: avatar.jpg)
 
                 // Mở Socket ném lên Server
-                try (Socket socket = new Socket(SERVER_IP, SERVER_PORT);
+                try (Socket socket = com.uet.auction.client.ServerConfig.connect();
                         PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                         BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -351,7 +349,7 @@ public class ProductController implements Initializable {
                         alert.showAndWait();
                     } else {
                         lblMessage.setStyle("-fx-text-fill: #ff4d4d;");
-                        lblMessage.setText("⚠ Lỗi: " + response.split(";")[1]);
+                        lblMessage.setText("⚠ Lỗi: " + com.uet.auction.client.ServerConfig.payload(response));
                     }
                 }
             } catch (Exception e) {

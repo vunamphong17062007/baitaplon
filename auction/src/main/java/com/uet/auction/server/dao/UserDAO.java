@@ -9,35 +9,59 @@ import com.uet.auction.server.model.Bidder;
 import com.uet.auction.server.model.Seller;
 import com.uet.auction.server.model.User;
 import com.uet.auction.server.util.DatabaseConnection;
+import com.uet.auction.server.util.PasswordUtil;
 
 public class UserDAO {
     
-    // 1. Kiểm tra đăng nhập
+    // 1. Kiểm tra đăng nhập (hỗ trợ tự động migration plaintext → hash)
     public User login(String username, String password) {
-        String sql = "SELECT * FROM users WHERE username = ? AND password = ?";
+        String sql = "SELECT * FROM users WHERE username = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
-            
+
             stmt.setString(1, username);
-            stmt.setString(2, password);
-            
             try (ResultSet rs = stmt.executeQuery()) {
                 if (rs.next()) {
-                    int id = rs.getInt("id");
-                    String user = rs.getString("username");
-                    String pass = rs.getString("password");
-                    String role = rs.getString("role");
+                    String stored = rs.getString("password");
+                    String role   = rs.getString("role");
+                    int    id     = rs.getInt("id");
+                    String user   = rs.getString("username");
 
-                    // TRẢ VỀ ĐỐI TƯỢNG CỤ THỂ DỰA TRÊN ROLE (ĐA HÌNH)
-                    if (role.equals("ADMIN")) return new Admin(id, user, pass);
-                    if (role.equals("SELLER")) return new Seller(id, user, pass);
-                    if (role.equals("BIDDER")) return new Bidder(id, user, pass);
+                    boolean match;
+                    if (PasswordUtil.isHashed(stored)) {
+                        // Mật khẩu đã được hash — so sánh an toàn
+                        match = PasswordUtil.verify(password, stored);
+                    } else {
+                        // Mật khẩu plaintext (người dùng cũ) — so sánh trực tiếp
+                        match = password.equals(stored);
+                        if (match) {
+                            // Tự động nâng cấp lên hash ngay lần đăng nhập này
+                            upgradePlaintextPassword(username, password, conn);
+                            System.out.println("🔐 Đã nâng cấp mật khẩu plaintext → hash cho: " + username);
+                        }
+                    }
+
+                    if (!match) return null;
+                    if (role.equals("ADMIN"))  return new Admin(id, user, PasswordUtil.hash(password));
+                    if (role.equals("SELLER")) return new Seller(id, user, PasswordUtil.hash(password));
+                    if (role.equals("BIDDER")) return new Bidder(id, user, PasswordUtil.hash(password));
                 }
             }
         } catch (Exception e) {
             e.printStackTrace();
         }
         return null;
+    }
+
+    private void upgradePlaintextPassword(String username, String plaintext, Connection conn) {
+        String sql = "UPDATE users SET password = ? WHERE username = ?";
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, PasswordUtil.hash(plaintext));
+            stmt.setString(2, username);
+            stmt.executeUpdate();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 
     // 2. Đăng ký
@@ -55,8 +79,8 @@ public class UserDAO {
             
             try (PreparedStatement insertStmt = conn.prepareStatement(insertSql)) {
                 insertStmt.setString(1, username);
-                insertStmt.setString(2, password);
-                insertStmt.setString(3, username); // Dùng username làm email tạm thời theo logic cũ của bạn
+                insertStmt.setString(2, PasswordUtil.hash(password)); // Lưu hash, không lưu plaintext
+                insertStmt.setString(3, username);
                 insertStmt.setString(4, role);
                 return insertStmt.executeUpdate() > 0;
             }

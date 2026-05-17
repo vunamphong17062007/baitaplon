@@ -11,7 +11,6 @@ import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.TextField;
-import javafx.scene.control.ToggleGroup;
 import javafx.stage.Stage;
 
 import java.io.BufferedReader;
@@ -26,8 +25,6 @@ public class LoginController {
     private RadioButton rbBidder;
     @FXML
     private RadioButton rbSeller;
-    @FXML
-    private ToggleGroup roleGroup;
     @FXML
     private TextField txtUsername;
     @FXML
@@ -71,7 +68,7 @@ public class LoginController {
 
         // Chạy socket trên background thread, tránh block JavaFX UI thread
         new Thread(() -> {
-            try (Socket socket = new Socket(com.uet.auction.client.ServerConfig.IP, com.uet.auction.client.ServerConfig.PORT);
+            try (Socket socket = com.uet.auction.client.ServerConfig.connect();
                     PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                     BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -80,7 +77,7 @@ public class LoginController {
 
                 if (response != null && response.startsWith("SUCCESS")) {
                     UserSession.currentUser = username;
-                    UserSession.role = response.split(";")[1];
+                    UserSession.role = com.uet.auction.client.ServerConfig.payload(response);
 
                     Platform.runLater(() -> {
                         try {
@@ -110,7 +107,7 @@ public class LoginController {
                         }
                     });
                 } else {
-                    String errorMsg = (response != null && response.contains(";")) ? response.split(";")[1] : "Lỗi không xác định";
+                    String errorMsg = (response != null && response.contains(";")) ? com.uet.auction.client.ServerConfig.payload(response) : "Lỗi không xác định";
                     Platform.runLater(() -> {
                         lblMessage.setStyle("-fx-text-fill: #ff4d4d;");
                         lblMessage.setText("Lỗi: " + errorMsg);
@@ -154,7 +151,7 @@ public class LoginController {
         }
 
         new Thread(() -> {
-            try (Socket socket = new Socket(com.uet.auction.client.ServerConfig.IP, com.uet.auction.client.ServerConfig.PORT);
+            try (Socket socket = com.uet.auction.client.ServerConfig.connect();
                     PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                     BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
@@ -170,7 +167,7 @@ public class LoginController {
                         txtRegConfirm.clear();
                     });
                 } else {
-                    String errorMsg = (response != null && response.contains(";")) ? response.split(";")[1] : "Lỗi không xác định";
+                    String errorMsg = (response != null && response.contains(";")) ? com.uet.auction.client.ServerConfig.payload(response) : "Lỗi không xác định";
                     Platform.runLater(() -> {
                         lblRegMessage.setStyle("-fx-text-fill: #ff4d4d;");
                         lblRegMessage.setText("Lỗi: " + errorMsg);

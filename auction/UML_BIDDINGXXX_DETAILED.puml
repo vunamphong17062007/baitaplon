@@ -1,0 +1,985 @@
+@startuml BIDDINGXXX_ClassDiagram
+title BIDDINGXXX — Detailed Class Diagram
+
+skinparam classAttributeIconSize 0
+skinparam classFontSize 11
+skinparam classFontName Arial
+skinparam classHeaderBackgroundColor #F0C040
+skinparam classBackgroundColor #FFFFF0
+skinparam classBorderColor #8B7000
+skinparam classArrowColor #2B4590
+skinparam packageBackgroundColor #FFFDE7
+skinparam packageBorderColor #F0C040
+skinparam packageFontSize 12
+skinparam packageFontStyle bold
+skinparam stereotypeCBackgroundColor #FFFFF0
+skinparam stereotypeABackgroundColor #FFF8E1
+skinparam stereotypeIBackgroundColor #E8F5E9
+skinparam stereotypeEBackgroundColor #FCE4EC
+skinparam backgroundColor #FFFFFF
+skinparam arrowThickness 1.5
+skinparam shadowing false
+skinparam linetype ortho
+
+' ================================================
+' PACKAGE: server.model
+' ================================================
+package "server.model" #FFFDE7 {
+
+    enum UserRole <<enumeration>> {
+        BIDDER
+        SELLER
+        ADMIN
+    }
+
+    enum ProductStatus <<enumeration>> {
+        PENDING
+        ACTIVE
+        ENDING_REQUESTED
+        COMPLETED
+    }
+
+    abstract class User <<abstract>> {
+        # id : int
+        # username : String
+        # password : String
+        # role : String
+        # balance : long
+        + User(id:int, username:String, password:String)
+        + getId() : int
+        + getUsername() : String
+        + getPassword() : String
+        + getRole() : String
+    }
+
+    class Admin {
+        + Admin(id:int, username:String, password:String)
+        + getRole() : String
+    }
+
+    class Seller {
+        + Seller(id:int, username:String, password:String)
+        + getRole() : String
+    }
+
+    class Bidder {
+        + Bidder(id:int, username:String, password:String)
+        + getRole() : String
+    }
+
+    abstract class Product <<abstract>> {
+        # id : int
+        # name : String
+        # startPrice : long
+        # currentPrice : long
+        # endTime : Timestamp
+        # sellerUsername : String
+        # highestBidder : String
+        # status : String
+        # category : String
+        + Product(name:String, startPrice:long, endTime:Timestamp,\n  sellerUsername:String, category:String)
+        + getName() : String
+        + getStartPrice() : long
+        + getCurrentPrice() : long
+        + getSellerUsername() : String
+        + getCategory() : String
+        + {abstract} getSpecificDetails() : String
+    }
+
+    class Vehicle {
+        - engineType : String
+        - mileage : int
+        + Vehicle(name:String, price:long, endTime:Timestamp,\n  seller:String, engineType:String, mileage:int)
+        + getSpecificDetails() : String
+        + getEngineType() : String
+        + getMileage() : int
+    }
+
+    class Electronics {
+        - brand : String
+        - warrantyMonths : int
+        + Electronics(name:String, price:long, endTime:Timestamp,\n  seller:String, brand:String, warranty:int)
+        + getSpecificDetails() : String
+        + getBrand() : String
+        + getWarrantyMonths() : int
+    }
+
+    class FineArt {
+        - artist : String
+        - creationYear : int
+        + FineArt(name:String, price:long, endTime:Timestamp,\n  seller:String, artist:String, year:int)
+        + getSpecificDetails() : String
+        + getArtist() : String
+        + getCreationYear() : int
+    }
+
+    class Antique {
+        - era : String
+        - material : String
+        + Antique(name:String, price:long, endTime:Timestamp,\n  seller:String, era:String, material:String)
+        + getSpecificDetails() : String
+        + getEra() : String
+        + getMaterial() : String
+    }
+
+    class GeneralProduct {
+        - description : String
+        - condition : String
+        + GeneralProduct(name:String, price:long, endTime:Timestamp,\n  seller:String, description:String, condition:String)
+        + getSpecificDetails() : String
+        + getDescription() : String
+        + getCondition() : String
+    }
+}
+
+' Inheritance
+User <|-- Admin
+User <|-- Seller
+User <|-- Bidder
+Product <|-- Vehicle
+Product <|-- Electronics
+Product <|-- FineArt
+Product <|-- Antique
+Product <|-- GeneralProduct
+
+' Enum usage
+User ..> UserRole : «uses»
+Product ..> ProductStatus : «uses»
+
+
+' ================================================
+' PACKAGE: server.util
+' ================================================
+package "server.util" #E8F5E9 {
+
+    class DatabaseConnection {
+        - {static} URL : String
+        - {static} USER : String
+        - {static} PASSWORD : String
+        - DatabaseConnection()
+        + {static} getConnection() : Connection
+    }
+
+    class PasswordUtil {
+        - {static} PEPPER : String = "BIDDINGXXX_SECURE_2024"
+        - PasswordUtil()
+        + {static} hash(password:String) : String
+        + {static} verify(input:String, storedHash:String) : boolean
+        + {static} isHashed(password:String) : boolean
+    }
+}
+
+
+' ================================================
+' PACKAGE: server.dao
+' ================================================
+package "server.dao" #EDE7F6 {
+
+    class UserDAO {
+        + login(username:String, password:String) : User
+        - upgradePlaintextPassword(username:String,\n  plain:String, conn:Connection) : void
+        + register(username:String, password:String,\n  role:String) : boolean
+        + getUserRole(username:String) : String
+        + getAllUsers() : String
+        + deleteUser(username:String) : boolean
+        + getBalance(username:String) : long
+        + requestDeposit(username:String, amount:long) : boolean
+        + getPendingDeposits() : String
+        + processDeposit(requestId:int, approve:boolean) : boolean
+        + requestWithdraw(username:String, amount:long) : String
+        + processWithdraw(requestId:int, approve:boolean) : boolean
+        + settleExpiredAuctions() : void
+        + getSystemRevenue() : long
+    }
+
+    class ProductDAO {
+        + addProduct(product:Product,\n  hours:int, imageName:String) : String
+        + getMyProducts(username:String) : String
+        + getPendingProducts() : String
+        + reviewProduct(id:int, approve:boolean) : boolean
+        + getEndingRequestedProducts() : String
+        + requestEndAuction(id:int, seller:String) : boolean
+        + approveEndAuction(id:int) : boolean
+        + rejectEndRequest(id:int) : boolean
+        + getAllActiveProducts() : String
+        + deleteProduct(productId:int) : boolean
+        + updateImage(productId:int, path:String) : boolean
+        + placeBid(productId:int,\n  bidder:String, amount:long) : String
+        + getProductDetail(productId:int) : String
+        + getBidHistory(productId:int) : String
+        + getSellerHistory(username:String) : String
+        + getParticipatedAuctions(username:String) : String
+    }
+
+    class ChatDAO {
+        + ChatDAO()
+        - createTableIfNotExists() : void
+        + sendMessage(sender:String,\n  receiver:String, message:String) : boolean
+        + getMessagesForUser(username:String) : String
+        + getChatUserList() : String
+    }
+}
+
+UserDAO ..> DatabaseConnection : «uses»
+UserDAO ..> PasswordUtil : «uses»
+UserDAO ..> User : «creates»
+ProductDAO ..> DatabaseConnection : «uses»
+ProductDAO ..> Product : «creates»
+ChatDAO ..> DatabaseConnection : «uses»
+
+
+' ================================================
+' PACKAGE: server (main)
+' ================================================
+package "server" #FCE4EC {
+
+    class ServerMain {
+        + {static} main(args:String[]) : void
+        ' Timer: settleExpiredAuctions() mỗi 10 giây
+        ' TCP ServerSocket port 8080
+        ' Xử lý 28 lệnh (command pattern)
+    }
+}
+
+ServerMain *-- UserDAO   : «creates 1»
+ServerMain *-- ProductDAO : «creates 1»
+ServerMain *-- ChatDAO    : «creates 1»
+
+
+' ================================================
+' PACKAGE: client (config & session)
+' ================================================
+package "client" #E3F2FD {
+
+    class ServerConfig {
+        + {static} IP : String
+        + {static} PORT : int
+        + {static} TIMEOUT : int
+        - {static} loadProperties() : void
+        + {static} connect() : Socket
+        + {static} payload(response:String) : String
+    }
+
+    class UserSession {
+        + {static} currentUser : String
+        + {static} role : String
+    }
+
+    class ClientApp {
+        + {static} main(args:String[]) : void
+        + start(stage:Stage) : void
+    }
+
+    class RunClient {
+        + {static} main(args:String[]) : void
+    }
+}
+
+RunClient ..> ClientApp : «delegates»
+ClientApp ..> ServerConfig : «reads»
+
+
+' ================================================
+' PACKAGE: client.controller
+' ================================================
+package "client.controller" #FFF8E1 {
+
+    class LoginController {
+        - rbBidder : RadioButton
+        - rbSeller : RadioButton
+        - txtUsername : TextField
+        - txtPassword : PasswordField
+        - lblError : Label
+        - btnLogin : Button
+        - btnRegister : Button
+        + initialize() : void
+        + handleLogin(e:ActionEvent) : void
+        + handleRegister(e:ActionEvent) : void
+        - navigateToDashboard(role:String,\n  stage:Stage) : void
+        - showError(msg:String) : void
+    }
+
+    class HomeController {
+        - {static} SERVER_IP : String  <<removed, uses ServerConfig>>
+        - lblActiveCount : Label
+        - lblEndingSoon : Label
+        - lblSaved : Label
+        - lblBalance : Label
+        - lblMainTitle : Label
+        - lblProductName : Label
+        - lblCurrentPrice : Label
+        - lblCategory : Label
+        - lblSpecificDetails : Label
+        - lblRightSessionId : Label
+        - lblRightPanelTitle : Label
+        - vboxAuctionList : VBox
+        - vboxBidHistory : VBox
+        - vboxRightPanel : VBox
+        - vboxBidActionArea : VBox
+        - hboxTabs : HBox
+        - hboxPriceAndTime : HBox
+        - hboxCatFilters : HBox
+        - txtBidAmount : TextField
+        - btnMenuHome : HBox
+        - btnMenuHistory : HBox
+        - btnMenuSupport : HBox
+        - btnCatFilterAll/Vehicle/Elec/Art/Antique/Other : Button
+        - scrollAuctionList : ScrollPane
+        - chatPane : VBox
+        - vboxChatMessages : VBox
+        - chatScrollPane : ScrollPane
+        - txtChatInput : TextField
+        - rootStackPane : StackPane
+        - selectedProductId : int = -1
+        - currentScreen : String = "HOME"
+        - currentFilter : String = "ALL"
+        - categoryFilter : String = "ALL"
+        - lastAuctionData : String
+        - lastBalanceData : String
+        - balanceTimer : Timeline
+        - auctionTimer : Timeline
+        - chatRefreshTimer : Timeline
+        - savedProductIds : Set<Integer>
+        + initialize() : void
+        - loadLiveAuctions() : void
+        - loadParticipatedHistory() : void
+        - loadBalance() : void
+        - loadBalanceRealTime() : void
+        - loadBidHistory(productId:int) : void
+        - loadChatMessages() : void
+        - loadSavedProductIds() : void
+        - persistSavedProducts() : void
+        + handlePlaceBid(e:ActionEvent) : void
+        + handleMenuHomeClick(e:MouseEvent) : void
+        + handleMenuHistoryClick(e:MouseEvent) : void
+        + handleMenuSupportClick(e:MouseEvent) : void
+        + handleSendChatMessage(e:ActionEvent) : void
+        + handleChatQuick1..5(e:ActionEvent) : void
+        + handleShowAll(e:MouseEvent) : void
+        + handleShowEndingSoon(e:MouseEvent) : void
+        + handleShowSaved(e:MouseEvent) : void
+        + handleCatFilter*(e:ActionEvent) : void
+        + handleRequestDeposit(e:ActionEvent) : void
+        + handleRequestWithdraw(e:ActionEvent) : void
+        + handleLogout(e:Event) : void
+        + showAuctionResult(success:boolean, name:String,\n  price:long, extra:String) : void
+        - showBidResultPopup(success:boolean, msg:String) : void
+        - createAuctionCard(...) : HBox
+        - createHistoryCard(...) : HBox
+        - buildChatBubble(...) : VBox
+        - createLoadingNode() : VBox
+        - hideChatPane() : void
+        - setCatFilterActive(btn:Button) : void
+        - resetTabStyles() : void
+        - resetSidebarStyles() : void
+        - showHistoryDetailsOnRightPanel(...) : void
+        - openFinancePopup(type:String) : void
+        - sendFinanceRequest(command:String,\n  amount:String) : void
+    }
+
+    class SellerController {
+        - rootStackPane : StackPane
+        - mainContentPane : VBox
+        - historyPane : VBox
+        - statsPane : VBox
+        - sellerChatPane : VBox
+        - vboxMyItems : VBox
+        - vboxHistory : VBox
+        - vboxTopItems : VBox
+        - vboxRevenueChart : VBox
+        - vboxPriceRange : VBox
+        - vboxSellerChatMessages : VBox
+        - lblSellerName : Label
+        - lblSellerBalance : Label
+        - lblSelectedCategory : Label
+        - lblSuccessCount : Label
+        - lblFailCount : Label
+        - lblTotalRevenue : Label
+        - lblStatTotalRevenue : Label
+        - lblStatSoldCount : Label
+        - lblStatSuccessRate : Label
+        - lblStatAvgPrice : Label
+        - txtProductName : TextField
+        - txtStartPrice : TextField
+        - txtDuration : TextField
+        - txtDetail1 : TextField
+        - txtDetail2 : TextField
+        - txtSellerChatInput : TextField
+        - paneUploadImage : VBox
+        - sellerChatScrollPane : ScrollPane
+        - btnNavProducts : Button
+        - btnNavHistory : Button
+        - btnNavStats : Button
+        - btnNavChat : Button
+        - btnCatVehicle/Elec/Art/Antique/General : Button
+        - btnFilterAll/Success/Fail : Button
+        - selectedCategoryCode : String
+        - selectedImageFile : File
+        - autoUpdateTimeline : Timeline
+        - chatRefreshTimer : Timeline
+        - lastBalanceData : String
+        - lastItemsData : String
+        - cachedHistoryData : String
+        + initialize() : void
+        - loadMyItems() : void
+        - loadSellerBalance() : void
+        - loadSellerHistory() : void
+        - loadSellerChatMessages() : void
+        - loadStatsData() : void
+        - renderHistory(filter:String) : void
+        - renderStats() : void
+        + handlePostItem(e:ActionEvent) : void
+        + handleChooseImage(e:MouseEvent) : void
+        + handleGoToProducts(e:ActionEvent) : void
+        + handleShowHistory(e:ActionEvent) : void
+        + handleNavStats(e:ActionEvent) : void
+        + handleOpenChat(e:ActionEvent) : void
+        + handleSendSellerMessage(e:ActionEvent) : void
+        + handleSellerChatQuick1..5(e:ActionEvent) : void
+        + handleFilterAll/Success/Fail(e:ActionEvent) : void
+        + handleSelectCat*(e:ActionEvent) : void
+        + handleRequestWithdraw(e:ActionEvent) : void
+        + handleLogout(e:MouseEvent) : void
+        + showAuctionResult(success:boolean, name:String,\n  price:long, extra:String) : void
+        - showEndAuctionConfirm(id:String, name:String) : void
+        - sendEndAuctionRequest(id:String, name:String) : void
+        - showEndRequestResult(ok:boolean, msg:String) : void
+        - showBidHistoryPopup(id:String, name:String) : void
+        - showItemDetails(id:String, ...) : void
+        - createLoadingNode() : VBox
+        - hideAllPanels() : void
+        - setNavActive(active:Button,\n  inactives:Button...) : void
+        - openFinancePopup(type:String) : void
+    }
+
+    class AdminController {
+        - adminRootStackPane : StackPane
+        - panelOverview : VBox
+        - panelAuctions : VBox
+        - panelPayments : VBox
+        - panelChat : HBox
+        - rightUserDetailPanel : VBox
+        - vboxUserList : VBox
+        - vboxCategoryList : VBox
+        - vboxDepositRequests : VBox
+        - vboxWithdrawRequests : VBox
+        - vboxPendingProducts : VBox
+        - vboxEndingProducts : VBox
+        - vboxChatUserList : VBox
+        - vboxAdminChatMessages : VBox
+        - lblStatUsers : Label
+        - lblStatRevenue : Label
+        - lblStatPending : Label
+        - lblPendingProductCount : Label
+        - lblEndingProductCount : Label
+        - lblPendingDepositCount : Label
+        - lblPendingWithdrawCount : Label
+        - lblDetailId/Username/Email/Role/Balance : Label
+        - lblCatVehicle/Electronics/Art/Antique/Other : Label
+        - lblChatWithUser : Label
+        - txtAdminChatInput : TextField
+        - chatScrollPane : ScrollPane
+        - btnNavOverview/Auctions/Payments/Chat : Button
+        - btnCatAll/Vehicle/Elec/Art/Antique : Button
+        - autoRefreshTimer : Timeline
+        - chatAdminTimer : Timeline
+        - activePanel : String = "OVERVIEW"
+        - activeCatFilter : String
+        - lastUserData : String
+        - selectedUsername : String
+        - currentChatUser : String
+        + initialize() : void
+        - loadAllUsers() : void
+        - loadSystemRevenue() : void
+        - loadPendingProducts() : void
+        - loadEndingProducts() : void
+        - loadCategoryData(filterCat:String) : void
+        - loadPendingRequests() : void
+        - loadChatUserList() : void
+        - loadAdminMessages(username:String) : void
+        + handleNavOverview(e:ActionEvent) : void
+        + handleNavAuctions(e:ActionEvent) : void
+        + handleNavPayments(e:ActionEvent) : void
+        + handleNavChat(e:ActionEvent) : void
+        + handleFilterCat*(e:ActionEvent) : void
+        + handleDeleteSelectedUser(e:ActionEvent) : void
+        - handleDeleteUser(username:String) : void
+        - handleProcessFinance(endpoint:String,\n  reqId:String, action:String, msg:String) : void
+        - handleReviewProduct(id:String,\n  approve:boolean, row:HBox) : void
+        - handleApproveEndAuction(id:String,\n  name:String, row:HBox) : void
+        - handleRejectEndRequest(id:String, row:HBox) : void
+        - showDeleteConfirm(id:String,\n  name:String, row:HBox) : void
+        - executeDeleteProduct(id:String,\n  name:String, row:HBox) : void
+        - showDeleteResult(success:boolean, name:String) : void
+        - loadAndShowProductDetail(id:String) : void
+        - showActiveProductDetail(...) : void
+        - showPendingProductDetail(...) : void
+        + handleSendAdminMessage(e:ActionEvent) : void
+        + handleAdminQuick1..5(e:ActionEvent) : void
+        + handleLogout(e:ActionEvent) : void
+        - showPanel(active:VBox) : void
+        - setNavActive(active:Button) : void
+        - setRightPanel(show:boolean) : void
+        - setCatNavActive(active:Button) : void
+        - createLoadingNode() : VBox
+        - createRow(...) : HBox
+        - createProductRow(...) : HBox
+        - createPendingRow(...) : HBox
+        - createEndingRow(...) : HBox
+        - createRequestRow(...) : HBox
+        - buildAdminChatBubble(...) : VBox
+        - createInfoRow(...) : HBox
+        - formatPrice(price:String) : String
+        + showAuctionResult(success:boolean, name:String,\n  price:long, extra:String) : void
+    }
+}
+
+' Controller → Utilities
+LoginController ..> ServerConfig : «uses»
+LoginController ..> UserSession : «writes»
+HomeController ..> ServerConfig : «uses»
+HomeController ..> UserSession : «reads»
+SellerController ..> ServerConfig : «uses»
+SellerController ..> UserSession : «reads»
+AdminController ..> ServerConfig : «uses»
+AdminController ..> UserSession : «reads»
+
+' ClientApp → Controllers (loads via FXMLLoader)
+ClientApp ..> LoginController : «loads»
+LoginController ..> HomeController : «navigates to»
+LoginController ..> SellerController : «navigates to»
+LoginController ..> AdminController : «navigates to»
+
+' Server ↔ Client (TCP)
+ServerConfig ..> ServerMain : «TCP connect»
+
+@enduml
+
+
+@startuml BIDDINGXXX_SequenceFull
+title BIDDINGXXX — Combined Sequence Diagram (Key Flows)
+
+skinparam backgroundColor #FFFFFF
+skinparam sequenceArrowThickness 1.5
+skinparam sequenceParticipantBackgroundColor #FFFFF0
+skinparam sequenceParticipantBorderColor #8B7000
+skinparam sequenceLifeLineBorderColor #8B7000
+skinparam sequenceMessageFontSize 10
+skinparam noteFontSize 10
+skinparam noteBackgroundColor #FFF9C4
+skinparam noteBorderColor #F0C040
+
+' ─────────────────────────────────────────────
+' FLOW 1: LOGIN
+' ─────────────────────────────────────────────
+box "CLIENT" #E3F2FD
+    actor ":Bidder" as B
+    participant ":LoginController" as LC
+    participant ":ServerConfig" as SC
+end box
+
+box "SERVER" #FCE4EC
+    participant ":ServerMain" as SM
+    participant ":UserDAO" as UD
+    participant ":PasswordUtil" as PU
+    database ":MySQL" as DB
+end box
+
+== [1] Đăng nhập ==
+
+B -> LC : handleLogin(username, password)
+activate LC
+LC -> SC : connect()
+activate SC
+SC -> SM : new Socket(IP:8080, timeout=5000ms)
+SC --> LC : Socket
+deactivate SC
+
+LC -> SM : "LOGIN;username;password"
+activate SM
+SM -> UD : login(username, password)
+activate UD
+UD -> DB : SELECT id,username,password,role\nFROM users WHERE username=?
+DB --> UD : ResultSet
+
+alt isHashed(storedPassword) == true
+    UD -> PU : verify(password, storedPassword)
+    PU --> UD : boolean match
+else plaintext legacy
+    UD -> UD : password.equals(storedPassword)
+    note right : Nếu khớp → nâng cấp hash
+    UD -> DB : UPDATE users SET password=hash(password)\nWHERE username=?
+end
+
+alt match == true
+    UD --> SM : User(id, username, role)
+    SM --> LC : "SUCCESS;ROLE"
+    LC -> LC : UserSession.currentUser = username\nUserSession.role = role
+    LC --> B : navigate to Dashboard[ROLE]
+else match == false
+    UD --> SM : null
+    SM --> LC : "FAIL;Sai tài khoản hoặc mật khẩu"
+    LC --> B : showError(message)
+end
+
+deactivate UD
+SM -> SM : close socket
+deactivate SM
+deactivate LC
+
+' ─────────────────────────────────────────────
+' FLOW 2: PLACE BID
+' ─────────────────────────────────────────────
+== [2] Đặt giá (transaction an toàn) ==
+
+box "CLIENT" #E3F2FD
+    actor ":Bidder" as B2
+    participant ":HomeController" as HC
+end box
+box "SERVER" #FCE4EC
+    participant ":ServerMain" as SM2
+    participant ":ProductDAO" as PD
+    database ":MySQL\n(Transaction)" as DB2
+end box
+
+B2 -> HC : handlePlaceBid(productId=P, amount=X)
+activate HC
+HC -> SM2 : "PLACE_BID;P;username;X"
+activate SM2
+SM2 -> PD : placeBid(P, username, X)
+activate PD
+PD -> DB2 : BEGIN TRANSACTION\nSELECT current_price, highest_bidder, status\nFROM products WHERE id=P FOR UPDATE
+DB2 --> PD : {price=C, prevBidder=V, status=S}
+
+group Kiểm tra điều kiện
+    alt status != ACTIVE
+        PD --> SM2 : "FAIL;Phiên đã kết thúc!"
+    else X <= C
+        PD --> SM2 : "FAIL;Đã có người trả giá cao hơn!"
+    else
+        PD -> DB2 : SELECT balance FROM users\nWHERE username=Bidder FOR UPDATE
+        DB2 --> PD : myBalance=M
+        alt M < X
+            PD --> SM2 : "FAIL;Số dư không đủ!"
+        else Hợp lệ — thực hiện giao dịch
+            PD -> DB2 : UPDATE users SET balance=balance-X\nWHERE username=Bidder
+            note right : Trừ tiền Bidder mới
+            opt prevBidder != 'CHƯA CÓ' AND prevBidder != Bidder
+                PD -> DB2 : UPDATE users SET balance=balance+C\nWHERE username=prevBidder
+                note right : Hoàn tiền Bidder cũ
+            end
+            PD -> DB2 : UPDATE products\nSET current_price=X, highest_bidder=Bidder\nWHERE id=P
+            PD -> DB2 : INSERT INTO bid_history\n(product_id, bidder_username, bid_amount)
+            PD -> DB2 : COMMIT
+            PD --> SM2 : "SUCCESS;Đặt giá thành công!"
+        end
+    end
+end
+
+SM2 --> HC : response
+deactivate SM2
+HC -> HC : showBidResultPopup(success, message)
+HC -> HC : loadLiveAuctions()\nloadBalance()\nloadBidHistory(P)
+deactivate PD
+deactivate HC
+
+' ─────────────────────────────────────────────
+' FLOW 3: PRODUCT LIFECYCLE
+' ─────────────────────────────────────────────
+== [3] Vòng đời sản phẩm: Đăng → Duyệt → Kết thúc ==
+
+box "CLIENT" #E3F2FD
+    actor ":Seller" as S
+    participant ":SellerController" as SC2
+    actor ":Admin" as ADM
+    participant ":AdminController" as AC
+end box
+box "SERVER" #FCE4EC
+    participant ":ServerMain" as SM3
+    participant ":ProductDAO" as PD2
+    participant ":UserDAO" as UD2
+    database ":MySQL" as DB3
+end box
+
+S -> SC2 : handlePostItem(form data)
+activate SC2
+SC2 -> SM3 : "ADD_PRODUCT;ART;name;price;24;seller;img;details"
+activate SM3
+SM3 -> PD2 : addProduct(FineArt object, 24, "img.jpg")
+PD2 -> DB3 : INSERT INTO products\n(..., status='PENDING')
+DB3 --> PD2 : newId=42
+PD2 --> SM3 : "SUCCESS;42"
+SM3 --> SC2 : "SUCCESS;42"
+SC2 --> S : Popup "Chờ Admin duyệt"
+deactivate SC2
+deactivate SM3
+
+note over ADM : Timer 3s → loadPendingProducts()
+ADM -> AC : bấm ✔ DUYỆT (productId=42)
+activate AC
+AC -> SM3 : "REVIEW_PRODUCT;42;APPROVE"
+activate SM3
+SM3 -> PD2 : reviewProduct(42, true)
+PD2 -> DB3 : UPDATE products SET status='ACTIVE'\nWHERE id=42 AND status='PENDING'
+DB3 --> PD2 : OK
+SM3 --> AC : "SUCCESS;Đã duyệt!"
+deactivate SM3
+AC --> ADM : xóa khỏi bảng chờ
+deactivate AC
+
+note over SM3 : Timer 10s — settleExpiredAuctions()
+
+SM3 -> UD2 : settleExpiredAuctions()
+activate UD2
+UD2 -> DB3 : SELECT id, current_price, seller_username,\nhighest_bidder FROM products\nWHERE end_time<=NOW() AND status='ACTIVE'
+DB3 --> UD2 : [{id=42, price=5M, seller=s1, winner=b1}]
+UD2 -> DB3 : BEGIN TRANSACTION
+UD2 -> DB3 : UPDATE users SET balance=balance+4950000\nWHERE username='s1'
+note right : Seller nhận 99%\n= 4.950.000đ
+UD2 -> DB3 : UPDATE users SET balance=balance+50000\nWHERE role='ADMIN' LIMIT 1
+note right : Admin nhận 1%\n= 50.000đ
+UD2 -> DB3 : UPDATE products SET status='COMPLETED'\nWHERE id=42
+UD2 -> DB3 : COMMIT
+deactivate UD2
+
+@enduml
+
+
+@startuml BIDDINGXXX_StateMachine
+title BIDDINGXXX — State Machine: Product & Money Flow
+
+skinparam backgroundColor #FFFFFF
+skinparam state {
+    BackgroundColor #FFFFF0
+    BorderColor #8B7000
+    ArrowColor #2B4590
+    FontSize 11
+}
+skinparam noteBackgroundColor #FFF9C4
+skinparam noteBorderColor #F0C040
+
+' ─────────────────
+' PRODUCT STATES
+' ─────────────────
+state "Vòng đời Sản phẩm" as PL {
+
+    [*] --> PENDING : Seller gửi\nADD_PRODUCT\n[status='PENDING']
+
+    state PENDING {
+        PENDING : Ẩn khỏi sàn
+        PENDING : Chờ Admin duyệt
+    }
+
+    state ACTIVE {
+        ACTIVE : Hiện trên sàn
+        ACTIVE : Đếm ngược thời gian
+        ACTIVE : Nhận lệnh PLACE_BID
+    }
+
+    state ENDING_REQUESTED {
+        ENDING_REQUESTED : Ẩn khỏi sàn
+        ENDING_REQUESTED : Chờ Admin quyết định
+    }
+
+    state COMPLETED {
+        COMPLETED : Phiên đã đóng
+        COMPLETED : Tiền đã thanh toán
+        COMPLETED : Lưu trong lịch sử
+    }
+
+    PENDING --> ACTIVE : Admin DUYỆT\n[REVIEW_PRODUCT;id;APPROVE]
+
+    PENDING --> [*] : Admin TỪ CHỐI\n[REVIEW_PRODUCT;id;REJECT]\n→ DELETE FROM products
+
+    ACTIVE --> ACTIVE : Bidder đặt giá\n[PLACE_BID]\ncurrent_price↑\nhoàn tiền bidder cũ
+
+    ACTIVE --> ENDING_REQUESTED : Seller yêu cầu\nkết thúc sớm\n[REQUEST_END_AUCTION]
+
+    ENDING_REQUESTED --> ACTIVE : Admin TỪ CHỐI\n[REJECT_END_REQUEST]
+
+    ENDING_REQUESTED --> COMPLETED : Admin DUYỆT\n[APPROVE_END_AUCTION]\n→ settlement ngay
+
+    ACTIVE --> COMPLETED : end_time <= NOW()\n→ Timer 10s tự động\nsettleExpiredAuctions()
+
+    ACTIVE --> [*] : Admin XÓA sản phẩm\n[DELETE_PRODUCT]\n→ hoàn tiền bidder\n→ DELETE FROM products
+
+    COMPLETED --> [*]
+}
+
+' ─────────────────
+' MONEY STATES
+' ─────────────────
+state "Luồng Tiền (Bidder Wallet)" as MW {
+
+    [*] --> EMPTY_WALLET : Đăng ký\n[balance=0]
+
+    state EMPTY_WALLET {
+        EMPTY_WALLET : balance = 0
+    }
+
+    state FUNDED {
+        FUNDED : balance > 0
+        FUNDED : Có thể đặt giá
+    }
+
+    state BID_HELD {
+        BID_HELD : balance đã bị trừ
+        BID_HELD : Đang giữ bid amount
+    }
+
+    state REFUNDED {
+        REFUNDED : balance được hoàn lại
+        REFUNDED : Bidder bị outbid
+    }
+
+    state WON {
+        WON : Thắng phiên
+        WON : Tiền đã thanh toán\ncho Seller + Admin
+    }
+
+    EMPTY_WALLET --> FUNDED : Admin duyệt nạp tiền\n[PROCESS_DEPOSIT;APPROVE]\nbalance += amount
+
+    FUNDED --> BID_HELD : Đặt giá thành công\n[PLACE_BID]\nbalance -= bid_amount
+
+    BID_HELD --> REFUNDED : Bị Bidder khác outbid\nbalance += old_current_price
+
+    REFUNDED --> BID_HELD : Đặt giá lại
+
+    BID_HELD --> WON : Phiên kết thúc\nthắng cuộc\n[tiền đã xử lý]
+
+    FUNDED --> FUNDED : Rút tiền được duyệt\nbalance -= withdraw_amount
+
+    WON --> [*]
+}
+
+@enduml
+
+
+@startuml BIDDINGXXX_Component
+title BIDDINGXXX — Component & Deployment Diagram
+
+skinparam backgroundColor #FFFFFF
+skinparam nodeBackgroundColor #F5F5F5
+skinparam nodeBorderColor #616161
+skinparam componentBackgroundColor #FFFFF0
+skinparam componentBorderColor #8B7000
+skinparam databaseBackgroundColor #FFF9C4
+skinparam databaseBorderColor #F0C040
+skinparam arrowColor #2B4590
+skinparam arrowThickness 1.5
+skinparam packageBorderColor #8B7000
+
+' ─────────────────────────────────
+' CLIENT NODE
+' ─────────────────────────────────
+node "«device»\nCLIENT MACHINE" as CLIENT_NODE {
+
+    node "«execution environment»\nJVM + JavaFX Runtime" as CLIENT_JVM {
+
+        component "RunClient\n+ ClientApp" as APP <<JavaFX App>>
+
+        package "FXML Views" {
+            component "Login.fxml" as V1
+            component "Dashboard.fxml\n(Bidder UI)" as V2
+            component "SellerDashboard.fxml" as V3
+            component "AdminDashboard.fxml" as V4
+            component "FinancePopup.fxml" as V5
+            component "AuctionResultPopup.fxml" as V6
+        }
+
+        package "Controllers" {
+            component "LoginController" as C1
+            component "HomeController\n(Bidder)" as C2
+            component "SellerController" as C3
+            component "AdminController" as C4
+        }
+
+        component "ServerConfig\n[IP, PORT, TIMEOUT\nconnect(), payload()]" as CFG <<Config>>
+        component "UserSession\n[currentUser, role]" as US <<Singleton>>
+        component "Java Preferences API\n[saved products per user]" as PREFS <<Storage>>
+    }
+
+    file "server.properties\n[IP, PORT, TIMEOUT]" as PROPS_FILE
+}
+
+' ─────────────────────────────────
+' SERVER NODE
+' ─────────────────────────────────
+node "«device»\nSERVER MACHINE" as SERVER_NODE {
+
+    node "«execution environment»\nJVM (Server Process)" as SERVER_JVM {
+
+        component "ServerMain\n[TCP port 8080\n28 commands\nTimer: settle/10s]" as SM <<TCP Server>>
+
+        package "DAO Layer" {
+            component "UserDAO\n[auth, wallet, deposits]" as UD
+            component "ProductDAO\n[CRUD, bidding,\nsettlement, history]" as PD
+            component "ChatDAO\n[messages, users]" as CD
+        }
+
+        package "Domain Model" {
+            component "User\n(Admin|Seller|Bidder)" as UM <<OOP Hierarchy>>
+            component "Product\n(Vehicle|Electronics\n|FineArt|Antique\n|GeneralProduct)" as PM <<OOP Hierarchy>>
+        }
+
+        package "Utilities" {
+            component "DatabaseConnection\n[MySQL JDBC Pool]" as DC
+            component "PasswordUtil\n[SHA-256 + Pepper]" as PU
+        }
+
+        component "Timer Thread\n[settleExpiredAuctions\n  every 10 seconds]" as TT
+    }
+
+    database "«database»\nMySQL 8\n:3306" as DB {
+        component "users" as T1
+        component "products" as T2
+        component "bid_history" as T3
+        component "deposit_requests" as T4
+        component "withdraw_requests" as T5
+        component "chat_messages" as T6
+    }
+
+    folder "uploads/\n[product images]" as UPLOADS
+}
+
+' ─────────────────────────────────
+' RELATIONSHIPS
+' ─────────────────────────────────
+
+APP --> C1
+C1 ..> V1 : «loads FXML»
+C2 ..> V2 : «loads FXML»
+C3 ..> V3 : «loads FXML»
+C4 ..> V4 : «loads FXML»
+
+C1 --> US : write
+C2 --> US : read
+C3 --> US : read
+C4 --> US : read
+
+C2 --> PREFS : persist\nsaved products
+CFG ..> PROPS_FILE : «reads»
+
+C1 --> CFG : «uses»
+C2 --> CFG : «uses»
+C3 --> CFG : «uses»
+C4 --> CFG : «uses»
+
+CFG --> SM : «TCP Socket\nLAN/IP:8080\ntimeout 5000ms»
+
+SM --> UD : «delegates»
+SM --> PD : «delegates»
+SM --> CD : «delegates»
+TT --> UD : settleExpiredAuctions()
+
+UD --> DC : getConnection()
+PD --> DC : getConnection()
+CD --> DC : getConnection()
+UD --> PU : hash/verify
+PD --> PM : «instantiates»
+UD --> UM : «instantiates»
+
+DC --> DB : JDBC
+PD --> UPLOADS : save image files
+
+@enduml

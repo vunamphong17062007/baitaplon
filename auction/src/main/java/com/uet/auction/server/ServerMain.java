@@ -80,27 +80,33 @@ public class ServerMain {
                             if (realRole.equals("SELLER") || realRole.equals("ADMIN")) {
                                 
                                 Product newProduct = null;
-                                String[] details = specificDetails.split("\\|");
-                                
+                                // Dùng limit -1 để giữ phần tử rỗng ở cuối nếu có
+                                String[] details = specificDetails.split("\\|", -1);
+                                String d0 = details.length > 0 ? details[0].trim() : "";
+                                String d1 = details.length > 1 ? details[1].trim() : "";
+
                                 // BƯỚC KHỞI TẠO ĐỐI TƯỢNG (DÙNG ĐA HÌNH)
                                 try {
                                     if (category.equals("VEHICLE")) {
-                                        newProduct = new Vehicle(name, price, null, seller, details[0], Integer.parseInt(details[1]));
+                                        int mileage = d1.isEmpty() ? 0 : Integer.parseInt(d1);
+                                        newProduct = new Vehicle(name, price, null, seller, d0, mileage);
                                     }
                                     else if (category.equals("ART")) {
-                                        newProduct = new FineArt(name, price, null, seller, details[0], Integer.parseInt(details[1]));
+                                        int year = d1.isEmpty() ? 0 : Integer.parseInt(d1);
+                                        newProduct = new FineArt(name, price, null, seller, d0, year);
                                     }
                                     else if (category.equals("ELECTRONICS")) {
-                                        newProduct = new Electronics(name, price, null, seller, details[0], Integer.parseInt(details[1]));
+                                        int warranty = d1.isEmpty() ? 0 : Integer.parseInt(d1);
+                                        newProduct = new Electronics(name, price, null, seller, d0, warranty);
                                     }
                                     else if (category.equals("ANTIQUE")) {
-                                        newProduct = new Antique(name, price, null, seller, details[0], details[1]);
+                                        newProduct = new Antique(name, price, null, seller, d0, d1);
                                     }
                                     else if (category.equals("GENERAL")) {
-                                        newProduct = new GeneralProduct(name, price, null, seller, details[0], details[1]);
+                                        newProduct = new GeneralProduct(name, price, null, seller, d0, d1);
                                     }
-                                } catch (Exception e) {
-                                    out.println("FAIL;Lỗi dữ liệu đặc thù không đúng định dạng!");
+                                } catch (NumberFormatException e) {
+                                    out.println("FAIL;Thông tin số (số km, năm, tháng bảo hành) phải là số nguyên!");
                                     return;
                                 }
 
