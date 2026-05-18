@@ -9,7 +9,11 @@
       "Bash(git merge *)",
       "Bash(git checkout *)",
       "Bash(git add *)",
-      "Bash(git commit *)"
+      "Bash(git commit *)",
+      "Bash(git push *)",
+      "Bash(./mvnw compile *)",
+      "PowerShell(Get-ChildItem \"C:\\\\Program Files\\\\Java\" -ErrorAction SilentlyContinue | Select-Object Name; Get-ChildItem \"C:\\\\Program Files\\\\Eclipse Adoptium\" -ErrorAction SilentlyContinue | Select-Object Name; \\(Get-Command java -ErrorAction SilentlyContinue\\).Source)",
+      "PowerShell($mvnPath = Get-ChildItem -Path \"C:\\\\\", \"$env:USERPROFILE\", \"C:\\\\ProgramData\" -Recurse -Filter \"mvn.cmd\" -ErrorAction SilentlyContinue -Depth 6 | Select-Object -First 1 -ExpandProperty FullName; $mvnPath)"
     ]
   }
 }
