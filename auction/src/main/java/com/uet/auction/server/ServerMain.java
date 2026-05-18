@@ -147,6 +147,46 @@ public class ServerMain {
                             out.println(ok ? "SUCCESS;Đã gửi!" : "FAIL;Lỗi gửi tin.");
                         }
                     }
+                    else if (request.startsWith("GET_PUBLIC_PROFILE")) {
+                        // GET_PUBLIC_PROFILE;targetUsername;viewerRole
+                        String[] p = request.split(";");
+                        if (p.length >= 3) {
+                            String result = userDAO.getPublicProfile(p[1].trim(), p[2].trim());
+                            // Also fetch target role for activity
+                            String targetRole = userDAO.getUserRole(p[1].trim());
+                            String activity = productDAO.getPublicActivity(p[1].trim(), targetRole, p[2].trim());
+                            out.println("SUCCESS;" + result + "§" + activity);
+                        }
+                    }
+                    else if (request.startsWith("GET_PROFILE")) {
+                        String[] p = request.split(";");
+                        if (p.length == 2) out.println("SUCCESS;" + userDAO.getProfile(p[1].trim()));
+                    }
+                    else if (request.startsWith("UPDATE_PROFILE")) {
+                        String[] p = request.split(";", 5);
+                        if (p.length == 5) {
+                            boolean ok = userDAO.updateProfile(p[1].trim(), p[2].trim(), p[3].trim(), p[4].trim());
+                            out.println(ok ? "SUCCESS;Đã cập nhật thông tin!" : "FAIL;Lỗi cập nhật.");
+                        }
+                    }
+                    else if (request.startsWith("UPLOAD_AVATAR")) {
+                        String[] p = request.split(";", 3);
+                        if (p.length == 3) {
+                            boolean ok = userDAO.saveAvatar(p[1].trim(), p[2].trim());
+                            out.println(ok ? "SUCCESS;Đã cập nhật ảnh đại diện!" : "FAIL;Lỗi lưu ảnh.");
+                        }
+                    }
+                    else if (request.startsWith("GET_AVATAR")) {
+                        String[] p = request.split(";");
+                        if (p.length == 2) {
+                            String b64 = userDAO.getAvatarBase64(p[1].trim());
+                            out.println(b64.isEmpty() ? "FAIL;Chưa có ảnh đại diện" : "SUCCESS;" + b64);
+                        }
+                    }
+                    else if (request.startsWith("GET_USER_STATS")) {
+                        String[] p = request.split(";");
+                        if (p.length == 2) out.println("SUCCESS;" + userDAO.getUserStats(p[1].trim()));
+                    }
                     else if (request.startsWith("GET_SYSTEM_REVENUE")) {
                         out.println("SUCCESS;" + userDAO.getSystemRevenue());
                     } 

@@ -89,6 +89,65 @@ public class ProductDAO {
         return result.toString();
     }
 
+    // 2a2. Lấy hoạt động công khai của một user (dùng cho public profile)
+    // viewerRole: BIDDER / SELLER / ADMIN
+    // targetRole từ DB sẽ quyết định loại dữ liệu trả về
+    public String getPublicActivity(String targetUsername, String targetRole, String viewerRole) {
+        StringBuilder sb = new StringBuilder();
+        if (targetRole.equals("SELLER")) {
+            // Seller: trả về các sản phẩm đã kết thúc (tên, giá, ngày, người thắng nếu có)
+            String sql = "SELECT id, name, current_price, highest_bidder, end_time " +
+                         "FROM products WHERE seller_username=? AND status='COMPLETED' " +
+                         "ORDER BY end_time DESC LIMIT 7";
+            try (Connection conn = DatabaseConnection.getConnection();
+                 PreparedStatement stmt = conn.prepareStatement(sql)) {
+                stmt.setString(1, targetUsername);
+                try (ResultSet rs = stmt.executeQuery()) {
+                    java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("dd/MM/yyyy");
+                    while (rs.next()) {
+                        String winner = rs.getString("highest_bidder");
+                        boolean sold = winner != null && !winner.equals("CHƯA CÓ");
+                        sb.append(rs.getInt("id")).append("#")
+                          .append(rs.getString("name")).append("#")
+                          .append(rs.getLong("current_price")).append("#")
+                          .append(sold ? winner : "Không có").append("#")
+                          .append(rs.getTimestamp("end_time") != null
+                                  ? sdf.format(rs.getTimestamp("end_time")) : "---")
+                          .append(";");
+                    }
+                }
+            } catch (Exception e) { e.printStackTrace(); }
+        } else if (targetRole.equals("BIDDER")) {
+            // Bidder: trả về các phiên đã tham gia + kết quả (không có số tiền trừ admin)
+            String sql = "SELECT p.id, p.name, p.highest_bidder, p.status, p.end_time " +
+                         "FROM products p " +
+                         "JOIN bid_history bh ON bh.product_id = p.id " +
+                         "WHERE bh.bidder_username=? " +
+                         "GROUP BY p.id ORDER BY p.end_time DESC LIMIT 20";
+            try (Connection conn = DatabaseConnection.getConnection();
+                 PreparedStatement stmt = conn.prepareStatement(sql)) {
+                stmt.setString(1, targetUsername);
+                try (ResultSet rs = stmt.executeQuery()) {
+                    java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("dd/MM/yyyy");
+                    while (rs.next()) {
+                        String winner = rs.getString("highest_bidder");
+                        String status = rs.getString("status");
+                        boolean won   = winner != null && winner.equals(targetUsername)
+                                        && "COMPLETED".equals(status);
+                        String result = "COMPLETED".equals(status) ? (won ? "THẮNG" : "THUA") : "ĐANG";
+                        sb.append(rs.getInt("id")).append("#")
+                          .append(rs.getString("name")).append("#")
+                          .append(result).append("#")
+                          .append(rs.getTimestamp("end_time") != null
+                                  ? sdf.format(rs.getTimestamp("end_time")) : "---")
+                          .append(";");
+                    }
+                }
+            } catch (Exception e) { e.printStackTrace(); }
+        }
+        return sb.toString();
+    }
+
     // 2b. Lấy sản phẩm đang chờ admin duyệt
     public String getPendingProducts() {
         StringBuilder sb = new StringBuilder();
@@ -219,18 +278,21 @@ public class ProductDAO {
     // 3. Lấy TOÀN BỘ sản phẩm đang đấu giá (Trang chủ)
     public String getAllActiveProducts() {
         StringBuilder sb = new StringBuilder();
-        String sql = "SELECT id, name, current_price, end_time, image_path, category, specific_details FROM products WHERE status = 'ACTIVE' AND end_time > NOW() ORDER BY end_time ASC";       
+        String sql = "SELECT id, name, current_price, end_time, image_path, category, specific_details, seller_username FROM products WHERE status = 'ACTIVE' AND end_time > NOW() ORDER BY end_time ASC";
          try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql);
              ResultSet rs = stmt.executeQuery()) {
             while (rs.next()) {
-                sb.append(rs.getInt("id")).append("#")                 // Đổi thành #
-                  .append(rs.getString("name")).append("#")            // Đổi thành #
-                  .append(rs.getLong("current_price")).append("#")     // Đổi thành #
-                  .append(rs.getTimestamp("end_time").toString()).append("#") // Đổi thành #
-                  .append(rs.getString("image_path")).append("#")      // Đổi thành #
-                  .append(rs.getString("category")).append("#")        // Đổi thành #
-                  .append(rs.getString("specific_details")).append(";"); // Giữ nguyên ; ở cuối cùng
+                String seller = rs.getString("seller_username");
+                if (seller == null) seller = "";
+                sb.append(rs.getInt("id")).append("#")
+                  .append(rs.getString("name")).append("#")
+                  .append(rs.getLong("current_price")).append("#")
+                  .append(rs.getTimestamp("end_time").toString()).append("#")
+                  .append(rs.getString("image_path")).append("#")
+                  .append(rs.getString("category")).append("#")
+                  .append(rs.getString("specific_details")).append("#")
+                  .append(seller).append(";");         // p[7] = seller_username
             }
         } catch (Exception e) { e.printStackTrace(); }
         return sb.toString();

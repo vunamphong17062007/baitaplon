@@ -42,12 +42,16 @@
                                     <Label text="💬 HỖ TRỢ KHÁCH HÀNG" style="-fx-text-fill: white;" />
                                  </children>
                            </HBox>
+                           <HBox fx:id="btnMenuProfile" onMouseClicked="#handleMenuProfileClick" spacing="10.0" style="-fx-background-color: transparent; -fx-padding: 10; -fx-cursor: hand;">
+                                 <children>
+                                    <Label text="👤 TRANG CÁ NHÂN" style="-fx-text-fill: white;" />
+                                 </children>
+                           </HBox>
                            
                            </children>
                      </VBox>
                      <Button maxWidth="Infinity" onAction="#handleRequestDeposit" alignment="BASELINE_LEFT" text="💳 NẠP TIỀN" styleClass="neo-btn-dark" style="-fx-padding: 12 15; -fx-font-size: 12px;" />
                      <Button maxWidth="Infinity" onAction="#handleRequestWithdraw" alignment="BASELINE_LEFT" text="💳 RÚT TIỀN" styleClass="neo-btn-dark" style="-fx-padding: 12 15; -fx-font-size: 12px;" />
-                     <Button maxWidth="Infinity" alignment="BASELINE_LEFT" text="⚙ CÀI ĐẶT HỆ THỐNG" styleClass="neo-btn-dark" style="-fx-padding: 12 15; -fx-font-size: 12px;" />
                      <Region prefHeight="20.0" />
                   </VBox>
 
@@ -140,7 +144,7 @@
          </center>
 
          <right>
-            <VBox prefWidth="380.0" styleClass="bg-sidebar" style="-fx-border-color: black; -fx-border-width: 0 0 0 3px; -fx-padding: 25px;" BorderPane.alignment="CENTER">
+            <VBox fx:id="vboxRightPanel" prefWidth="380.0" styleClass="bg-sidebar" style="-fx-border-color: black; -fx-border-width: 0 0 0 3px; -fx-padding: 25px;" BorderPane.alignment="CENTER">
                <children>
 
                   <Label text="BẢNG ĐIỀU KHIỂN ĐẶT GIÁ" fx:id="lblRightPanelTitle" style="-fx-text-fill: white; -fx-font-size: 20px; -fx-font-weight: 900;" />

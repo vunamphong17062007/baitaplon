@@ -12,7 +12,197 @@ import com.uet.auction.server.util.DatabaseConnection;
 import com.uet.auction.server.util.PasswordUtil;
 
 public class UserDAO {
-    
+
+    public UserDAO() {
+        runMigrations();
+    }
+
+    private void runMigrations() {
+        String[] sqls = {
+            "ALTER TABLE users ADD COLUMN full_name   VARCHAR(200) DEFAULT ''",
+            "ALTER TABLE users ADD COLUMN phone       VARCHAR(20)  DEFAULT ''",
+            "ALTER TABLE users ADD COLUMN city        VARCHAR(100) DEFAULT ''",
+            "ALTER TABLE users ADD COLUMN avatar_path VARCHAR(500) DEFAULT ''"
+        };
+        try (Connection conn = DatabaseConnection.getConnection()) {
+            for (String sql : sqls) {
+                try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+                    stmt.executeUpdate();
+                } catch (Exception ignored) {
+                    // Bỏ qua lỗi "Duplicate column name" (MySQL 1060)
+                    // khi cột đã tồn tại từ lần chạy trước
+                }
+            }
+        } catch (Exception e) { e.printStackTrace(); }
+    }
+
+    // ============================================================
+    // PUBLIC PROFILE — thông tin công khai của một user
+    // Format: fullName|city|role|stat1|stat2|stat3|extraForAdmin
+    // ============================================================
+    public String getPublicProfile(String targetUsername, String viewerRole) {
+        String sql = "SELECT u.username, COALESCE(u.full_name,'') as full_name, " +
+                     "COALESCE(u.city,'') as city, u.role, u.balance " +
+                     "FROM users u WHERE u.username=?";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, targetUsername);
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (!rs.next()) return "FAIL;User not found";
+                String fullName = rs.getString("full_name");
+                String city     = rs.getString("city");
+                String role     = rs.getString("role");
+                long   balance  = rs.getLong("balance");
+
+                // Lấy stats theo role của target
+                String stats = getUserStats(targetUsername);
+                // Format stats: BIDDER|total|won|spent  OR  SELLER|total|done|rev
+                String[] sp = stats.split("\\|", -1);
+                String s1 = sp.length>1?sp[1]:"0";
+                String s2 = sp.length>2?sp[2]:"0";
+                String s3 = sp.length>3?sp[3]:"0";
+
+                String extra = viewerRole.equals("ADMIN")
+                        ? String.valueOf(balance)
+                        : "";
+
+                return fullName + "|" + city + "|" + role + "|" + s1 + "|" + s2 + "|" + s3 + "|" + extra;
+            }
+        } catch (Exception e) { e.printStackTrace(); }
+        return "FAIL;Error";
+    }
+
+    // ============================================================
+    // PROFILE — lấy thông tin cá nhân
+    // Format: fullName|phone|city|joinDate|role
+    // ============================================================
+    public String getProfile(String username) {
+        String sql = "SELECT full_name, phone, city, role, id FROM users WHERE username = ?";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, username);
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (rs.next()) {
+                    String fn   = rs.getString("full_name");  if (fn   == null) fn   = "";
+                    String ph   = rs.getString("phone");       if (ph   == null) ph   = "";
+                    String ct   = rs.getString("city");        if (ct   == null) ct   = "";
+                    String role = rs.getString("role");
+                    int    id   = rs.getInt("id");
+                    // Dùng id làm mock ngày tham gia (id thấp = tham gia sớm)
+                    return fn + "|" + ph + "|" + ct + "|" + role + "|" + id;
+                }
+            }
+        } catch (Exception e) { e.printStackTrace(); }
+        return "FAIL;Không tìm thấy người dùng";
+    }
+
+    // ============================================================
+    // PROFILE — cập nhật thông tin cá nhân
+    // ============================================================
+    public boolean updateProfile(String username, String fullName, String phone, String city) {
+        String sql = "UPDATE users SET full_name=?, phone=?, city=? WHERE username=?";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, fullName);
+            stmt.setString(2, phone);
+            stmt.setString(3, city);
+            stmt.setString(4, username);
+            return stmt.executeUpdate() > 0;
+        } catch (Exception e) { e.printStackTrace(); return false; }
+    }
+
+    // ============================================================
+    // AVATAR — lưu ảnh đại diện (base64 → file)
+    // ============================================================
+    public boolean saveAvatar(String username, String base64Data) {
+        try {
+            java.nio.file.Path dir = java.nio.file.Paths.get("uploads", "avatars");
+            if (!java.nio.file.Files.exists(dir)) java.nio.file.Files.createDirectories(dir);
+            String fileName = username + ".jpg";
+            byte[] bytes = java.util.Base64.getDecoder().decode(base64Data);
+            java.nio.file.Files.write(dir.resolve(fileName), bytes);
+            String path = "uploads/avatars/" + fileName;
+            String sql = "UPDATE users SET avatar_path=? WHERE username=?";
+            try (Connection conn = DatabaseConnection.getConnection();
+                 PreparedStatement stmt = conn.prepareStatement(sql)) {
+                stmt.setString(1, path);
+                stmt.setString(2, username);
+                stmt.executeUpdate();
+            }
+            return true;
+        } catch (Exception e) { e.printStackTrace(); return false; }
+    }
+
+    // ============================================================
+    // AVATAR — lấy ảnh đại diện (file → base64)
+    // ============================================================
+    public String getAvatarBase64(String username) {
+        String sql = "SELECT avatar_path FROM users WHERE username=?";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, username);
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (rs.next()) {
+                    String path = rs.getString("avatar_path");
+                    if (path != null && !path.isEmpty()) {
+                        java.nio.file.Path f = java.nio.file.Paths.get(path);
+                        if (java.nio.file.Files.exists(f)) {
+                            byte[] bytes = java.nio.file.Files.readAllBytes(f);
+                            return java.util.Base64.getEncoder().encodeToString(bytes);
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) { e.printStackTrace(); }
+        return "";
+    }
+
+    // ============================================================
+    // STATS — thống kê theo role
+    // Bidder: totalBids|wonCount|totalSpent
+    // Seller: totalProducts|completedCount|totalRevenue
+    // ============================================================
+    public String getUserStats(String username) {
+        String roleSql = "SELECT role FROM users WHERE username=?";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement rStmt = conn.prepareStatement(roleSql)) {
+            rStmt.setString(1, username);
+            try (ResultSet rRs = rStmt.executeQuery()) {
+                if (!rRs.next()) return "FAIL;User not found";
+                String role = rRs.getString("role");
+
+                if (role.equals("BIDDER")) {
+                    String sql = "SELECT COUNT(DISTINCT product_id) AS total, " +
+                                 "(SELECT COUNT(*) FROM products WHERE highest_bidder=? AND status='COMPLETED') AS won, " +
+                                 "COALESCE(SUM(bid_amount),0) AS spent " +
+                                 "FROM bid_history WHERE bidder_username=?";
+                    try (PreparedStatement s = conn.prepareStatement(sql)) {
+                        s.setString(1, username); s.setString(2, username);
+                        try (ResultSet rs = s.executeQuery()) {
+                            if (rs.next())
+                                return "BIDDER|" + rs.getLong("total") + "|" +
+                                       rs.getLong("won") + "|" + rs.getLong("spent");
+                        }
+                    }
+                } else if (role.equals("SELLER")) {
+                    String sql = "SELECT COUNT(*) AS total, " +
+                                 "SUM(CASE WHEN status='COMPLETED' THEN 1 ELSE 0 END) AS done, " +
+                                 "SUM(CASE WHEN status='COMPLETED' AND highest_bidder!='CHƯA CÓ' THEN current_price ELSE 0 END) AS rev " +
+                                 "FROM products WHERE seller_username=?";
+                    try (PreparedStatement s = conn.prepareStatement(sql)) {
+                        s.setString(1, username);
+                        try (ResultSet rs = s.executeQuery()) {
+                            if (rs.next())
+                                return "SELLER|" + rs.getLong("total") + "|" +
+                                       rs.getLong("done") + "|" + rs.getLong("rev");
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) { e.printStackTrace(); }
+        return "UNKNOWN|0|0|0";
+    }
+
     // 1. Kiểm tra đăng nhập (hỗ trợ tự động migration plaintext → hash)
     public User login(String username, String password) {
         String sql = "SELECT * FROM users WHERE username = ?";

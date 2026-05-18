@@ -1,3 +1,4 @@
+' Last updated: 2026-05-18 — Added Profile, PublicProfile, Chat, clickable usernames
 @startuml BIDDINGXXX_ClassDiagram
 title BIDDINGXXX — Detailed Class Diagram
 
@@ -450,6 +451,44 @@ package "client.controller" #FFF8E1 {
         - hideAllPanels() : void
         - setNavActive(active:Button,\n  inactives:Button...) : void
         - openFinancePopup(type:String) : void
+    }
+
+    class ProfileController {
+        - String previousDashboard
+        - Runnable onCloseCallback
+        - boolean editMode
+        + setOnClose(callback:Runnable) : void
+        + openAs(targetUsername:String, onClose:Runnable) : void
+        + initialize() : void
+        + handleBack(e:ActionEvent) : void
+        + handleEditToggle(e:ActionEvent) : void
+        + handleSaveProfile(e:ActionEvent) : void
+        + handleChangeAvatar() : void
+        - loadProfile(username:String) : void
+        - loadStats(username:String, role:String) : void
+        - loadBalance(username:String) : void
+        - loadAvatar(username:String) : void
+        - loadActivity(username:String, role:String) : void
+        - openAvatarPicker() : void
+        - showCropPopup(file:File, image:Image) : void
+        - performCropAndUpload(file:File, ...) : void
+        - setEditMode(on:boolean) : void
+        - showToast(success:boolean, message:String) : void
+    }
+
+    class PublicProfileController {
+        - String targetUsername
+        - String viewerRole
+        - Runnable onCloseCallback
+        + setTarget(username:String, role:String, onClose:Runnable) : void
+        + loadPublicProfile() : void
+        + handleBack(e:ActionEvent) : void
+        - loadAvatar() : void
+        - loadProfileData() : void
+        - buildPublicInfoPanel(role:String, extra:String) : void
+        - buildActivityPanel(role:String, actData:String) : void
+        - addInfoRow(key:String, value:String, ...) : void
+        - buildActivityRow(role:String, parts:String[], idx:int) : HBox
     }
 
     class AdminController {

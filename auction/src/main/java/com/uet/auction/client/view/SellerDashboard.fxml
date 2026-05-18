@@ -27,6 +27,7 @@
                         <Button fx:id="btnNavStats" alignment="BASELINE_LEFT" maxWidth="Infinity" onAction="#handleNavStats" prefHeight="50.0" styleClass="neo-btn-dark" text="📊 THỐNG KÊ DOANH THU" />
                         <Button alignment="BASELINE_LEFT" maxWidth="Infinity" onAction="#handleRequestWithdraw" prefHeight="50.0" styleClass="neo-btn-dark" text="💰 RÚT TIỀN" />
                         <Button fx:id="btnNavChat" alignment="BASELINE_LEFT" maxWidth="Infinity" onAction="#handleOpenChat" prefHeight="50.0" styleClass="neo-btn-dark" text="💬 TIN NHẮN HỖ TRỢ" />
+                        <Button fx:id="btnNavProfile" alignment="BASELINE_LEFT" maxWidth="Infinity" onAction="#handleOpenProfile" prefHeight="50.0" styleClass="neo-btn-dark" text="👤 TRANG CÁ NHÂN" />
                         <Button fx:id="btnNavHistory" alignment="BASELINE_LEFT" maxWidth="Infinity" onAction="#handleShowHistory" prefHeight="50.0" styleClass="neo-btn-dark" text="📋 LỊCH SỬ ĐẤU GIÁ" />
                      </children>
                   </VBox>

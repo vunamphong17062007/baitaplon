@@ -202,6 +202,27 @@ public class AdminController implements Initializable {
         }
     }
 
+    // ============================================================
+    // TRANG CÁ NHÂN CÔNG KHAI (admin xem full info)
+    // ============================================================
+    void openPublicProfile(String targetUsername) {
+        if (targetUsername == null || targetUsername.isEmpty()) return;
+        try {
+            // Admin dùng ProfilePage.fxml (đầy đủ thông tin), chỉ tắt chức năng chỉnh sửa
+            javafx.fxml.FXMLLoader loader = new javafx.fxml.FXMLLoader(
+                    getClass().getResource("/com/uet/auction/client/view/ProfilePage.fxml"));
+            javafx.scene.Parent profileRoot = loader.load();
+            if (profileRoot instanceof javafx.scene.layout.Region r) {
+                r.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+                r.setPrefSize(javafx.scene.layout.Region.USE_COMPUTED_SIZE,
+                              javafx.scene.layout.Region.USE_COMPUTED_SIZE);
+            }
+            com.uet.auction.client.controller.ProfileController pc = loader.getController();
+            pc.openAs(targetUsername, () -> adminRootStackPane.getChildren().remove(profileRoot));
+            adminRootStackPane.getChildren().add(profileRoot);
+        } catch (Exception e) { e.printStackTrace(); }
+    }
+
     // ==========================================
     // SYSTEM REVENUE
     // ==========================================
@@ -317,7 +338,8 @@ public class AdminController implements Initializable {
 
         Label lblName = new Label(username);
         lblName.setPrefWidth(150);
-        lblName.setStyle("-fx-text-fill: white; -fx-font-weight: bold;");
+        lblName.setStyle("-fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand;");
+        lblName.setOnMouseClicked(e -> openPublicProfile(username));
 
         Label lblEmail = new Label(email);
         lblEmail.setMaxWidth(Double.MAX_VALUE);
@@ -380,7 +402,7 @@ public class AdminController implements Initializable {
         if (lblDetailBalance != null) {
             try {
                 long bal = Long.parseLong(balance.trim());
-                lblDetailBalance.setText(String.format("%,d VNĐ", bal));
+                lblDetailBalance.setText(String.format("%,d VNĐ", bal).replace(",", "."));
             } catch (Exception e) {
                 lblDetailBalance.setText(balance + " VNĐ");
             }
@@ -452,7 +474,8 @@ public class AdminController implements Initializable {
 
         Label lblSeller = new Label(seller);
         lblSeller.setPrefWidth(100);
-        lblSeller.setStyle("-fx-text-fill: #b8b6d0; -fx-font-size: 11px;");
+        lblSeller.setStyle("-fx-text-fill: #fb923c; -fx-font-size: 11px; -fx-cursor: hand;");
+        lblSeller.setOnMouseClicked(e -> openPublicProfile(seller));
 
         Label lblCat = new Label(category);
         lblCat.setPrefWidth(100);
@@ -514,7 +537,7 @@ public class AdminController implements Initializable {
 
         VBox body = new VBox(0);
         body.getChildren().addAll(
-            createInfoRow("NGƯỜI BÁN",     seller,                 "#0d1228", "#ffb4a8"),
+            createInfoRow("NGƯỜI BÁN",     seller,                 "#0d1228", "#ffb4a8", () -> openPublicProfile(seller)),
             createInfoRow("DANH MỤC",       category,              "#0a1130", "#b8b6d0"),
             createInfoRow("GIÁ KHỞI ĐIỂM",  formatPrice(startPrice),"#0d1228", "#4ade80"),
             createInfoRow(labels[0].toUpperCase(), d1,             "#0a1130", "white"),
@@ -538,6 +561,10 @@ public class AdminController implements Initializable {
     }
 
     private HBox createInfoRow(String label, String value, String bg, String valueColor) {
+        return createInfoRow(label, value, bg, valueColor, null);
+    }
+
+    private HBox createInfoRow(String label, String value, String bg, String valueColor, Runnable onClick) {
         HBox row = new HBox(16);
         row.setAlignment(Pos.CENTER_LEFT);
         row.setStyle("-fx-background-color: " + bg + "; -fx-border-color: #1a1a2e; -fx-border-width: 0 0 1px 0; -fx-padding: 14px 25px;");
@@ -548,7 +575,12 @@ public class AdminController implements Initializable {
         lblVal.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(lblVal, Priority.ALWAYS);
         lblVal.setWrapText(true);
-        lblVal.setStyle("-fx-text-fill: " + valueColor + "; -fx-font-weight: bold; -fx-font-size: 13px;");
+        String valStyle = "-fx-text-fill: " + valueColor + "; -fx-font-weight: bold; -fx-font-size: 13px;";
+        if (onClick != null) {
+            valStyle += " -fx-cursor: hand;";
+            lblVal.setOnMouseClicked(e -> onClick.run());
+        }
+        lblVal.setStyle(valStyle);
         row.getChildren().addAll(lblKey, lblVal);
         return row;
     }
@@ -638,12 +670,18 @@ public class AdminController implements Initializable {
 
         Label lblSeller = new Label(seller);
         lblSeller.setPrefWidth(100);
-        lblSeller.setStyle("-fx-text-fill: #b8b6d0; -fx-font-size: 11px;");
+        lblSeller.setStyle("-fx-text-fill: #fb923c; -fx-font-size: 11px; -fx-cursor: hand;");
+        lblSeller.setOnMouseClicked(e -> openPublicProfile(seller));
 
         String winnerDisplay = highestBidder.equals("CHƯA CÓ") ? "—" : highestBidder;
         Label lblWinner = new Label(winnerDisplay);
         lblWinner.setPrefWidth(130);
-        lblWinner.setStyle("-fx-text-fill: #4ade80; -fx-font-weight: bold; -fx-font-size: 11px;");
+        lblWinner.setStyle("-fx-text-fill: #4ade80; -fx-font-weight: bold; -fx-font-size: 11px;" +
+                           (!winnerDisplay.equals("—") ? " -fx-cursor: hand;" : ""));
+        if (!winnerDisplay.equals("—")) {
+            final String hw = highestBidder;
+            lblWinner.setOnMouseClicked(e -> openPublicProfile(hw));
+        }
 
         Label lblPrice = new Label(formatPrice(currentPrice));
         lblPrice.setPrefWidth(120);
@@ -917,7 +955,7 @@ public class AdminController implements Initializable {
 
         VBox body = new VBox(0);
         body.getChildren().addAll(
-            createInfoRow("NGƯỜI BÁN",       seller,                   "#0d1228", "#ffb4a8"),
+            createInfoRow("NGƯỜI BÁN",       seller,                   "#0d1228", "#ffb4a8", () -> openPublicProfile(seller)),
             createInfoRow("DANH MỤC",         category,                 "#0a1130", "#b8b6d0"),
             createInfoRow("GIÁ KHỞI ĐIỂM",    formatPrice(startPrice),  "#0d1228", "#8c8c8c"),
             createInfoRow("GIÁ HIỆN TẠI",     formatPrice(currentPrice),"#0a1130", "#4ade80"),
@@ -1155,7 +1193,8 @@ public class AdminController implements Initializable {
         Label lblName = new Label(username);
         lblName.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(lblName, Priority.ALWAYS);
-        lblName.setStyle("-fx-text-fill: white; -fx-font-weight: bold;");
+        lblName.setStyle("-fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand;");
+        lblName.setOnMouseClicked(e -> openPublicProfile(username));
 
         Label lblAmt = new Label(formatPrice(amount));
         lblAmt.setPrefWidth(120);
@@ -1293,7 +1332,7 @@ public class AdminController implements Initializable {
             }
 
             if (lblResultProd != null) lblResultProd.setText(productName);
-            if (lblResultPrice != null) lblResultPrice.setText(String.format("%,d VNĐ", price));
+            if (lblResultPrice != null) lblResultPrice.setText(String.format("%,d VNĐ", price).replace(",", "."));
             if (lblResultExtra != null) lblResultExtra.setText(extra);
 
             popupRoot.setMaxSize(520, Region.USE_PREF_SIZE);
@@ -1330,31 +1369,126 @@ public class AdminController implements Initializable {
                         vboxChatUserList.getChildren().add(lbl);
                         return;
                     }
-                    for (String user : data.split(";")) {
-                        if (user.trim().isEmpty()) continue;
-                        HBox row = new HBox(10);
-                        row.setAlignment(Pos.CENTER_LEFT);
-                        row.setStyle("-fx-background-color: " +
-                                (user.equals(currentChatUser) ? "#D00000" : "#0d1228") +
-                                "; -fx-border-color: #1a1a2e; -fx-border-width: 0 0 1px 0;" +
-                                "-fx-padding: 12px 16px; -fx-cursor: hand;");
-                        Label lblAvatar = new Label("👤");
-                        lblAvatar.setStyle("-fx-font-size: 16px;");
-                        Label lblUser = new Label(user);
-                        lblUser.setStyle("-fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 12px;");
-                        row.getChildren().addAll(lblAvatar, lblUser);
-                        row.setOnMouseClicked(ev -> {
-                            currentChatUser = user;
-                            if (lblChatWithUser != null)
-                                lblChatWithUser.setText("Hội thoại với: " + user.toUpperCase());
-                            loadChatUserList();
-                            loadAdminMessages(user);
-                        });
-                        vboxChatUserList.getChildren().add(row);
+                    // Format: username|role|lastMsg;...
+                    for (String entry : data.split(";")) {
+                        if (entry.trim().isEmpty()) continue;
+                        String[] parts = entry.split("\\|", 3);
+                        String username = parts[0];
+                        String role     = parts.length > 1 ? parts[1] : "BIDDER";
+                        String lastMsg  = parts.length > 2 ? parts[2] : "";
+                        vboxChatUserList.getChildren().add(
+                                buildChatUserCard(username, role, lastMsg));
                     }
                 });
             } catch (Exception e) {}
         }).start();
+    }
+
+    private VBox buildChatUserCard(String username, String role, String lastMsg) {
+        boolean selected = username.equals(currentChatUser);
+
+        VBox card = new VBox(0);
+        card.setStyle("-fx-background-color: " + (selected ? "#D00000" : "#0d1228") +
+                      "; -fx-border-color: #1a1a2e; -fx-border-width: 0 0 2px 0; -fx-cursor: hand;");
+        card.setPadding(new javafx.geometry.Insets(14, 16, 14, 16));
+
+        // Row: avatar + info
+        HBox row = new HBox(13);
+        row.setAlignment(Pos.CENTER_LEFT);
+
+        // ── Avatar tròn ────────────────────────────────
+        javafx.scene.layout.StackPane avatarPane = new javafx.scene.layout.StackPane();
+        avatarPane.setPrefSize(50, 50);
+        avatarPane.setMinSize(50, 50);
+
+        javafx.scene.shape.Circle bg = new javafx.scene.shape.Circle(25);
+        bg.setFill(javafx.scene.paint.Color.web(selected ? "#8b0000" : "#232941"));
+        bg.setStroke(javafx.scene.paint.Color.web(selected ? "white" : "#444"));
+        bg.setStrokeWidth(2);
+
+        Label lblInitial = new Label(username.isEmpty() ? "?" :
+                String.valueOf(username.charAt(0)).toUpperCase());
+        lblInitial.setStyle("-fx-text-fill: white; -fx-font-size: 20px; -fx-font-weight: 900;");
+
+        javafx.scene.image.ImageView iv = new javafx.scene.image.ImageView();
+        iv.setFitWidth(50); iv.setFitHeight(50); iv.setPreserveRatio(false);
+        javafx.scene.shape.Circle clip = new javafx.scene.shape.Circle(25, 25, 25);
+        iv.setClip(clip);
+
+        avatarPane.getChildren().addAll(bg, lblInitial, iv);
+
+        // Load avatar async
+        new Thread(() -> {
+            try (Socket s = com.uet.auction.client.ServerConfig.connect();
+                 PrintWriter o = new PrintWriter(s.getOutputStream(), true);
+                 BufferedReader i = new BufferedReader(new InputStreamReader(s.getInputStream()))) {
+                o.println("GET_AVATAR;" + username);
+                String resp = i.readLine();
+                if (resp != null && resp.startsWith("SUCCESS;")) {
+                    byte[] bytes = java.util.Base64.getDecoder()
+                            .decode(com.uet.auction.client.ServerConfig.payload(resp));
+                    javafx.scene.image.Image img =
+                            new javafx.scene.image.Image(new java.io.ByteArrayInputStream(bytes));
+                    Platform.runLater(() -> {
+                        iv.setImage(img);
+                        lblInitial.setVisible(false);
+                    });
+                }
+            } catch (Exception ignored) {}
+        }).start();
+
+        // ── Thông tin user ─────────────────────────────
+        VBox info = new VBox(5);
+        HBox.setHgrow(info, Priority.ALWAYS);
+
+        // Tên + badge role trên cùng 1 dòng
+        HBox nameLine = new HBox(8);
+        nameLine.setAlignment(Pos.CENTER_LEFT);
+        Label lblName = new Label(username);
+        lblName.setStyle("-fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 13px;");
+
+        String badgeBg    = role.equals("SELLER") ? "#fb923c" : role.equals("ADMIN") ? "#c084fc" : "#D00000";
+        String badgeFg    = "white";
+        Label lblRoleBadge = new Label(role);
+        lblRoleBadge.setStyle("-fx-background-color: " + badgeBg + "; -fx-text-fill: " + badgeFg +
+                              "; -fx-font-size: 9px; -fx-font-weight: 900;" +
+                              "-fx-padding: 2 8; -fx-background-radius: 10;");
+        nameLine.getChildren().addAll(lblName, lblRoleBadge);
+
+        // Preview tin nhắn cuối
+        if (!lastMsg.isEmpty()) {
+            Label lblPreview = new Label(lastMsg);
+            lblPreview.setStyle("-fx-text-fill: " + (selected ? "rgba(255,255,255,0.8)" : "#555") +
+                                "; -fx-font-size: 10px; -fx-font-style: italic;");
+            lblPreview.setMaxWidth(Double.MAX_VALUE);
+            info.getChildren().addAll(nameLine, lblPreview);
+        } else {
+            info.getChildren().add(nameLine);
+        }
+
+        row.getChildren().addAll(avatarPane, info);
+        card.getChildren().add(row);
+
+        // Click handler
+        card.setOnMouseClicked(ev -> {
+            currentChatUser = username;
+            if (lblChatWithUser != null)
+                lblChatWithUser.setText("Hội thoại với: " + username.toUpperCase());
+            loadChatUserList();
+            loadAdminMessages(username);
+        });
+
+        // Hover effect
+        String normalBg = selected ? "#D00000" : "#0d1228";
+        String hoverBg  = selected ? "#b00000" : "#151c35";
+        card.setOnMouseEntered(ev -> card.setStyle(
+                "-fx-background-color: " + hoverBg + "; -fx-border-color: #1a1a2e;" +
+                "-fx-border-width: 0 0 2px 0; -fx-cursor: hand;"));
+        card.setOnMouseExited(ev -> card.setStyle(
+                "-fx-background-color: " + normalBg + "; -fx-border-color: #1a1a2e;" +
+                "-fx-border-width: 0 0 2px 0; -fx-cursor: hand;"));
+
+        return card;
     }
 
     private void loadAdminMessages(String username) {
@@ -1448,6 +1582,7 @@ public class AdminController implements Initializable {
                     getClass().getResource("/com/uet/auction/client/view/Login.fxml"));
             Parent root = loader.load();
             Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
+            stage.setMaximized(false);
             stage.setScene(new Scene(root));
             stage.setTitle("BIDDINGXXX - Đăng nhập hệ thống");
             stage.centerOnScreen();
@@ -1462,7 +1597,7 @@ public class AdminController implements Initializable {
     private String formatPrice(String priceStr) {
         try {
             long price = Long.parseLong(priceStr.trim());
-            return String.format("%,d đ", price);
+            return String.format("%,d đ", price).replace(",", ".");
         } catch (Exception e) {
             return priceStr + " đ";
         }

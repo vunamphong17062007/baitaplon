@@ -1,0 +1,224 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.image.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.*?>
+
+<StackPane fx:id="rootStackPane"
+           prefHeight="768.0" prefWidth="1100.0"
+           stylesheets="@style.css"
+           xmlns="http://javafx.com/javafx/17"
+           xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="com.uet.auction.client.controller.ProfileController">
+   <children>
+      <ScrollPane fitToWidth="true" style="-fx-background: #03071E; -fx-background-color: #03071E;">
+         <content>
+            <VBox spacing="0" style="-fx-background-color: #03071E;">
+
+               <!-- ═══════════════════════════════════ -->
+               <!-- COVER AREA                          -->
+               <!-- ═══════════════════════════════════ -->
+               <VBox prefHeight="220" style="-fx-background-color: linear-gradient(to bottom right, #0a0e1f, #D00000, #1a1a2e); -fx-padding: 0;">
+                  <children>
+                     <!-- Nút quay lại (góc trên trái) -->
+                     <HBox alignment="CENTER_LEFT" style="-fx-padding: 15 20 0 20;">
+                        <Button fx:id="btnBack" onAction="#handleBack"
+                                text="← QUAY LẠI"
+                                style="-fx-background-color: rgba(0,0,0,0.5); -fx-text-fill: white;
+                                       -fx-font-weight: 900; -fx-font-size: 11px;
+                                       -fx-border-color: rgba(255,255,255,0.3); -fx-border-width: 1px;
+                                       -fx-padding: 7 16; -fx-cursor: hand; -fx-background-radius: 20;" />
+                     </HBox>
+
+                     <!-- Avatar + tên + nút -->
+                     <HBox alignment="BOTTOM_LEFT" VBox.vgrow="ALWAYS" spacing="22"
+                           style="-fx-padding: 0 30 25 30;">
+                        <children>
+
+                           <!-- Avatar với viền -->
+                           <StackPane>
+                              <Circle fx:id="circleBg" radius="62"
+                                      fill="#1a1a2e" stroke="white" strokeWidth="4"/>
+                              <ImageView fx:id="imgAvatar" fitHeight="110" fitWidth="110" pickOnBounds="true" preserveRatio="true">
+                                 <clip>
+                                    <Circle centerX="55" centerY="55" radius="52"/>
+                                 </clip>
+                              </ImageView>
+                              <!-- Nút đổi ảnh nhỏ -->
+                              <Label onMouseClicked="#handleChangeAvatar" text="📷"
+                                     style="-fx-font-size: 18px; -fx-cursor: hand;"
+                                     StackPane.alignment="BOTTOM_RIGHT"
+                                     translateX="-5" translateY="-5"/>
+                           </StackPane>
+
+                           <!-- Tên + role + nút -->
+                           <VBox spacing="8" alignment="BOTTOM_LEFT" VBox.vgrow="ALWAYS">
+                              <Label fx:id="lblDisplayName" text="Người dùng"
+                                     style="-fx-text-fill: white; -fx-font-size: 28px; -fx-font-weight: 900;
+                                            -fx-effect: dropshadow(one-pass-box,black,0,0.8,2,2);" />
+                              <HBox spacing="10" alignment="CENTER_LEFT">
+                                 <Label fx:id="lblUsername2" text="@username"
+                                        style="-fx-text-fill: rgba(255,255,255,0.7); -fx-font-size: 13px;" />
+                                 <Label fx:id="lblRoleBadge" text="BIDDER"
+                                        style="-fx-background-color: #D00000; -fx-text-fill: white;
+                                               -fx-font-weight: 900; -fx-font-size: 10px;
+                                               -fx-padding: 3 10; -fx-background-radius: 20;" />
+                              </HBox>
+                              <HBox spacing="10">
+                                 <Button fx:id="btnEditToggle" onAction="#handleEditToggle"
+                                         text="✏  CHỈNH SỬA"
+                                         style="-fx-background-color: white; -fx-text-fill: #03071E;
+                                                -fx-font-weight: 900; -fx-font-size: 11px;
+                                                -fx-border-color: black; -fx-border-width: 2px;
+                                                -fx-padding: 7 18; -fx-cursor: hand;" />
+                                 <Button onAction="#handleChangeAvatar"
+                                         text="🖼  ĐỔI ẢNH"
+                                         style="-fx-background-color: rgba(255,255,255,0.15); -fx-text-fill: white;
+                                                -fx-font-weight: 900; -fx-font-size: 11px;
+                                                -fx-border-color: rgba(255,255,255,0.4); -fx-border-width: 1px;
+                                                -fx-padding: 7 18; -fx-cursor: hand;" />
+                              </HBox>
+                           </VBox>
+                        </children>
+                     </HBox>
+                  </children>
+               </VBox>
+
+               <!-- ═══════════════════════════════════ -->
+               <!-- STATS BAR (4 KPI)                   -->
+               <!-- ═══════════════════════════════════ -->
+               <HBox spacing="0" style="-fx-background-color: #0d1228; -fx-border-color: black; -fx-border-width: 1px 0 1px 0;">
+                  <children>
+                     <VBox fx:id="statCard1" HBox.hgrow="ALWAYS" alignment="CENTER" spacing="4"
+                           style="-fx-padding: 18px; -fx-border-color: black; -fx-border-width: 0 1px 0 0;">
+                        <Label fx:id="lblStat1Value" text="—" style="-fx-text-fill: #D00000; -fx-font-size: 30px; -fx-font-weight: 900;" />
+                        <Label fx:id="lblStat1Label" text="Phiên tham gia" style="-fx-text-fill: #8c8c8c; -fx-font-size: 11px; -fx-font-weight: bold;" />
+                     </VBox>
+                     <VBox fx:id="statCard2" HBox.hgrow="ALWAYS" alignment="CENTER" spacing="4"
+                           style="-fx-padding: 18px; -fx-border-color: black; -fx-border-width: 0 1px 0 0;">
+                        <Label fx:id="lblStat2Value" text="—" style="-fx-text-fill: #4ade80; -fx-font-size: 30px; -fx-font-weight: 900;" />
+                        <Label fx:id="lblStat2Label" text="Phiên thắng" style="-fx-text-fill: #8c8c8c; -fx-font-size: 11px; -fx-font-weight: bold;" />
+                     </VBox>
+                     <VBox fx:id="statCard3" HBox.hgrow="ALWAYS" alignment="CENTER" spacing="4"
+                           style="-fx-padding: 18px; -fx-border-color: black; -fx-border-width: 0 1px 0 0;">
+                        <Label fx:id="lblStat3Value" text="—" style="-fx-text-fill: #ffd700; -fx-font-size: 22px; -fx-font-weight: 900;" />
+                        <Label fx:id="lblStat3Label" text="Tổng đã chi" style="-fx-text-fill: #8c8c8c; -fx-font-size: 11px; -fx-font-weight: bold;" />
+                     </VBox>
+                     <VBox HBox.hgrow="ALWAYS" alignment="CENTER" spacing="4"
+                           style="-fx-padding: 18px;">
+                        <Label fx:id="lblBalanceValue" text="—" style="-fx-text-fill: #c084fc; -fx-font-size: 22px; -fx-font-weight: 900;" />
+                        <Label text="Số dư ví" style="-fx-text-fill: #8c8c8c; -fx-font-size: 11px; -fx-font-weight: bold;" />
+                     </VBox>
+                  </children>
+               </HBox>
+
+               <!-- ═══════════════════════════════════ -->
+               <!-- MAIN CONTENT: Info + Activity       -->
+               <!-- ═══════════════════════════════════ -->
+               <HBox spacing="0" VBox.vgrow="ALWAYS" style="-fx-padding: 0;" minHeight="420">
+                  <children>
+
+                     <!-- ─────── LEFT: THÔNG TIN CÁ NHÂN ─────── -->
+                     <VBox prefWidth="380" spacing="0"
+                           style="-fx-background-color: #0d1228; -fx-border-color: black; -fx-border-width: 0 3px 0 0;">
+                        <padding><Insets bottom="25" left="25" right="25" top="25"/></padding>
+                        <children>
+
+                           <HBox alignment="CENTER_LEFT" spacing="10" style="-fx-padding: 0 0 18 0; -fx-border-color: black; -fx-border-width: 0 0 2px 0;">
+                              <Label text="👤" style="-fx-font-size: 16px;"/>
+                              <Label text="THÔNG TIN CÁ NHÂN"
+                                     style="-fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: 900;"/>
+                           </HBox>
+
+                           <VBox spacing="16" style="-fx-padding: 18 0 0 0;">
+                              <children>
+                                 <!-- Họ tên -->
+                                 <VBox spacing="5">
+                                    <Label text="HỌ VÀ TÊN" style="-fx-text-fill: #8c8c8c; -fx-font-size: 10px; -fx-font-weight: 900;"/>
+                                    <TextField fx:id="txtFullName" promptText="Nhập họ và tên..."
+                                               styleClass="neo-input-dark" editable="false"
+                                               style="-fx-opacity: 0.7;"/>
+                                 </VBox>
+                                 <!-- Email (readonly) -->
+                                 <VBox spacing="5">
+                                    <Label text="EMAIL" style="-fx-text-fill: #8c8c8c; -fx-font-size: 10px; -fx-font-weight: 900;"/>
+                                    <TextField fx:id="txtEmail" editable="false"
+                                               style="-fx-background-color: #070c24; -fx-text-fill: #555; -fx-border-color: #333; -fx-border-width: 2px; -fx-padding: 9px;"/>
+                                 </VBox>
+                                 <!-- Số điện thoại -->
+                                 <VBox spacing="5">
+                                    <Label text="SỐ ĐIỆN THOẠI" style="-fx-text-fill: #8c8c8c; -fx-font-size: 10px; -fx-font-weight: 900;"/>
+                                    <TextField fx:id="txtPhone" promptText="VD: 0912 345 678"
+                                               styleClass="neo-input-dark" editable="false"
+                                               style="-fx-opacity: 0.7;"/>
+                                 </VBox>
+                                 <!-- Thành phố -->
+                                 <VBox spacing="5">
+                                    <Label text="ĐỊA CHỈ / THÀNH PHỐ" style="-fx-text-fill: #8c8c8c; -fx-font-size: 10px; -fx-font-weight: 900;"/>
+                                    <TextField fx:id="txtCity" promptText="VD: Hà Nội"
+                                               styleClass="neo-input-dark" editable="false"
+                                               style="-fx-opacity: 0.7;"/>
+                                 </VBox>
+                                 <!-- Username (readonly) -->
+                                 <VBox spacing="5">
+                                    <Label text="TÊN ĐĂNG NHẬP" style="-fx-text-fill: #8c8c8c; -fx-font-size: 10px; -fx-font-weight: 900;"/>
+                                    <TextField fx:id="txtUsername" editable="false"
+                                               style="-fx-background-color: #070c24; -fx-text-fill: #555; -fx-border-color: #333; -fx-border-width: 2px; -fx-padding: 9px;"/>
+                                 </VBox>
+
+                                 <!-- Nút lưu (ẩn mặc định) -->
+                                 <Button fx:id="btnSave" onAction="#handleSaveProfile"
+                                         text="💾  LƯU THAY ĐỔI" maxWidth="Infinity"
+                                         visible="false" managed="false"
+                                         style="-fx-background-color: #4ade80; -fx-text-fill: #0d1f0d;
+                                                -fx-font-weight: 900; -fx-font-size: 13px;
+                                                -fx-border-color: black; -fx-border-width: 3px;
+                                                -fx-padding: 12px; -fx-cursor: hand;" />
+                                 <Button fx:id="btnCancel" onAction="#handleCancelEdit"
+                                         text="✕  HỦY" maxWidth="Infinity"
+                                         visible="false" managed="false"
+                                         style="-fx-background-color: #232941; -fx-text-fill: white;
+                                                -fx-font-weight: 900; -fx-font-size: 12px;
+                                                -fx-border-color: #444; -fx-border-width: 2px;
+                                                -fx-padding: 10px; -fx-cursor: hand;" />
+                              </children>
+                           </VBox>
+                        </children>
+                     </VBox>
+
+                     <!-- ─────── RIGHT: HOẠT ĐỘNG GẦN ĐÂY ─────── -->
+                     <VBox HBox.hgrow="ALWAYS" spacing="0" style="-fx-background-color: #03071E;">
+                        <padding><Insets bottom="25" left="25" right="25" top="25"/></padding>
+                        <children>
+
+                           <HBox alignment="CENTER_LEFT" spacing="10" style="-fx-padding: 0 0 18 0; -fx-border-color: black; -fx-border-width: 0 0 2px 0;">
+                              <Label fx:id="lblActivityTitle" text="📋  HOẠT ĐỘNG GẦN ĐÂY"
+                                     style="-fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: 900;"/>
+                              <Region HBox.hgrow="ALWAYS"/>
+                              <Label fx:id="lblActivitySub" text=""
+                                     style="-fx-text-fill: #555; -fx-font-size: 11px;"/>
+                           </HBox>
+
+                           <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS"
+                                       style="-fx-background: transparent; -fx-background-color: transparent; -fx-border-color: transparent;"
+                                       minHeight="300">
+                              <content>
+                                 <VBox fx:id="vboxActivity" spacing="0" style="-fx-padding: 10 0 0 0;"/>
+                              </content>
+                           </ScrollPane>
+                        </children>
+                     </VBox>
+
+                  </children>
+               </HBox>
+
+               <!-- Bottom padding -->
+               <Region prefHeight="30" style="-fx-background-color: #03071E;"/>
+
+            </VBox>
+         </content>
+      </ScrollPane>
+   </children>
+</StackPane>

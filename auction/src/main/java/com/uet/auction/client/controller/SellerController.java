@@ -65,6 +65,7 @@ public class SellerController implements Initializable {
     @FXML private Button btnNavHistory;
     @FXML private Button btnNavStats;
     @FXML private Button btnNavChat;
+    @FXML private Button btnNavProfile;
     @FXML private VBox vboxSellerChatMessages;
     @FXML private javafx.scene.control.ScrollPane sellerChatScrollPane;
     @FXML private javafx.scene.control.TextField txtSellerChatInput;
@@ -349,10 +350,15 @@ public class SellerController implements Initializable {
         lblCurrent.setAlignment(Pos.CENTER_RIGHT);
         lblCurrent.setStyle("-fx-text-fill: #4ade80; -fx-font-weight: bold;");
 
-        Label lblBidder = new Label(bidder.equals("CHƯA CÓ") ? "---" : bidder);
+        String bidderDisplay = bidder.equals("CHƯA CÓ") ? "---" : bidder;
+        Label lblBidder = new Label(bidderDisplay);
         lblBidder.setPrefWidth(90);
         lblBidder.setAlignment(Pos.CENTER);
-        lblBidder.setStyle("-fx-text-fill: #ffb4a8; -fx-font-weight: bold;");
+        lblBidder.setStyle("-fx-text-fill: #ffb4a8; -fx-font-weight: bold;" +
+                           (!bidder.equals("CHƯA CÓ") ? " -fx-cursor: hand;" : ""));
+        if (!bidder.equals("CHƯA CÓ")) {
+            lblBidder.setOnMouseClicked(e -> openPublicProfile(bidder));
+        }
 
         Label lblStatus = new Label();
         lblStatus.setPrefWidth(90);
@@ -571,6 +577,62 @@ public class SellerController implements Initializable {
         } catch (Exception e) {
             return raw + " đ";
         }
+    }
+
+    // ============================================================
+    // TRANG CÁ NHÂN CÔNG KHAI (bấm vào tên người dùng)
+    // ============================================================
+    void openPublicProfile(String targetUsername) {
+        if (targetUsername == null || targetUsername.isEmpty()
+                || targetUsername.equals("---") || targetUsername.equals("Không có")) return;
+        try {
+            javafx.fxml.FXMLLoader loader = new javafx.fxml.FXMLLoader(
+                    getClass().getResource("/com/uet/auction/client/view/PublicProfilePage.fxml"));
+            javafx.scene.Parent profileRoot = loader.load();
+            if (profileRoot instanceof javafx.scene.layout.Region r) {
+                r.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+                r.setPrefSize(javafx.scene.layout.Region.USE_COMPUTED_SIZE,
+                              javafx.scene.layout.Region.USE_COMPUTED_SIZE);
+            }
+            PublicProfileController pc = loader.getController();
+            pc.setTarget(targetUsername, UserSession.role,
+                    () -> rootStackPane.getChildren().remove(profileRoot));
+            rootStackPane.getChildren().add(profileRoot);
+            pc.loadPublicProfile();
+        } catch (Exception e) { e.printStackTrace(); }
+    }
+
+    // ==========================================
+    // TRANG CÁ NHÂN
+    // ==========================================
+    @FXML
+    void handleOpenProfile(ActionEvent event) {
+        try {
+            FXMLLoader loader = new FXMLLoader(
+                    getClass().getResource("/com/uet/auction/client/view/ProfilePage.fxml"));
+            Parent profileRoot = loader.load();
+
+            // Phủ toàn bộ màn hình hiện tại — không đổi scene, không resize cửa sổ
+            if (profileRoot instanceof javafx.scene.layout.Region r) {
+                r.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+                r.setPrefSize(javafx.scene.layout.Region.USE_COMPUTED_SIZE,
+                              javafx.scene.layout.Region.USE_COMPUTED_SIZE);
+            }
+            rootStackPane.getChildren().add(profileRoot);
+
+            com.uet.auction.client.controller.ProfileController pc = loader.getController();
+            pc.setOnClose(() -> {
+                rootStackPane.getChildren().remove(profileRoot);
+                // Khởi động lại timers
+                autoUpdateTimeline = new Timeline(
+                        new javafx.animation.KeyFrame(javafx.util.Duration.seconds(2), e -> {
+                            loadMyItems();
+                            loadSellerBalance();
+                        }));
+                autoUpdateTimeline.setCycleCount(Timeline.INDEFINITE);
+                autoUpdateTimeline.play();
+            });
+        } catch (Exception e) { e.printStackTrace(); }
     }
 
     // ==========================================
@@ -830,6 +892,7 @@ public class SellerController implements Initializable {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/uet/auction/client/view/Login.fxml"));
             Parent root = loader.load();
             Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
+            stage.setMaximized(false);
             stage.setScene(new Scene(root));
             stage.setTitle("BIDDINGXXX - Đăng nhập");
             stage.centerOnScreen();
@@ -1033,17 +1096,23 @@ public class SellerController implements Initializable {
         lblName.setStyle("-fx-text-fill: white; -fx-font-weight: bold;");
 
         String priceText;
-        try { priceText = String.format("%,d đ", Long.parseLong(info[2].trim())); }
+        try { priceText = String.format("%,d đ", Long.parseLong(info[2].trim())).replace(",", "."); }
         catch (NumberFormatException ex) { priceText = info[2] + " đ"; }
         Label lblPrice = new Label(priceText);
         lblPrice.setPrefWidth(130);
         lblPrice.setAlignment(Pos.CENTER_RIGHT);
         lblPrice.setStyle("-fx-text-fill: " + (isSuccess ? "#4ade80" : "#8c8c8c") + "; -fx-font-weight: 900;");
 
-        Label lblWinner = new Label(isSuccess ? info[3] : "---");
+        String winnerName = isSuccess ? info[3] : "---";
+        Label lblWinner = new Label(winnerName);
         lblWinner.setPrefWidth(120);
         lblWinner.setAlignment(Pos.CENTER);
-        lblWinner.setStyle("-fx-text-fill: #ffb4a8; -fx-font-weight: bold;");
+        lblWinner.setStyle("-fx-text-fill: #ffb4a8; -fx-font-weight: bold;" +
+                           (isSuccess ? " -fx-cursor: hand;" : ""));
+        if (isSuccess) {
+            final String w = winnerName;
+            lblWinner.setOnMouseClicked(e -> openPublicProfile(w));
+        }
 
         Label lblStatus = new Label(isSuccess ? "✅ THÀNH CÔNG" : "❌ THẤT BẠI");
         lblStatus.setPrefWidth(105);
@@ -1138,7 +1207,9 @@ public class SellerController implements Initializable {
                                 Label lblBidder = new Label(bidder);
                                 lblBidder.setPrefWidth(160);
                                 HBox.setHgrow(lblBidder, javafx.scene.layout.Priority.ALWAYS);
-                                lblBidder.setStyle("-fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 12px;");
+                                lblBidder.setStyle("-fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 12px; -fx-cursor: hand;");
+                                final String bd = bidder;
+                                lblBidder.setOnMouseClicked(ev -> openPublicProfile(bd));
 
                                 String priceFormatted;
                                 try { priceFormatted = String.format("%,d đ", Long.parseLong(price)).replace(",", "."); }
@@ -1374,10 +1445,16 @@ public class SellerController implements Initializable {
         lblPrice.setAlignment(Pos.CENTER_RIGHT);
         lblPrice.setStyle("-fx-text-fill: #4ade80; -fx-font-weight: 900;");
 
-        Label lblWinner = new Label(info.length > 3 ? info[3] : "---");
+        String topWinner = info.length > 3 ? info[3] : "---";
+        Label lblWinner = new Label(topWinner);
         lblWinner.setPrefWidth(115);
         lblWinner.setAlignment(Pos.CENTER);
-        lblWinner.setStyle("-fx-text-fill: #ffb4a8; -fx-font-weight: bold; -fx-font-size: 11px;");
+        lblWinner.setStyle("-fx-text-fill: #ffb4a8; -fx-font-weight: bold; -fx-font-size: 11px;" +
+                           (!topWinner.equals("---") ? " -fx-cursor: hand;" : ""));
+        if (!topWinner.equals("---")) {
+            final String tw = topWinner;
+            lblWinner.setOnMouseClicked(e -> openPublicProfile(tw));
+        }
 
         row.getChildren().addAll(lblRank, lblName, lblPrice, lblWinner);
         return row;
@@ -1478,8 +1555,7 @@ public class SellerController implements Initializable {
             msg.setStyle("-fx-text-fill: " + fg + "; -fx-font-weight: 900; -fx-font-size: 12px;");
             msg.setWrapText(true);
             toast.getChildren().addAll(icon, msg);
-            StackPane.setAlignment(toast, javafx.geometry.Pos.BOTTOM_CENTER);
-            StackPane.setMargin(toast, new javafx.geometry.Insets(0, 0, 30, 0));
+            StackPane.setAlignment(toast, javafx.geometry.Pos.CENTER);
             rootStackPane.getChildren().add(toast);
             Timeline dismiss = new Timeline(new KeyFrame(javafx.util.Duration.seconds(3),
                     e -> rootStackPane.getChildren().remove(toast)));
@@ -1582,7 +1658,7 @@ public class SellerController implements Initializable {
             }
 
             if (lblResultProd != null) lblResultProd.setText(productName);
-            if (lblResultPrice != null) lblResultPrice.setText(String.format("%,d VNĐ", price));
+            if (lblResultPrice != null) lblResultPrice.setText(String.format("%,d VNĐ", price).replace(",", "."));
             if (lblResultExtra != null) lblResultExtra.setText(extra);
 
             popupRoot.setMaxSize(520, Region.USE_PREF_SIZE);
@@ -1606,6 +1682,7 @@ public class SellerController implements Initializable {
             Label lblTitle = (Label) popupContent.lookup("#lblPopupTitle");
             Label lblCurrentBal = (Label) popupContent.lookup("#lblCurrentBalance");
             TextField txtAmount = (TextField) popupContent.lookup("#txtPopupAmount");
+            @SuppressWarnings("unchecked")
             ComboBox<String> cbMethod = (ComboBox<String>) popupContent.lookup("#cbPaymentMethod");
             Button btnConfirm = (Button) popupContent.lookup("#btnPopupConfirm");
             Button btnCancel = (Button) popupContent.lookup("#btnPopupCancel");

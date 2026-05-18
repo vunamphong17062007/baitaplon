@@ -55,18 +55,34 @@ public class ChatDAO {
     }
 
     // Admin: danh sách user đã nhắn tin, sắp xếp theo tin nhắn mới nhất
+    // Format mỗi entry: username|role|lastMessage
     public String getChatUserList() {
         StringBuilder sb = new StringBuilder();
-        String sql = "SELECT chat_user, MAX(sent_at) as last_time " +
-                     "FROM (SELECT CASE WHEN sender_username = 'ADMIN' THEN receiver_username " +
+        String sql = "SELECT t.chat_user, COALESCE(u.role,'BIDDER') as role, " +
+                     "MAX(t.sent_at) as last_time, " +
+                     "(SELECT m.message FROM chat_messages m " +
+                     " WHERE (m.sender_username=t.chat_user AND m.receiver_username='ADMIN') " +
+                     "    OR (m.sender_username='ADMIN' AND m.receiver_username=t.chat_user) " +
+                     " ORDER BY m.sent_at DESC LIMIT 1) as last_msg " +
+                     "FROM (SELECT CASE WHEN sender_username='ADMIN' THEN receiver_username " +
                      "                  ELSE sender_username END as chat_user, sent_at " +
                      "      FROM chat_messages) t " +
-                     "GROUP BY chat_user ORDER BY last_time DESC";
+                     "LEFT JOIN users u ON u.username = t.chat_user " +
+                     "GROUP BY t.chat_user, u.role ORDER BY last_time DESC";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql);
              ResultSet rs = stmt.executeQuery()) {
             while (rs.next()) {
-                sb.append(rs.getString("chat_user")).append(";");
+                String username = rs.getString("chat_user");
+                String role     = rs.getString("role");
+                String lastMsg  = rs.getString("last_msg");
+                if (lastMsg == null) lastMsg = "";
+                // Truncate last message for preview
+                lastMsg = lastMsg.replace("|","~").replace(";",",");
+                if (lastMsg.length() > 30) lastMsg = lastMsg.substring(0, 27) + "...";
+                sb.append(username).append("|")
+                  .append(role).append("|")
+                  .append(lastMsg).append(";");
             }
         } catch (Exception e) { e.printStackTrace(); }
         return sb.toString();

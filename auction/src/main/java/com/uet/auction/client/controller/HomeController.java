@@ -18,12 +18,10 @@ import javafx.fxml.FXMLLoader;
 import javafx.fxml.Initializable;
 import javafx.geometry.Pos;
 import javafx.scene.Parent;
-import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
-import javafx.stage.Stage;
 import javafx.collections.FXCollections;
 
 public class HomeController implements Initializable {
@@ -72,6 +70,7 @@ public class HomeController implements Initializable {
     @FXML
     private HBox btnMenuHistory;
     @FXML private HBox btnMenuSupport;
+    @FXML private HBox btnMenuProfile;
     @FXML private VBox chatPane;
     @FXML private VBox vboxChatMessages;
     @FXML private javafx.scene.control.ScrollPane chatScrollPane;
@@ -209,7 +208,8 @@ public class HomeController implements Initializable {
                                 }
 
                                 // Nếu qua được bộ lọc thì tiến hành vẽ thẻ
-                                HBox card = createAuctionCard(id, p[1], Long.parseLong(p[2]), p[3], p[4], p[5], p[6]);
+                                String seller = p.length > 7 ? p[7] : "";
+                                HBox card = createAuctionCard(id, p[1], Long.parseLong(p[2]), p[3], p[4], p[5], p[6], seller);
                                 vboxAuctionList.getChildren().add(card);
                             }
                         }
@@ -229,7 +229,7 @@ public class HomeController implements Initializable {
 
     // --- CẬP NHẬT HÀM: Thêm tham số ID và Gắn sự kiện Click chuột ---
     private HBox createAuctionCard(int id, String name, long price, String time, String imagePath, String category,
-            String details) {
+            String details, String seller) {
         HBox card = new HBox(20);
         card.getStyleClass().add("auction-card");
         card.setAlignment(Pos.CENTER_LEFT);
@@ -290,6 +290,27 @@ public class HomeController implements Initializable {
         HBox.setHgrow(info, Priority.ALWAYS);
         Label lblName = new Label(name.toUpperCase());
         lblName.setStyle("-fx-text-fill: white; -fx-font-size: 20px; -fx-font-weight: 900;");
+
+        // Tên người bán
+        HBox sellerRow = new HBox(6);
+        sellerRow.setAlignment(Pos.CENTER_LEFT);
+        Label lblSellerIcon = new Label("🏪");
+        lblSellerIcon.setStyle("-fx-font-size: 11px;");
+        Label lblSellerLabel = new Label("Người bán:");
+        lblSellerLabel.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 10px; -fx-font-weight: bold;");
+        Label lblSellerName = new Label(seller.isEmpty() ? "---" : seller);
+        lblSellerName.setStyle(
+                "-fx-text-fill: #fb923c;" +
+                "-fx-font-size: 11px;" +
+                "-fx-font-weight: 900;" +
+                "-fx-background-color: rgba(251,146,60,0.12);" +
+                "-fx-padding: 2 8;" +
+                "-fx-background-radius: 8;" +
+                "-fx-cursor: hand;");
+        if (!seller.isEmpty()) {
+            lblSellerName.setOnMouseClicked(e -> { e.consume(); openPublicProfile(seller); });
+        }
+        sellerRow.getChildren().addAll(lblSellerIcon, lblSellerLabel, lblSellerName);
 
         HBox priceTime = new HBox(40);
         VBox vPrice = new VBox();
@@ -352,7 +373,7 @@ public class HomeController implements Initializable {
         // ==========================================
 
         priceTime.getChildren().addAll(vPrice, vTime);
-        info.getChildren().addAll(lblName, priceTime);
+        info.getChildren().addAll(lblName, sellerRow, priceTime);
 
         // 3. Nút
         Button btnDetail = new Button("XEM\nCHI TIẾT");
@@ -444,8 +465,7 @@ public class HomeController implements Initializable {
             msg.setStyle("-fx-text-fill: white; -fx-font-size: 13px; -fx-font-weight: bold; -fx-wrap-text: true;");
             msg.setMaxWidth(420);
             toast.getChildren().addAll(icon, msg);
-            StackPane.setAlignment(toast, Pos.BOTTOM_CENTER);
-            StackPane.setMargin(toast, new javafx.geometry.Insets(0, 0, 30, 0));
+            StackPane.setAlignment(toast, Pos.CENTER);
             rootStackPane.getChildren().add(toast);
             Timeline dismiss = new Timeline(new KeyFrame(Duration.seconds(3), e -> rootStackPane.getChildren().remove(toast)));
             dismiss.play();
@@ -567,8 +587,8 @@ public class HomeController implements Initializable {
             javafx.stage.Stage stage = (javafx.stage.Stage) ((javafx.scene.Node) event.getSource()).getScene()
                     .getWindow();
 
-            javafx.scene.Scene scene = new javafx.scene.Scene(root);
-            stage.setScene(scene);
+            stage.setMaximized(false);
+            stage.setScene(new javafx.scene.Scene(root));
             stage.setTitle("BIDDINGXXX - Đăng nhập hệ thống");
             stage.centerOnScreen();
 
@@ -668,7 +688,7 @@ public class HomeController implements Initializable {
                             String[] info = bid.split(",");
                             if (info.length >= 3) {
                                 String bidder = info[0];
-                                String price = String.format("%,d", Long.parseLong(info[1])) + " VNĐ";
+                                String price = String.format("%,d", Long.parseLong(info[1])).replace(",", ".") + " VNĐ";
                                 String time = info[2]; // Có dạng "HH:mm:ss dd/MM/yyyy"
 
                                 // Khung của 1 dòng lịch sử
@@ -688,10 +708,11 @@ public class HomeController implements Initializable {
 
                                 // Cột 2: Tên người đặt giá
                                 Label lblBidder = new Label(bidder);
-                                lblBidder.setStyle("-fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 12px;");
+                                lblBidder.setStyle("-fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 12px; -fx-cursor: hand;");
                                 lblBidder.setMaxWidth(Double.MAX_VALUE);
-                                HBox.setHgrow(lblBidder, Priority.ALWAYS); // Ép cột này dãn ra để đẩy giá tiền sang
-                                                                           // phải
+                                HBox.setHgrow(lblBidder, Priority.ALWAYS);
+                                final String bidderName = bidder;
+                                lblBidder.setOnMouseClicked(ev -> openPublicProfile(bidderName));
 
                                 // Cột 3: Giá tiền
                                 Label lblPrice = new Label(price);
@@ -908,9 +929,10 @@ public class HomeController implements Initializable {
             hboxTabs.setManaged(false);
         }
 
-        // 🔴 ĐÃ SỬA: Ẩn TOÀN BỘ cột bên phải khi mới vào Lịch sử
+        // Ẩn cột bên phải khi không ở Trang chủ
         if (vboxRightPanel != null) {
             vboxRightPanel.setVisible(false);
+            vboxRightPanel.setManaged(false);
         }
 
         loadParticipatedHistory();
@@ -982,7 +1004,7 @@ public class HomeController implements Initializable {
         lblName.setStyle("-fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 14px;");
         Label lblTime = new Label("Kết thúc lúc: " + endTime);
         lblTime.setStyle("-fx-text-fill: #aaa; -fx-font-size: 11px;");
-        Label lblMyBid = new Label("Giá bạn đã cược: " + String.format("%,d", Long.parseLong(myBid)) + "đ");
+        Label lblMyBid = new Label("Giá bạn đã cược: " + String.format("%,d", Long.parseLong(myBid)).replace(",", ".") + "đ");
         lblMyBid.setStyle("-fx-text-fill: #38bdf8; -fx-font-weight: bold;");
         infoBox.getChildren().addAll(lblName, lblTime, lblMyBid);
 
@@ -1117,8 +1139,10 @@ public class HomeController implements Initializable {
         }
 
         // --- KHÔI PHỤC TOÀN BỘ TRẠNG THÁI CỘT PHẢI ---
-        if (vboxRightPanel != null)
-            vboxRightPanel.setVisible(true); // Đảm bảo cột phải luôn hiện ở trang chủ
+        if (vboxRightPanel != null) {
+            vboxRightPanel.setVisible(true);
+            vboxRightPanel.setManaged(true);
+        }
         if (lblRightPanelTitle != null)
             lblRightPanelTitle.setText("BẢNG ĐIỀU KHIỂN ĐẶT GIÁ");
         if (lblRightSessionId != null)
@@ -1165,10 +1189,105 @@ public class HomeController implements Initializable {
     }
 
     private void resetSidebarStyles() {
-        btnMenuHome.setStyle("-fx-background-color: transparent; -fx-padding: 10; -fx-cursor: hand;");
-        btnMenuHistory.setStyle("-fx-background-color: transparent; -fx-padding: 10; -fx-cursor: hand;");
-        if (btnMenuSupport != null)
-            btnMenuSupport.setStyle("-fx-background-color: transparent; -fx-padding: 10; -fx-cursor: hand;");
+        String def = "-fx-background-color: transparent; -fx-padding: 10; -fx-cursor: hand;";
+        btnMenuHome.setStyle(def);
+        btnMenuHistory.setStyle(def);
+        if (btnMenuSupport != null)  btnMenuSupport.setStyle(def);
+        if (btnMenuProfile != null)  btnMenuProfile.setStyle(def);
+    }
+
+    @FXML
+    void handleMenuProfileClick(javafx.scene.input.MouseEvent event) {
+        try {
+            // Lưu lại trạng thái màn hình hiện tại trước khi mở profile
+            final String savedScreen = currentScreen;
+
+            if (balanceTimer != null) balanceTimer.stop();
+            if (auctionTimer != null) auctionTimer.stop();
+            if (chatRefreshTimer != null) chatRefreshTimer.stop();
+
+            FXMLLoader loader = new FXMLLoader(
+                    getClass().getResource("/com/uet/auction/client/view/ProfilePage.fxml"));
+            Parent profileRoot = loader.load();
+
+            // Phủ toàn bộ màn hình hiện tại (không đổi scene, không resize cửa sổ)
+            if (profileRoot instanceof javafx.scene.layout.Region r) {
+                r.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+                r.setPrefSize(javafx.scene.layout.Region.USE_COMPUTED_SIZE,
+                              javafx.scene.layout.Region.USE_COMPUTED_SIZE);
+            }
+            rootStackPane.getChildren().add(profileRoot);
+            resetSidebarStyles();
+            if (btnMenuProfile != null)
+                btnMenuProfile.setStyle("-fx-background-color: #D00000; -fx-padding: 10; -fx-cursor: hand;");
+
+            // Callback đóng overlay: khôi phục đúng màn hình trước đó
+            com.uet.auction.client.controller.ProfileController pc = loader.getController();
+            pc.setOnClose(() -> {
+                rootStackPane.getChildren().remove(profileRoot);
+                restoreAfterProfile(savedScreen);
+            });
+        } catch (Exception e) { e.printStackTrace(); }
+    }
+
+    // ============================================================
+    // MỞ TRANG CÁ NHÂN CÔNG KHAI (bấm vào tên người dùng)
+    // ============================================================
+    void openPublicProfile(String targetUsername) {
+        if (targetUsername == null || targetUsername.isEmpty() || targetUsername.equals("---")) return;
+        if (targetUsername.equals(UserSession.currentUser)) {
+            // Bấm vào chính mình → mở trang cá nhân riêng
+            handleMenuProfileClick(null);
+            return;
+        }
+        try {
+            javafx.fxml.FXMLLoader loader = new javafx.fxml.FXMLLoader(
+                    getClass().getResource("/com/uet/auction/client/view/PublicProfilePage.fxml"));
+            javafx.scene.Parent profileRoot = loader.load();
+            if (profileRoot instanceof javafx.scene.layout.Region r) {
+                r.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+                r.setPrefSize(javafx.scene.layout.Region.USE_COMPUTED_SIZE,
+                              javafx.scene.layout.Region.USE_COMPUTED_SIZE);
+            }
+            PublicProfileController pc = loader.getController();
+            pc.setTarget(targetUsername, UserSession.role,
+                    () -> rootStackPane.getChildren().remove(profileRoot));
+            rootStackPane.getChildren().add(profileRoot);
+            pc.loadPublicProfile();
+        } catch (Exception e) { e.printStackTrace(); }
+    }
+
+    /** Khôi phục màn hình đúng sau khi đóng profile overlay */
+    private void restoreAfterProfile(String savedScreen) {
+        resetSidebarStyles();
+        switch (savedScreen) {
+            case "CHAT":
+                // Quay về trang hỗ trợ
+                if (btnMenuSupport != null)
+                    btnMenuSupport.setStyle("-fx-background-color: #D00000; -fx-padding: 10; -fx-cursor: hand;");
+                chatRefreshTimer = new Timeline(new KeyFrame(Duration.seconds(3), ev -> loadChatMessages()));
+                chatRefreshTimer.setCycleCount(Timeline.INDEFINITE);
+                chatRefreshTimer.play();
+                break;
+            case "HISTORY":
+                // Quay về lịch sử đấu giá
+                if (btnMenuHistory != null)
+                    btnMenuHistory.setStyle("-fx-background-color: #D00000; -fx-padding: 10; -fx-cursor: hand;");
+                break;
+            default:
+                // Quay về trang chủ (HOME)
+                currentScreen = "HOME";
+                if (btnMenuHome != null)
+                    btnMenuHome.setStyle("-fx-background-color: #D00000; -fx-padding: 10; -fx-cursor: hand;");
+                if (vboxRightPanel != null) { vboxRightPanel.setVisible(true); vboxRightPanel.setManaged(true); }
+                balanceTimer = new Timeline(new KeyFrame(Duration.seconds(2), e -> loadBalanceRealTime()));
+                balanceTimer.setCycleCount(Timeline.INDEFINITE);
+                balanceTimer.play();
+                auctionTimer = new Timeline(new KeyFrame(Duration.seconds(2), e -> loadLiveAuctions()));
+                auctionTimer.setCycleCount(Timeline.INDEFINITE);
+                auctionTimer.play();
+                break;
+        }
     }
 
     @FXML
@@ -1181,7 +1300,7 @@ public class HomeController implements Initializable {
         if (hboxTabs != null) { hboxTabs.setVisible(false); hboxTabs.setManaged(false); }
         if (hboxCatFilters != null) { hboxCatFilters.setVisible(false); hboxCatFilters.setManaged(false); }
         if (scrollAuctionList != null) { scrollAuctionList.setVisible(false); scrollAuctionList.setManaged(false); }
-        if (vboxRightPanel != null) { vboxRightPanel.setVisible(false); }
+        if (vboxRightPanel != null) { vboxRightPanel.setVisible(false); vboxRightPanel.setManaged(false); }
         if (chatPane != null) { chatPane.setVisible(true); chatPane.setManaged(true); }
         if (chatRefreshTimer != null) chatRefreshTimer.stop();
         chatRefreshTimer = new Timeline(new KeyFrame(Duration.seconds(3), ev -> loadChatMessages()));
@@ -1353,7 +1472,7 @@ public class HomeController implements Initializable {
             }
 
             if (lblResultProd != null) lblResultProd.setText(productName);
-            if (lblResultPrice != null) lblResultPrice.setText(String.format("%,d VNĐ", price));
+            if (lblResultPrice != null) lblResultPrice.setText(String.format("%,d VNĐ", price).replace(",", "."));
             if (lblResultExtra != null) lblResultExtra.setText(extra);
 
             popupRoot.setMaxSize(520, javafx.scene.layout.Region.USE_PREF_SIZE);

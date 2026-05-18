@@ -27,9 +27,9 @@ Ba role riêng biệt: **Bidder** (đặt giá) · **Seller** (bán hàng) · **
 
 | Role | Tính năng chính |
 |---|---|
-| **Bidder** | Xem sàn đấu giá · Đặt giá real-time · Lưu sản phẩm yêu thích · Nạp/rút tiền · Chat hỗ trợ |
-| **Seller** | Đăng sản phẩm (5 danh mục) · Quản lý phiên · Yêu cầu kết thúc sớm · Thống kê doanh thu · Chat hỗ trợ |
-| **Admin** | Duyệt sản phẩm · Duyệt tài chính · Xóa phiên (hoàn tiền) · Quản lý users · Chat với tất cả users |
+| **Bidder** | Xem sàn đấu giá · Đặt giá real-time · Lưu sản phẩm yêu thích · Nạp/rút tiền · Chat hỗ trợ · Trang cá nhân · Xem profile công khai |
+| **Seller** | Đăng sản phẩm (5 danh mục) · Quản lý phiên · Yêu cầu kết thúc sớm · Thống kê doanh thu · Chat hỗ trợ · Trang cá nhân · Xem profile công khai |
+| **Admin** | Duyệt sản phẩm · Duyệt tài chính · Xóa phiên (hoàn tiền) · Quản lý users · Chat với tất cả users · Xem full profile của mọi user |
 
 ---
 
@@ -195,6 +195,27 @@ classDiagram
         +sendMessage(sender, receiver, msg) boolean
         +getMessagesForUser(username) String
         +getChatUserList() String
+    }
+
+    class ProfileController {
+        -String previousDashboard
+        -Runnable onCloseCallback
+        -boolean editMode
+        +setOnClose(Runnable) void
+        +openAs(targetUsername, onClose) void
+        +handleBack(ActionEvent) void
+        +handleEditToggle(ActionEvent) void
+        +handleSaveProfile(ActionEvent) void
+        +handleChangeAvatar() void
+    }
+
+    class PublicProfileController {
+        -String targetUsername
+        -String viewerRole
+        -Runnable onCloseCallback
+        +setTarget(username, role, onClose) void
+        +loadPublicProfile() void
+        +handleBack(ActionEvent) void
     }
 
     class DatabaseConnection {
