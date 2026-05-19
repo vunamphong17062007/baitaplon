@@ -192,19 +192,6 @@ public class ReportUtils {
     }
 
     private static void showToast(StackPane root, boolean ok, String msg) {
-        Label toast = new Label(msg);
-        toast.setStyle("-fx-background-color: " + (ok ? "#0d1f0d" : "#2d0505") + ";" +
-                       "-fx-text-fill: " + (ok ? "#4ade80" : "#D00000") + ";" +
-                       "-fx-font-weight: 900; -fx-font-size: 13px;" +
-                       "-fx-border-color: " + (ok ? "#4ade80" : "#D00000") + ";" +
-                       "-fx-border-width: 3px; -fx-padding: 12 24;" +
-                       "-fx-effect: dropshadow(one-pass-box,black,0,1.0,4,4);");
-        StackPane.setAlignment(toast, Pos.BOTTOM_CENTER);
-        StackPane.setMargin(toast, new javafx.geometry.Insets(0, 0, 30, 0));
-        root.getChildren().add(toast);
-        javafx.animation.Timeline dismiss = new javafx.animation.Timeline(
-                new javafx.animation.KeyFrame(javafx.util.Duration.seconds(4),
-                        e -> root.getChildren().remove(toast)));
-        dismiss.play();
+        UIHelper.showNotificationPopup(root, ok, msg);
     }
 }

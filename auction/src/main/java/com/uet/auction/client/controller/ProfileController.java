@@ -233,28 +233,7 @@ public class ProfileController implements Initializable {
     // LOAD AVATAR
     // ════════════════════════════════════════════
     private void loadAvatar(String username) {
-        new Thread(() -> {
-            try (java.net.Socket socket = com.uet.auction.client.ServerConfig.connect();
-                 PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
-                 BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
-                out.println("GET_AVATAR;" + username);
-                String response = in.readLine();
-                if (response != null && response.startsWith("SUCCESS;")) {
-                    String b64 = response.substring(8);
-                    byte[] bytes = java.util.Base64.getDecoder().decode(b64);
-                    Platform.runLater(() -> {
-                        try {
-                            Image img = new Image(new ByteArrayInputStream(bytes));
-                            imgAvatar.setImage(img);
-                        } catch (Exception ignored) {}
-                    });
-                } else {
-                    Platform.runLater(this::setDefaultAvatar);
-                }
-            } catch (Exception e) {
-                Platform.runLater(this::setDefaultAvatar);
-            }
-        }).start();
+        UIHelper.loadAvatarAsync(username, imgAvatar, null, this::setDefaultAvatar);
     }
 
     private void setDefaultAvatar() {
@@ -294,9 +273,7 @@ public class ProfileController implements Initializable {
                     if (response == null || !response.startsWith("SUCCESS;")) return;
                     String data = response.substring(8);
                     if (data.isEmpty()) {
-                        Label lbl = new Label("Chưa có hoạt động nào.");
-                        lbl.setStyle("-fx-text-fill: #555; -fx-font-size: 12px; -fx-font-style: italic; -fx-padding: 10px;");
-                        vboxActivity.getChildren().add(lbl);
+                        vboxActivity.getChildren().add(UIHelper.createEmptyState("Chưa có hoạt động nào."));
                         return;
                     }
 
@@ -775,72 +752,6 @@ public class ProfileController implements Initializable {
     // NOTIFICATION POPUP — thành công / thất bại
     // ════════════════════════════════════════════
     private void showToast(boolean success, String message) {
-        String accentColor = success ? "#4ade80" : "#D00000";
-        String headerBg    = success ? "#0d1f0d" : "#2d0505";
-        String textColor   = success ? "#0d1f0d" : "white";
-        String iconText    = success ? "✔" : "✕";
-        String titleText   = success ? "THÀNH CÔNG" : "THẤT BẠI";
-
-        // Root popup
-        VBox popup = new VBox(0);
-        popup.setMaxSize(360, javafx.scene.layout.Region.USE_PREF_SIZE);
-        popup.setStyle("-fx-background-color: #1a1a2e; -fx-border-color: black;" +
-                       "-fx-border-width: 3px;" +
-                       "-fx-effect: dropshadow(one-pass-box,black,0,1.0,8,8);");
-
-        // Header
-        VBox header = new VBox(6);
-        header.setAlignment(Pos.CENTER);
-        header.setStyle("-fx-background-color: " + headerBg +
-                        "; -fx-border-color: black; -fx-border-width: 0 0 3px 0; -fx-padding: 20px;");
-        Label lblIcon = new Label(iconText);
-        lblIcon.setStyle("-fx-font-size: 36px; -fx-text-fill: " + accentColor + ";");
-        Label lblTag = new Label(titleText);
-        lblTag.setStyle("-fx-background-color: " + accentColor + "; -fx-text-fill: " + textColor +
-                        "; -fx-font-weight: 900; -fx-font-size: 11px; -fx-padding: 3 12;");
-        header.getChildren().addAll(lblIcon, lblTag);
-
-        // Body
-        VBox body = new VBox(0);
-        body.setAlignment(Pos.CENTER);
-        body.setStyle("-fx-padding: 18px 22px;");
-        Label lblMsg = new Label(message);
-        lblMsg.setStyle("-fx-text-fill: white; -fx-font-size: 13px; -fx-font-weight: bold;");
-        lblMsg.setWrapText(true);
-        lblMsg.setAlignment(Pos.CENTER);
-        lblMsg.setMaxWidth(Double.MAX_VALUE);
-        body.getChildren().add(lblMsg);
-
-        // Footer
-        HBox footer = new HBox();
-        footer.setAlignment(Pos.CENTER);
-        footer.setStyle("-fx-background-color: #070c24; -fx-border-color: black;" +
-                        "-fx-border-width: 3px 0 0 0; -fx-padding: 12px;");
-        Button btnClose = new Button("✔  ĐÃ HIỂU");
-        btnClose.setStyle("-fx-background-color: " + accentColor + "; -fx-text-fill: " + textColor +
-                          "; -fx-font-weight: 900; -fx-font-size: 12px;" +
-                          "-fx-border-color: black; -fx-border-width: 3px;" +
-                          "-fx-padding: 8 32; -fx-cursor: hand;");
-        footer.getChildren().add(btnClose);
-
-        // Bottom bar
-        javafx.scene.layout.Region bar = new javafx.scene.layout.Region();
-        bar.setPrefHeight(6);
-        bar.setStyle("-fx-background-color: linear-gradient(to right, black, " + accentColor + ", black);");
-
-        popup.getChildren().addAll(header, body, footer, bar);
-
-        // Dimmer overlay
-        StackPane dimmer = new StackPane(popup);
-        dimmer.setAlignment(Pos.CENTER);
-        dimmer.setStyle("-fx-background-color: rgba(0,0,0,0.6);");
-        rootStackPane.getChildren().add(dimmer);
-
-        // Đóng khi bấm nút hoặc tự đóng sau 3 giây
-        btnClose.setOnAction(e -> rootStackPane.getChildren().remove(dimmer));
-        javafx.animation.Timeline autoClose = new javafx.animation.Timeline(
-                new javafx.animation.KeyFrame(javafx.util.Duration.seconds(3),
-                        e -> rootStackPane.getChildren().remove(dimmer)));
-        autoClose.play();
+        UIHelper.showNotificationPopup(rootStackPane, success, message);
     }
 }

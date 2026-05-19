@@ -103,6 +103,31 @@ public abstract class BaseController implements Initializable {
     }
 
     // ═══════════════════════════════════════════
+    // SERVER COMMUNICATION
+    // ═══════════════════════════════════════════
+
+    /**
+     * Gửi lệnh lên server và trả về response string.
+     * Dùng từ bên trong Thread (blocking).
+     * Trả về "" nếu lỗi kết nối hoặc server không phản hồi.
+     *
+     * Thay thế boilerplate 3-dòng Socket+PrintWriter+BufferedReader
+     * lặp lại 50+ lần trong các controller.
+     */
+    protected static String sendToServer(String command) {
+        try (java.net.Socket socket = com.uet.auction.client.ServerConfig.connect();
+             java.io.PrintWriter out = new java.io.PrintWriter(socket.getOutputStream(), true);
+             java.io.BufferedReader in = new java.io.BufferedReader(
+                     new java.io.InputStreamReader(socket.getInputStream()))) {
+            out.println(command);
+            String response = in.readLine();
+            return response != null ? response : "";
+        } catch (Exception e) {
+            return ""; // empty = thất bại, caller kiểm tra startsWith("SUCCESS")
+        }
+    }
+
+    // ═══════════════════════════════════════════
     // DEFAULT INITIALIZE — Subclass override khi cần
     // ═══════════════════════════════════════════
 

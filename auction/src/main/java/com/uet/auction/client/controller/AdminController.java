@@ -208,11 +208,7 @@ public class AdminController extends BaseController {
     }
 
     private void setNavActive(Button active) {
-        for (Button b : new Button[]{btnNavOverview, btnNavAuctions, btnNavPayments, btnNavChat}) {
-            if (b == null) continue;
-            b.getStyleClass().removeAll("neo-btn-red", "neo-btn-dark");
-            b.getStyleClass().add(b == active ? "neo-btn-red" : "neo-btn-dark");
-        }
+        UIHelper.setNavActive(active, btnNavOverview, btnNavAuctions, btnNavPayments, btnNavChat);
     }
 
     private void setRightPanel(boolean show) {
@@ -768,11 +764,7 @@ public class AdminController extends BaseController {
     }
 
     private void setCatNavActive(Button active) {
-        for (Button b : new Button[]{btnCatAll, btnCatVehicle, btnCatElec, btnCatArt, btnCatAntique}) {
-            if (b == null) continue;
-            b.getStyleClass().removeAll("neo-btn-red", "neo-btn-dark");
-            b.getStyleClass().add(b == active ? "neo-btn-red" : "neo-btn-dark");
-        }
+        UIHelper.setNavActive(active, btnCatAll, btnCatVehicle, btnCatElec, btnCatArt, btnCatAntique);
     }
 
     private void loadCategoryData(String filterCat) {
@@ -1481,9 +1473,7 @@ public class AdminController extends BaseController {
                     if (response == null || !response.startsWith("SUCCESS;")) return;
                     String data = response.substring(8);
                     if (data.isEmpty()) {
-                        Label lbl = new Label("Chưa có tin nhắn.");
-                        lbl.setStyle("-fx-text-fill: #555; -fx-font-size: 11px; -fx-font-style: italic;");
-                        vboxAdminChatMessages.getChildren().add(lbl);
+                        vboxAdminChatMessages.getChildren().add(UIHelper.createEmptyState("Chưa có tin nhắn."));
                         return;
                     }
                     for (String entry : data.split(";")) {
@@ -1502,22 +1492,7 @@ public class AdminController extends BaseController {
     }
 
     private VBox buildAdminChatBubble(String sender, String message, String time, boolean isAdmin) {
-        VBox bubble = new VBox(2);
-        bubble.setMaxWidth(500);
-        bubble.setStyle("-fx-padding: 8 14; -fx-background-radius: 8;" +
-                        (isAdmin ? "-fx-background-color: #1a3a1a;" : "-fx-background-color: #1a1a2e;"));
-        Label lblSender = new Label(sender);
-        lblSender.setStyle("-fx-text-fill: " + (isAdmin ? "#4ade80" : "#60a5fa") +
-                           "; -fx-font-size: 10px; -fx-font-weight: 900;");
-        Label lblMsg = new Label(message);
-        lblMsg.setStyle("-fx-text-fill: white; -fx-font-size: 13px;");
-        lblMsg.setWrapText(true); lblMsg.setMaxWidth(460);
-        Label lblTime = new Label(time);
-        lblTime.setStyle("-fx-text-fill: #555; -fx-font-size: 9px;");
-        bubble.getChildren().addAll(lblSender, lblMsg, lblTime);
-        HBox wrapper = new HBox(bubble);
-        wrapper.setAlignment(isAdmin ? Pos.CENTER_RIGHT : Pos.CENTER_LEFT);
-        return new VBox(wrapper);
+        return UIHelper.buildChatBubble(sender, message, time, isAdmin);
     }
 
     @FXML void handleSendAdminMessage(ActionEvent event) {

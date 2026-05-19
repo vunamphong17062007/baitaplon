@@ -780,9 +780,8 @@ public class SellerController extends BaseController {
                             }
                         }
                         if (vboxSellerChatMessages.getChildren().isEmpty()) {
-                            Label lbl = new Label("Chưa có tin nhắn. Hãy gửi câu hỏi!");
-                            lbl.setStyle("-fx-text-fill: #555; -fx-font-size: 11px; -fx-font-style: italic;");
-                            vboxSellerChatMessages.getChildren().add(lbl);
+                            vboxSellerChatMessages.getChildren().add(
+                                    UIHelper.createEmptyState("Chưa có tin nhắn. Hãy gửi câu hỏi!"));
                         }
                     }
                     if (sellerChatScrollPane != null) sellerChatScrollPane.setVvalue(1.0);

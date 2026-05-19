@@ -60,20 +60,7 @@ public class PublicProfileController implements Initializable {
     // LOAD AVATAR
     // ════════════════════════════════════════════
     private void loadAvatar() {
-        new Thread(() -> {
-            try (java.net.Socket socket = com.uet.auction.client.ServerConfig.connect();
-                 PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
-                 BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
-                out.println("GET_AVATAR;" + targetUsername);
-                String response = in.readLine();
-                if (response != null && response.startsWith("SUCCESS;")) {
-                    byte[] bytes = java.util.Base64.getDecoder()
-                            .decode(com.uet.auction.client.ServerConfig.payload(response));
-                    Image img = new Image(new ByteArrayInputStream(bytes));
-                    Platform.runLater(() -> { imgAvatar.setImage(img); lblInitial.setVisible(false); });
-                }
-            } catch (Exception ignored) {}
-        }).start();
+        UIHelper.loadAvatarAsync(targetUsername, imgAvatar, lblInitial, null);
     }
 
     // ════════════════════════════════════════════
@@ -201,9 +188,7 @@ public class PublicProfileController implements Initializable {
     private void buildActivityPanel(String role, String actData) {
         vboxActivity.getChildren().clear();
         if (actData.isEmpty()) {
-            Label lbl = new Label("Chưa có hoạt động nào công khai.");
-            lbl.setStyle("-fx-text-fill: #555; -fx-font-size: 11px; -fx-font-style: italic;");
-            vboxActivity.getChildren().add(lbl);
+            vboxActivity.getChildren().add(UIHelper.createEmptyState("Chưa có hoạt động nào công khai."));
             return;
         }
 

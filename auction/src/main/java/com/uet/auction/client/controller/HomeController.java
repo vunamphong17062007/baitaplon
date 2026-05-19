@@ -1311,9 +1311,8 @@ public class HomeController extends BaseController {
                             }
                         }
                         if (vboxChatMessages.getChildren().isEmpty()) {
-                            Label lbl = new Label("Chưa có tin nhắn. Hãy gửi câu hỏi!");
-                            lbl.setStyle("-fx-text-fill: #555; -fx-font-size: 11px; -fx-font-style: italic;");
-                            vboxChatMessages.getChildren().add(lbl);
+                            vboxChatMessages.getChildren().add(
+                                    UIHelper.createEmptyState("Chưa có tin nhắn. Hãy gửi câu hỏi!"));
                         }
                     }
                     if (chatScrollPane != null) chatScrollPane.setVvalue(1.0);
@@ -1347,25 +1346,7 @@ public class HomeController extends BaseController {
 
 
     private VBox buildChatBubble(String sender, String message, String time, boolean isMe) {
-        VBox bubble = new VBox(2);
-        bubble.setMaxWidth(420);
-        // isMe = tin nhắn của user → #1a1a2e (giống bubble user bên admin)
-        // !isMe = tin nhắn admin → #1a3a1a xanh lá (giống bubble admin bên admin)
-        bubble.setStyle("-fx-padding: 8 14; -fx-background-radius: 8;" +
-                        (isMe ? "-fx-background-color: #1a1a2e;" : "-fx-background-color: #1a3a1a;"));
-        Label lblSender = new Label(sender);
-        lblSender.setStyle("-fx-text-fill: " + (isMe ? "#60a5fa" : "#4ade80") +
-                           "; -fx-font-size: 10px; -fx-font-weight: 900;");
-        Label lblMsg = new Label(message);
-        lblMsg.setStyle("-fx-text-fill: white; -fx-font-size: 13px;");
-        lblMsg.setWrapText(true);
-        lblMsg.setMaxWidth(380);
-        Label lblTime = new Label(time);
-        lblTime.setStyle("-fx-text-fill: #555; -fx-font-size: 9px;");
-        bubble.getChildren().addAll(lblSender, lblMsg, lblTime);
-        HBox wrapper = new HBox(bubble);
-        wrapper.setAlignment(isMe ? Pos.CENTER_RIGHT : Pos.CENTER_LEFT);
-        return new VBox(wrapper);
+        return UIHelper.buildChatBubble(sender, message, time, isMe);
     }
 
     // ============================================================
