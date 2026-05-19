@@ -239,7 +239,7 @@ public class AdminController implements Initializable {
                         if (lblStatRevenue != null) {
                             try {
                                 long rev = Long.parseLong(revStr);
-                                lblStatRevenue.setText(String.format("%,d VNĐ", rev).replace(",", "."));
+                                lblStatRevenue.setText(UIHelper.formatVND(rev));
                             } catch (Exception e) {
                                 lblStatRevenue.setText(revStr + " VNĐ");
                             }
@@ -255,24 +255,11 @@ public class AdminController implements Initializable {
     // ==========================================
     // LOAD USERS (OVERVIEW)
     // ==========================================
-    private VBox createLoadingNode() {
-        VBox box = new VBox(10);
-        box.setAlignment(Pos.CENTER);
-        box.setStyle("-fx-padding: 40px;");
-        javafx.scene.control.ProgressIndicator pi = new javafx.scene.control.ProgressIndicator(-1.0);
-        pi.setPrefSize(32, 32);
-        pi.setStyle("-fx-accent: #D00000;");
-        Label lbl = new Label("Đang tải dữ liệu...");
-        lbl.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 12px; -fx-font-style: italic;");
-        box.getChildren().addAll(pi, lbl);
-        return box;
-    }
-
     private void loadAllUsers() {
         // Hiện loading nếu chỉ có header (index 0) mà chưa có dữ liệu
         if (vboxUserList != null && vboxUserList.getChildren().size() <= 1) {
             if (vboxUserList.getChildren().size() == 1)
-                vboxUserList.getChildren().add(createLoadingNode());
+                vboxUserList.getChildren().add(UIHelper.createLoadingNode());
         }
         new Thread(() -> {
             try (Socket socket = com.uet.auction.client.ServerConfig.connect();
@@ -402,7 +389,7 @@ public class AdminController implements Initializable {
         if (lblDetailBalance != null) {
             try {
                 long bal = Long.parseLong(balance.trim());
-                lblDetailBalance.setText(String.format("%,d VNĐ", bal).replace(",", "."));
+                lblDetailBalance.setText(UIHelper.formatVND(bal));
             } catch (Exception e) {
                 lblDetailBalance.setText(balance + " VNĐ");
             }
@@ -513,14 +500,7 @@ public class AdminController implements Initializable {
         String d1 = parts.length > 0 ? parts[0] : "---";
         String d2 = parts.length > 1 ? parts[1] : "---";
 
-        String[] labels;
-        switch (category.toUpperCase()) {
-            case "VEHICLE":     labels = new String[]{"Động cơ", "Số km"}; break;
-            case "ELECTRONICS": labels = new String[]{"Hãng", "Bảo hành (tháng)"}; break;
-            case "ART":         labels = new String[]{"Tác giả", "Năm sáng tác"}; break;
-            case "ANTIQUE":     labels = new String[]{"Thời kỳ", "Chất liệu"}; break;
-            default:            labels = new String[]{"Mô tả", "Tình trạng"}; break;
-        }
+        String[] labels = CategoryUtils.getDetailLabels(category); // delegate CategoryUtils
 
         VBox popup = new VBox(0);
         popup.setMaxSize(480, javafx.scene.layout.Region.USE_PREF_SIZE);
@@ -793,7 +773,7 @@ public class AdminController implements Initializable {
 
     private void loadCategoryData(String filterCat) {
         if (vboxCategoryList != null && vboxCategoryList.getChildren().isEmpty()) {
-            vboxCategoryList.getChildren().add(createLoadingNode());
+            vboxCategoryList.getChildren().add(UIHelper.createLoadingNode());
         }
         new Thread(() -> {
             try (Socket socket = com.uet.auction.client.ServerConfig.connect();
@@ -930,14 +910,7 @@ public class AdminController implements Initializable {
         String d2 = parts.length > 1 ? parts[1] : "---";
 
         String[] labels;
-        switch (category.toUpperCase()) {
-            case "VEHICLE":     labels = new String[]{"Động cơ", "Số km đã đi"}; break;
-            case "ELECTRONICS": labels = new String[]{"Hãng sản xuất", "Bảo hành (tháng)"}; break;
-            case "ART":         labels = new String[]{"Tác giả / Họa sĩ", "Năm sáng tác"}; break;
-            case "ANTIQUE":     labels = new String[]{"Thời kỳ / Triều đại", "Chất liệu"}; break;
-            case "GENERAL":
-            default:            labels = new String[]{"Mô tả ngắn", "Tình trạng"}; break;
-        }
+        labels = CategoryUtils.getDetailLabels(category); // delegate CategoryUtils
 
         VBox popup = new VBox(0);
         popup.setMaxSize(480, Region.USE_PREF_SIZE);
@@ -1595,12 +1568,7 @@ public class AdminController implements Initializable {
     // UTILITIES
     // ==========================================
     private String formatPrice(String priceStr) {
-        try {
-            long price = Long.parseLong(priceStr.trim());
-            return String.format("%,d đ", price).replace(",", ".");
-        } catch (Exception e) {
-            return priceStr + " đ";
-        }
+        return UIHelper.formatPrice(priceStr); // delegate sang UIHelper
     }
 
     private void showAlert(Alert.AlertType type, String title, String content) {

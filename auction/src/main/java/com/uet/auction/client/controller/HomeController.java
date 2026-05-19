@@ -114,22 +114,9 @@ public class HomeController implements Initializable {
         auctionTimer.play();
     }
 
-    private VBox createLoadingNode() {
-        VBox box = new VBox(10);
-        box.setAlignment(Pos.CENTER);
-        box.setStyle("-fx-padding: 50px;");
-        javafx.scene.control.ProgressIndicator pi = new javafx.scene.control.ProgressIndicator(-1.0);
-        pi.setPrefSize(34, 34);
-        pi.setStyle("-fx-accent: #D00000;");
-        Label lbl = new Label("Đang tải dữ liệu...");
-        lbl.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 12px; -fx-font-style: italic;");
-        box.getChildren().addAll(pi, lbl);
-        return box;
-    }
-
     private void loadLiveAuctions() {
         if (vboxAuctionList != null && vboxAuctionList.getChildren().isEmpty()) {
-            vboxAuctionList.getChildren().add(createLoadingNode());
+            vboxAuctionList.getChildren().add(UIHelper.createLoadingNode());
         }
         new Thread(() -> {
             try (Socket socket = com.uet.auction.client.ServerConfig.connect();
@@ -959,7 +946,7 @@ public class HomeController implements Initializable {
         // Luôn hiện loading vì đây là lần load tường minh (không phải timer)
         if (vboxAuctionList != null) {
             vboxAuctionList.getChildren().clear();
-            vboxAuctionList.getChildren().add(createLoadingNode());
+            vboxAuctionList.getChildren().add(UIHelper.createLoadingNode());
         }
         new Thread(() -> {
             try (Socket socket = com.uet.auction.client.ServerConfig.connect();

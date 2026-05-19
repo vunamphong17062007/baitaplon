@@ -249,22 +249,9 @@ public class SellerController implements Initializable {
     // ==========================================
     // 3. TẢI DANH SÁCH SẢN PHẨM & VẼ GIAO DIỆN
     // ==========================================
-    private VBox createLoadingNode() {
-        VBox box = new VBox(10);
-        box.setAlignment(Pos.CENTER);
-        box.setStyle("-fx-padding: 50px;");
-        javafx.scene.control.ProgressIndicator pi = new javafx.scene.control.ProgressIndicator(-1.0);
-        pi.setPrefSize(34, 34);
-        pi.setStyle("-fx-accent: #D00000;");
-        javafx.scene.control.Label lbl = new javafx.scene.control.Label("Đang tải dữ liệu...");
-        lbl.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 12px; -fx-font-style: italic;");
-        box.getChildren().addAll(pi, lbl);
-        return box;
-    }
-
     private void loadMyItems() {
         if (vboxMyItems != null && vboxMyItems.getChildren().isEmpty()) {
-            vboxMyItems.getChildren().add(createLoadingNode());
+            vboxMyItems.getChildren().add(UIHelper.createLoadingNode());
         }
         new Thread(() -> {
             try (Socket socket = com.uet.auction.client.ServerConfig.connect();
@@ -456,28 +443,9 @@ public class SellerController implements Initializable {
         }).start();
     }
 
-    private String getCategoryDisplayName(String code) {
-        if (code == null) return "Không rõ";
-        switch (code.trim()) {
-            case "VEHICLE":     return "🚗 Xe cộ";
-            case "ELECTRONICS": return "📱 Điện tử";
-            case "ART":         return "🎨 Mỹ thuật";
-            case "ANTIQUE":     return "🏺 Đồ cổ";
-            case "GENERAL":     return "📦 Khác";
-            default:            return code;
-        }
-    }
-
-    private String[] getCategoryDetailLabels(String code) {
-        if (code == null) return new String[]{"THÔNG TIN 1", "THÔNG TIN 2"};
-        switch (code.trim()) {
-            case "VEHICLE":     return new String[]{"ĐỘNG CƠ", "SỐ KM ĐÃ ĐI"};
-            case "ELECTRONICS": return new String[]{"HÃNG SẢN XUẤT", "BẢO HÀNH (Tháng)"};
-            case "ART":         return new String[]{"TÊN HỌA SĨ / TÁC GIẢ", "NĂM SÁNG TÁC"};
-            case "ANTIQUE":     return new String[]{"THỜI KỲ / TRIỀU ĐẠI", "CHẤT LIỆU"};
-            default:            return new String[]{"MÔ TẢ NGẮN", "TÌNH TRẠNG"};
-        }
-    }
+    // Delegate sang CategoryUtils — không còn switch lặp lại
+    private String getCategoryDisplayName(String code) { return CategoryUtils.getDisplayName(code); }
+    private String[] getCategoryDetailLabels(String code) { return CategoryUtils.getDetailLabels(code); }
 
     private void buildProductDetailPopup(String id, String name, String categoryCode, String specificDetails,
                                           String startPrice, String currentPrice) {
@@ -1077,7 +1045,7 @@ public class SellerController implements Initializable {
 
         lblSuccessCount.setText(String.valueOf(successCount));
         lblFailCount.setText(String.valueOf(failCount));
-        lblTotalRevenue.setText(String.format("%,d VNĐ", totalRevenue).replace(",", "."));
+        lblTotalRevenue.setText(UIHelper.formatVND(totalRevenue));
     }
 
     private HBox createHistoryRow(int stt, String[] info, boolean isSuccess) {
@@ -1328,13 +1296,13 @@ public class SellerController implements Initializable {
         });
 
         // Cập nhật KPI cards
-        lblStatTotalRevenue.setText(String.format("%,d VNĐ", totalRevenue).replace(",", "."));
+        lblStatTotalRevenue.setText(UIHelper.formatVND(totalRevenue));
         lblStatSoldCount.setText(String.valueOf(successCount));
         int rate = total > 0 ? (int) (successCount * 100.0 / total) : 0;
         lblStatSuccessRate.setText(rate + "%");
         lblStatRateDetail.setText(successCount + "/" + total + " phiên");
         long avg = successCount > 0 ? totalRevenue / successCount : 0;
-        lblStatAvgPrice.setText(String.format("%,d VNĐ", avg).replace(",", "."));
+        lblStatAvgPrice.setText(UIHelper.formatVND(avg));
 
         // Bảng top items (toàn bộ, sắp xếp theo giá)
         vboxTopItems.getChildren().clear();
@@ -1440,7 +1408,7 @@ public class SellerController implements Initializable {
         lblName.setStyle("-fx-text-fill: white; -fx-font-weight: bold;");
 
         long price = parseLongSafe(info[2]);
-        Label lblPrice = new Label(String.format("%,d đ", price).replace(",", "."));
+        Label lblPrice = new Label(UIHelper.formatPrice(price));
         lblPrice.setPrefWidth(130);
         lblPrice.setAlignment(Pos.CENTER_RIGHT);
         lblPrice.setStyle("-fx-text-fill: #4ade80; -fx-font-weight: 900;");
@@ -1658,7 +1626,7 @@ public class SellerController implements Initializable {
             }
 
             if (lblResultProd != null) lblResultProd.setText(productName);
-            if (lblResultPrice != null) lblResultPrice.setText(String.format("%,d VNĐ", price).replace(",", "."));
+            if (lblResultPrice != null) lblResultPrice.setText(UIHelper.formatVND(price));
             if (lblResultExtra != null) lblResultExtra.setText(extra);
 
             popupRoot.setMaxSize(520, Region.USE_PREF_SIZE);
