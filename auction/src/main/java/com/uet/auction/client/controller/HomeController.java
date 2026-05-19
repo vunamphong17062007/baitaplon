@@ -24,7 +24,7 @@ import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 import javafx.collections.FXCollections;
 
-public class HomeController implements Initializable {
+public class HomeController extends BaseController {
     @FXML
     private Label lblActiveCount;
     @FXML
@@ -112,6 +112,15 @@ public class HomeController implements Initializable {
         }));
         auctionTimer.setCycleCount(Timeline.INDEFINITE);
         auctionTimer.play();
+    }
+
+    @Override protected StackPane getRootStackPane() { return rootStackPane; }
+
+    @Override
+    protected void stopAllTimers() {
+        if (balanceTimer    != null) balanceTimer.stop();
+        if (auctionTimer    != null) auctionTimer.stop();
+        if (chatRefreshTimer!= null) chatRefreshTimer.stop();
     }
 
     private void loadLiveAuctions() {
@@ -573,28 +582,7 @@ public class HomeController implements Initializable {
     @FXML
     void handleLogout(javafx.event.Event event) {
         try {
-            // 🔴 TIÊU DIỆT CÁC TIẾN TRÌNH NGẦM TRƯỚC KHI CHUYỂN TRANG
-            if (balanceTimer != null) balanceTimer.stop();
-            if (auctionTimer != null) auctionTimer.stop();
-            if (chatRefreshTimer != null) chatRefreshTimer.stop();
-            // 1. Xóa sạch thông tin phiên đăng nhập
-            UserSession.currentUser = "";
-            UserSession.role = "";
-
-            // 2. Tải lại file giao diện Đăng nhập
-            javafx.fxml.FXMLLoader loader = new javafx.fxml.FXMLLoader(
-                    getClass().getResource("/com/uet/auction/client/view/Login.fxml"));
-            javafx.scene.Parent root = loader.load();
-
-            // 3. Lấy Stage hiện tại và thay thế Scene
-            // Cách lấy stage từ sự kiện ActionEvent:
-            javafx.stage.Stage stage = (javafx.stage.Stage) ((javafx.scene.Node) event.getSource()).getScene()
-                    .getWindow();
-
-            stage.setMaximized(false);
-            stage.setScene(new javafx.scene.Scene(root));
-            stage.setTitle("BIDDINGXXX - Đăng nhập hệ thống");
-            stage.centerOnScreen();
+            doLogout((javafx.scene.Node) event.getSource()); // delegate BaseController
 
             System.out.println("Đã đăng xuất thành công!");
         } catch (Exception e) {
@@ -1237,28 +1225,14 @@ public class HomeController implements Initializable {
     // ============================================================
     // MỞ TRANG CÁ NHÂN CÔNG KHAI (bấm vào tên người dùng)
     // ============================================================
-    void openPublicProfile(String targetUsername) {
-        if (targetUsername == null || targetUsername.isEmpty() || targetUsername.equals("---")) return;
-        if (targetUsername.equals(UserSession.currentUser)) {
-            // Bấm vào chính mình → mở trang cá nhân riêng
+    @Override
+    protected void openPublicProfile(String targetUsername) {
+        // Bấm vào chính mình → mở trang cá nhân riêng
+        if (targetUsername != null && targetUsername.equals(UserSession.currentUser)) {
             handleMenuProfileClick(null);
             return;
         }
-        try {
-            javafx.fxml.FXMLLoader loader = new javafx.fxml.FXMLLoader(
-                    getClass().getResource("/com/uet/auction/client/view/PublicProfilePage.fxml"));
-            javafx.scene.Parent profileRoot = loader.load();
-            if (profileRoot instanceof javafx.scene.layout.Region r) {
-                r.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
-                r.setPrefSize(javafx.scene.layout.Region.USE_COMPUTED_SIZE,
-                              javafx.scene.layout.Region.USE_COMPUTED_SIZE);
-            }
-            PublicProfileController pc = loader.getController();
-            pc.setTarget(targetUsername, UserSession.role,
-                    () -> rootStackPane.getChildren().remove(profileRoot));
-            rootStackPane.getChildren().add(profileRoot);
-            pc.loadPublicProfile();
-        } catch (Exception e) { e.printStackTrace(); }
+        super.openPublicProfile(targetUsername); // dùng logic chung từ BaseController
     }
 
     /** Khôi phục màn hình đúng sau khi đóng profile overlay */

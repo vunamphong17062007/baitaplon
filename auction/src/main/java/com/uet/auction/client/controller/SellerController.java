@@ -6,11 +6,9 @@ import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
-import javafx.fxml.Initializable;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
-import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
@@ -19,7 +17,6 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
-import javafx.stage.Stage;
 import javafx.collections.FXCollections;
 
 import java.io.BufferedReader;
@@ -32,7 +29,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.ResourceBundle;
 
-public class SellerController implements Initializable {
+public class SellerController extends BaseController {
 
     // --- PANEL SẢN PHẨM ---
     @FXML private Button btnCatVehicle;
@@ -117,7 +114,14 @@ public class SellerController implements Initializable {
                 }));
         autoUpdateTimeline.setCycleCount(Timeline.INDEFINITE);
         autoUpdateTimeline.play();
+    }
 
+    @Override protected StackPane getRootStackPane() { return rootStackPane; }
+
+    @Override
+    protected void stopAllTimers() {
+        if (autoUpdateTimeline != null) autoUpdateTimeline.stop();
+        if (chatRefreshTimer   != null) chatRefreshTimer.stop();
     }
 
     // ==========================================
@@ -550,25 +554,7 @@ public class SellerController implements Initializable {
     // ============================================================
     // TRANG CÁ NHÂN CÔNG KHAI (bấm vào tên người dùng)
     // ============================================================
-    void openPublicProfile(String targetUsername) {
-        if (targetUsername == null || targetUsername.isEmpty()
-                || targetUsername.equals("---") || targetUsername.equals("Không có")) return;
-        try {
-            javafx.fxml.FXMLLoader loader = new javafx.fxml.FXMLLoader(
-                    getClass().getResource("/com/uet/auction/client/view/PublicProfilePage.fxml"));
-            javafx.scene.Parent profileRoot = loader.load();
-            if (profileRoot instanceof javafx.scene.layout.Region r) {
-                r.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
-                r.setPrefSize(javafx.scene.layout.Region.USE_COMPUTED_SIZE,
-                              javafx.scene.layout.Region.USE_COMPUTED_SIZE);
-            }
-            PublicProfileController pc = loader.getController();
-            pc.setTarget(targetUsername, UserSession.role,
-                    () -> rootStackPane.getChildren().remove(profileRoot));
-            rootStackPane.getChildren().add(profileRoot);
-            pc.loadPublicProfile();
-        } catch (Exception e) { e.printStackTrace(); }
-    }
+    // openPublicProfile() thừa kế từ BaseController — không cần viết lại
 
     // ==========================================
     // TRANG CÁ NHÂN
@@ -852,21 +838,7 @@ public class SellerController implements Initializable {
     // ==========================================
     @FXML
     void handleLogout(MouseEvent event) {
-        try {
-            if (autoUpdateTimeline != null) autoUpdateTimeline.stop();
-            if (chatRefreshTimer != null) chatRefreshTimer.stop();
-            UserSession.currentUser = "";
-            UserSession.role = "";
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/uet/auction/client/view/Login.fxml"));
-            Parent root = loader.load();
-            Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
-            stage.setMaximized(false);
-            stage.setScene(new Scene(root));
-            stage.setTitle("BIDDINGXXX - Đăng nhập");
-            stage.centerOnScreen();
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+        doLogout((Node) event.getSource()); // delegate BaseController
     }
 
     private void showAlert(Alert.AlertType type, String title, String content) {

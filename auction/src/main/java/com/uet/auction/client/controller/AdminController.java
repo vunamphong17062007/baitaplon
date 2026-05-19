@@ -4,11 +4,9 @@ import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
-import javafx.fxml.Initializable;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
-import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
@@ -31,7 +29,7 @@ import java.net.URL;
 import java.util.Optional;
 import java.util.ResourceBundle;
 
-public class AdminController implements Initializable {
+public class AdminController extends BaseController {
 
     // === ROOT ===
     @FXML private StackPane adminRootStackPane;
@@ -128,6 +126,28 @@ public class AdminController implements Initializable {
         autoRefreshTimer.play();
     }
 
+    @Override protected StackPane getRootStackPane() { return adminRootStackPane; }
+
+    @Override
+    protected void stopAllTimers() {
+        if (autoRefreshTimer != null) autoRefreshTimer.stop();
+        if (chatAdminTimer   != null) chatAdminTimer.stop();
+    }
+
+    /** Admin dùng ProfilePage.fxml (full info, read-only) thay vì PublicProfilePage */
+    @Override
+    protected void openPublicProfile(String targetUsername) {
+        if (targetUsername == null || targetUsername.isEmpty()) return;
+        try {
+            javafx.fxml.FXMLLoader loader = new javafx.fxml.FXMLLoader(
+                    getClass().getResource("/com/uet/auction/client/view/ProfilePage.fxml"));
+            javafx.scene.Parent profileRoot = loader.load();
+            ProfileController pc = loader.getController();
+            pc.openAs(targetUsername, () -> removeOverlay(profileRoot));
+            showOverlay(profileRoot);
+        } catch (Exception e) { e.printStackTrace(); }
+    }
+
     // ==========================================
     // PANEL NAVIGATION
     // ==========================================
@@ -205,23 +225,7 @@ public class AdminController implements Initializable {
     // ============================================================
     // TRANG CÁ NHÂN CÔNG KHAI (admin xem full info)
     // ============================================================
-    void openPublicProfile(String targetUsername) {
-        if (targetUsername == null || targetUsername.isEmpty()) return;
-        try {
-            // Admin dùng ProfilePage.fxml (đầy đủ thông tin), chỉ tắt chức năng chỉnh sửa
-            javafx.fxml.FXMLLoader loader = new javafx.fxml.FXMLLoader(
-                    getClass().getResource("/com/uet/auction/client/view/ProfilePage.fxml"));
-            javafx.scene.Parent profileRoot = loader.load();
-            if (profileRoot instanceof javafx.scene.layout.Region r) {
-                r.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
-                r.setPrefSize(javafx.scene.layout.Region.USE_COMPUTED_SIZE,
-                              javafx.scene.layout.Region.USE_COMPUTED_SIZE);
-            }
-            com.uet.auction.client.controller.ProfileController pc = loader.getController();
-            pc.openAs(targetUsername, () -> adminRootStackPane.getChildren().remove(profileRoot));
-            adminRootStackPane.getChildren().add(profileRoot);
-        } catch (Exception e) { e.printStackTrace(); }
-    }
+    // openPublicProfile() đã được override ở trên với ProfilePage.fxml
 
     // ==========================================
     // SYSTEM REVENUE
@@ -1546,22 +1550,7 @@ public class AdminController implements Initializable {
     // LOGOUT
     // ==========================================
     @FXML void handleLogout(ActionEvent event) {
-        try {
-            if (autoRefreshTimer != null) autoRefreshTimer.stop();
-            if (chatAdminTimer != null) chatAdminTimer.stop();
-            UserSession.currentUser = "";
-            UserSession.role = "";
-            FXMLLoader loader = new FXMLLoader(
-                    getClass().getResource("/com/uet/auction/client/view/Login.fxml"));
-            Parent root = loader.load();
-            Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
-            stage.setMaximized(false);
-            stage.setScene(new Scene(root));
-            stage.setTitle("BIDDINGXXX - Đăng nhập hệ thống");
-            stage.centerOnScreen();
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+        doLogout((Node) event.getSource()); // delegate BaseController
     }
 
     // ==========================================
