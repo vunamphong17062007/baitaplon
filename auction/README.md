@@ -27,9 +27,9 @@ Ba role riêng biệt: **Bidder** (đặt giá) · **Seller** (bán hàng) · **
 
 | Role | Tính năng chính |
 |---|---|
-| **Bidder** | Xem sàn đấu giá · Đặt giá real-time · Lưu sản phẩm yêu thích · Nạp/rút tiền · Chat hỗ trợ · Trang cá nhân · Xem profile công khai |
-| **Seller** | Đăng sản phẩm (5 danh mục) · Quản lý phiên · Yêu cầu kết thúc sớm · Thống kê doanh thu · Chat hỗ trợ · Trang cá nhân · Xem profile công khai |
-| **Admin** | Duyệt sản phẩm · Duyệt tài chính · Xóa phiên (hoàn tiền) · Quản lý users · Chat với tất cả users · Xem full profile của mọi user |
+| **Bidder** | Xem sàn đấu giá · Đặt giá real-time · Lưu SP yêu thích · Nạp/rút tiền · Chat hỗ trợ · Trang cá nhân · Xem profile công khai · **Báo cáo SP/user** |
+| **Seller** | Đăng SP (5 danh mục) · Quản lý phiên · Yêu cầu kết thúc sớm · Thống kê doanh thu · Chat hỗ trợ · Trang cá nhân · Xem profile công khai · **Báo cáo user** |
+| **Admin** | Duyệt SP · Duyệt tài chính · Xóa phiên (hoàn tiền) · Quản lý users · Chat hỗ trợ · Xem full profile · **Nhận báo cáo qua chat** |
 
 ---
 
@@ -215,7 +215,16 @@ classDiagram
         -Runnable onCloseCallback
         +setTarget(username, role, onClose) void
         +loadPublicProfile() void
+        +hideReportButton() void
         +handleBack(ActionEvent) void
+        +handleReport(ActionEvent) void
+    }
+
+    class ReportUtils {
+        +reportProduct(root, productId, name)$ void
+        +reportUser(root, username, role)$ void
+        -showDialog(root, subject, subtitle, reasons, prefix)$ void
+        -sendReport(message, root)$ void
     }
 
     class DatabaseConnection {

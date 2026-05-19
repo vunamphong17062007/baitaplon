@@ -1,4 +1,4 @@
-' Last updated: 2026-05-18 — Added Profile, PublicProfile, Chat, clickable usernames
+' Last updated: 2026-05-19 — Added ReportUtils, updated ProfileController/PublicProfileController
 @startuml BIDDINGXXX_ClassDiagram
 title BIDDINGXXX — Detailed Class Diagram
 
@@ -482,13 +482,24 @@ package "client.controller" #FFF8E1 {
         - Runnable onCloseCallback
         + setTarget(username:String, role:String, onClose:Runnable) : void
         + loadPublicProfile() : void
+        + hideReportButton() : void
         + handleBack(e:ActionEvent) : void
+        + handleReport(e:ActionEvent) : void
         - loadAvatar() : void
         - loadProfileData() : void
         - buildPublicInfoPanel(role:String, extra:String) : void
         - buildActivityPanel(role:String, actData:String) : void
         - addInfoRow(key:String, value:String, ...) : void
         - buildActivityRow(role:String, parts:String[], idx:int) : HBox
+    }
+
+    class ReportUtils {
+        + {static} reportProduct(root:StackPane, id:int, name:String) : void
+        + {static} reportUser(root:StackPane, username:String, role:String) : void
+        - {static} showDialog(root:StackPane, subject:String, subtitle:String,\n  reasons:String[], msgPrefix:String) : void
+        - {static} sendReport(message:String, root:StackPane) : void
+        - {static} shake(node:VBox) : void
+        - {static} showToast(root:StackPane, ok:boolean, msg:String) : void
     }
 
     class AdminController {
@@ -578,6 +589,8 @@ LoginController ..> ServerConfig : «uses»
 LoginController ..> UserSession : «writes»
 HomeController ..> ServerConfig : «uses»
 HomeController ..> UserSession : «reads»
+HomeController ..> ReportUtils : «uses»
+PublicProfileController ..> ReportUtils : «uses»
 SellerController ..> ServerConfig : «uses»
 SellerController ..> UserSession : «reads»
 AdminController ..> ServerConfig : «uses»
@@ -931,6 +944,9 @@ node "«device»\nCLIENT MACHINE" as CLIENT_NODE {
             component "HomeController\n(Bidder)" as C2
             component "SellerController" as C3
             component "AdminController" as C4
+            component "ProfileController\n(own profile + edit)" as C5
+            component "PublicProfileController\n(read-only public view)" as C6
+            component "ReportUtils\n(report product/user)" as C7
         }
 
         component "ServerConfig\n[IP, PORT, TIMEOUT\nconnect(), payload()]" as CFG <<Config>>
