@@ -19,11 +19,18 @@
 
                <!-- COVER -->
                <VBox prefHeight="200" style="-fx-background-color: linear-gradient(to bottom right, #0a0e1f, #4C6EF5, #1a1a2e); -fx-padding: 0;">
-                  <HBox alignment="CENTER_LEFT" style="-fx-padding: 14 20 0 20;">
+                  <HBox alignment="CENTER_LEFT" spacing="10" style="-fx-padding: 14 20 0 20;">
                      <Button fx:id="btnBack" onAction="#handleBack" text="← QUAY LẠI"
                              style="-fx-background-color: rgba(0,0,0,0.5); -fx-text-fill: white;
                                     -fx-font-weight: 900; -fx-font-size: 11px;
                                     -fx-border-color: rgba(255,255,255,0.3); -fx-border-width: 1px;
+                                    -fx-padding: 7 16; -fx-cursor: hand; -fx-background-radius: 20;" />
+                     <Region HBox.hgrow="ALWAYS"/>
+                     <Button fx:id="btnReport" onAction="#handleReport"
+                             text="🚩  Báo cáo"
+                             style="-fx-background-color: rgba(208,0,0,0.25); -fx-text-fill: #ffb4a8;
+                                    -fx-font-weight: 900; -fx-font-size: 11px;
+                                    -fx-border-color: rgba(208,0,0,0.5); -fx-border-width: 1px;
                                     -fx-padding: 7 16; -fx-cursor: hand; -fx-background-radius: 20;" />
                   </HBox>
 

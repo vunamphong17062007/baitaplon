@@ -407,6 +407,23 @@ public class HomeController implements Initializable {
             }
         });
         card.getChildren().add(btnSave);
+
+        // Nút báo cáo sản phẩm
+        Button btnReport = new Button("🚩");
+        btnReport.setStyle("-fx-background-color: transparent; -fx-text-fill: #555;" +
+                           "-fx-font-size: 14px; -fx-cursor: hand; -fx-border-color: transparent;");
+        btnReport.setOnAction(e -> {
+            e.consume();
+            ReportUtils.reportProduct(rootStackPane, id, name);
+        });
+        btnReport.setOnMouseEntered(e -> btnReport.setStyle(
+                "-fx-background-color: rgba(208,0,0,0.1); -fx-text-fill: #D00000;" +
+                "-fx-font-size: 14px; -fx-cursor: hand; -fx-border-color: transparent;"));
+        btnReport.setOnMouseExited(e -> btnReport.setStyle(
+                "-fx-background-color: transparent; -fx-text-fill: #555;" +
+                "-fx-font-size: 14px; -fx-cursor: hand; -fx-border-color: transparent;"));
+        card.getChildren().add(btnReport);
+
         return card;
     }
 

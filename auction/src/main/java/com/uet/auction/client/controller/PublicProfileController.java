@@ -16,6 +16,7 @@ import java.util.ResourceBundle;
 public class PublicProfileController implements Initializable {
 
     @FXML private StackPane rootPane;
+    @FXML private javafx.scene.control.Button btnReport;
     @FXML private ImageView imgAvatar;
     @FXML private Label     lblInitial;
     @FXML private Label     lblDisplayName;
@@ -282,5 +283,21 @@ public class PublicProfileController implements Initializable {
     @FXML
     void handleBack(ActionEvent event) {
         if (onCloseCallback != null) onCloseCallback.run();
+    }
+
+    // ════════════════════════════════════════════
+    // REPORT
+    // ════════════════════════════════════════════
+    @FXML
+    void handleReport(ActionEvent event) {
+        if (targetUsername == null) return;
+        // Ẩn nút report khi admin xem (admin không cần báo cáo)
+        ReportUtils.reportUser(rootPane, targetUsername,
+                lblRoleBadge != null ? lblRoleBadge.getText() : "USER");
+    }
+
+    /** Ẩn nút Báo cáo cho Admin (admin không cần báo cáo user) */
+    public void hideReportButton() {
+        if (btnReport != null) { btnReport.setVisible(false); btnReport.setManaged(false); }
     }
 }
