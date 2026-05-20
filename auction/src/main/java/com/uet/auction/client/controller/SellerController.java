@@ -1,8 +1,6 @@
 package com.uet.auction.client.controller;
 
 import javafx.animation.Timeline;
-import javafx.animation.KeyFrame;
-import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
@@ -156,15 +154,15 @@ public class SellerController extends BaseController {
         String duration = txtDuration.getText().trim();
 
         if (name.isEmpty() || price.isEmpty() || duration.isEmpty() || selectedCategoryCode == null) {
-            showToast("Vui lòng nhập đủ thông tin và chọn Danh mục!", true);
+            UIHelper.showNotificationPopup(rootStackPane, false, "Vui lòng nhập đủ thông tin và chọn Danh mục!");
             return;
         }
 
         try {
             long startPrice = Long.parseLong(price);
-            if (startPrice <= 0) { showToast("Giá khởi điểm phải lớn hơn 0!", true); return; }
+            if (startPrice <= 0) { UIHelper.showNotificationPopup(rootStackPane, false, "Giá khởi điểm phải lớn hơn 0!"); return; }
             int hours = Integer.parseInt(duration);
-            if (hours <= 0) { showToast("Thời gian đấu giá phải lớn hơn 0 giờ!", true); return; }
+            if (hours <= 0) { UIHelper.showNotificationPopup(rootStackPane, false, "Thời gian đấu giá phải lớn hơn 0 giờ!"); return; }
             String imageName = (selectedImageFile != null) ? selectedImageFile.getName() : "NONE";
 
             String categoryCode = selectedCategoryCode;
@@ -240,13 +238,13 @@ public class SellerController extends BaseController {
                     loadMyItems();
                 } else {
                     String errMsg = (response != null && response.contains(";")) ? com.uet.auction.client.ServerConfig.payload(response) : "Lỗi không xác định";
-                    showToast("Đăng thất bại: " + errMsg, true);
+                    UIHelper.showNotificationPopup(rootStackPane, false, "Đăng thất bại: " + errMsg);
                 }
             }
         } catch (NumberFormatException e) {
-            showToast("Giá tiền và thời gian phải là số nguyên dương!", true);
+            UIHelper.showNotificationPopup(rootStackPane, false, "Giá tiền và thời gian phải là số nguyên dương!");
         } catch (Exception e) {
-            showToast("Không thể kết nối Server!", true);
+            UIHelper.showNotificationPopup(rootStackPane, false, "Không thể kết nối Server!");
         }
     }
 
@@ -257,53 +255,27 @@ public class SellerController extends BaseController {
         if (vboxMyItems != null && vboxMyItems.getChildren().isEmpty()) {
             vboxMyItems.getChildren().add(UIHelper.createLoadingNode());
         }
-        new Thread(() -> {
-            try (Socket socket = com.uet.auction.client.ServerConfig.connect();
-                    PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
-                    BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
-
-                out.println("GET_MY_PRODUCTS;" + UserSession.currentUser);
-                String response = in.readLine();
-
-                if (response != null && response.startsWith("SUCCESS;")) {
-                    String dataStr = response.length() > 8 ? response.substring(8) : "";
-
-                    // Chỉ bỏ qua khi dữ liệu KHÔNG RỖNG và không đổi
-                    if (!dataStr.isEmpty() && dataStr.equals(lastItemsData)) return;
-                    lastItemsData = dataStr;
-
-                    {
-                        Platform.runLater(() -> {
-                            vboxMyItems.getChildren().clear();
-
-                            if (dataStr.isEmpty()) {
-                                javafx.scene.control.Label lbl = new javafx.scene.control.Label(
-                                        "Bạn chưa có sản phẩm nào. Hãy đăng sản phẩm đầu tiên!");
-                                lbl.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 12px; -fx-font-style: italic;");
-                                javafx.scene.layout.VBox empty = new javafx.scene.layout.VBox(lbl);
-                                empty.setAlignment(Pos.CENTER);
-                                empty.setStyle("-fx-padding: 40px;");
-                                vboxMyItems.getChildren().add(empty);
-                                return;
-                            }
-
-                            String[] items = dataStr.split(";");
-                            for (String item : items) {
-                                String[] info = item.split(",");
-                                if (info.length >= 7) {
-                                    // 🔴 ĐÃ SỬA: Gọi thẳng hàm, không truyền HBox ảo vào nữa
-                                    HBox row = createItemRow(info[0], info[1], info[2], info[3], info[4], info[5],
-                                            info[6]);
-                                    vboxMyItems.getChildren().add(row);
-                                }
-                            }
-                        });
-                    }
-                }
-            } catch (Exception e) {
-                // Không in stack trace liên tục để tránh rác terminal nếu mất mạng
+        ServerTask.run("GET_MY_PRODUCTS;" + UserSession.currentUser, response -> {
+            if (!response.startsWith("SUCCESS;")) return;
+            String dataStr = response.length() > 8 ? response.substring(8) : "";
+            if (!dataStr.isEmpty() && dataStr.equals(lastItemsData)) return;
+            lastItemsData = dataStr;
+            vboxMyItems.getChildren().clear();
+            if (dataStr.isEmpty()) {
+                Label lbl = new Label("Bạn chưa có sản phẩm nào. Hãy đăng sản phẩm đầu tiên!");
+                lbl.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 12px; -fx-font-style: italic;");
+                VBox empty = new VBox(lbl);
+                empty.setAlignment(Pos.CENTER);
+                empty.setStyle("-fx-padding: 40px;");
+                vboxMyItems.getChildren().add(empty);
+                return;
             }
-        }).start();
+            for (String item : dataStr.split(";")) {
+                String[] info = item.split(",");
+                if (info.length >= 7)
+                    vboxMyItems.getChildren().add(createItemRow(info[0], info[1], info[2], info[3], info[4], info[5], info[6]));
+            }
+        });
     }
 
     // 🔴 ĐÃ SỬA: Xóa tham số HBox rowToRemove ở cuối
@@ -424,27 +396,15 @@ public class SellerController extends BaseController {
     // 4. XỬ LÝ CHI TIẾT & XÓA SẢN PHẨM
     // ==========================================
     private void showItemDetails(String id, String name, String startPrice, String currentPrice, String bidder) {
-        new Thread(() -> {
+        ServerTask.run("GET_PRODUCT_DETAIL;" + id, response -> {
             String categoryCode = "GENERAL";
             String specificDetails = "";
-            try (Socket socket = com.uet.auction.client.ServerConfig.connect();
-                 PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
-                 BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
-                out.println("GET_PRODUCT_DETAIL;" + id);
-                String response = in.readLine();
-                if (response != null && response.startsWith("SUCCESS;")) {
-                    String data = response.substring(8);
-                    String[] fields = data.split("#", -1);
-                    if (fields.length >= 6) {
-                        categoryCode = fields[2];
-                        specificDetails = fields[3];
-                    }
-                }
-            } catch (Exception e) { /* lỗi kết nối ngầm */ }
-            final String finalCode = categoryCode;
-            final String finalDetails = specificDetails;
-            Platform.runLater(() -> buildProductDetailPopup(id, name, finalCode, finalDetails, startPrice, currentPrice));
-        }).start();
+            if (response.startsWith("SUCCESS;")) {
+                String[] fields = response.substring(8).split("#", -1);
+                if (fields.length >= 6) { categoryCode = fields[2]; specificDetails = fields[3]; }
+            }
+            buildProductDetailPopup(id, name, categoryCode, specificDetails, startPrice, currentPrice);
+        });
     }
 
     // Delegate sang CategoryUtils — không còn switch lặp lại
@@ -486,12 +446,12 @@ public class SellerController extends BaseController {
         // Body — danh sách trường thông tin
         VBox body = new VBox(0);
         body.getChildren().addAll(
-            createDetailRow("TÊN SẢN PHẨM",    name,             "#0d1228", "white"),
-            createDetailRow("LOẠI SẢN PHẨM",   categoryDisplay,  "#0a1130", "#ffb4a8"),
-            createDetailRow(detailLabels[0],    detail1,          "#0d1228", "#b8b6d0"),
-            createDetailRow(detailLabels[1],    detail2,          "#0a1130", "#b8b6d0"),
-            createDetailRow("GIÁ KHỞI ĐIỂM",   startFormatted,   "#0d1228", "#8c8c8c"),
-            createDetailRow("GIÁ HIỆN TẠI",    currentFormatted, "#0a1130", "#4ade80")
+            UIHelper.createInfoRow("TÊN SẢN PHẨM",    name,             "#0d1228", "white"),
+            UIHelper.createInfoRow("LOẠI SẢN PHẨM",   categoryDisplay,  "#0a1130", "#ffb4a8"),
+            UIHelper.createInfoRow(detailLabels[0],    detail1,          "#0d1228", "#b8b6d0"),
+            UIHelper.createInfoRow(detailLabels[1],    detail2,          "#0a1130", "#b8b6d0"),
+            UIHelper.createInfoRow("GIÁ KHỞI ĐIỂM",   startFormatted,   "#0d1228", "#8c8c8c"),
+            UIHelper.createInfoRow("GIÁ HIỆN TẠI",    currentFormatted, "#0a1130", "#4ade80")
         );
 
         // Footer
@@ -518,28 +478,6 @@ public class SellerController extends BaseController {
         btnClose.setOnAction(e -> rootStackPane.getChildren().remove(dimmer));
         dimmer.setOnMouseClicked(e -> { if (e.getTarget() == dimmer) rootStackPane.getChildren().remove(dimmer); });
         rootStackPane.getChildren().add(dimmer);
-    }
-
-    private HBox createDetailRow(String label, String value, String bgColor, String valueColor) {
-        HBox row = new HBox(16);
-        row.setAlignment(Pos.CENTER_LEFT);
-        row.setStyle(
-            "-fx-background-color: " + bgColor + ";" +
-            "-fx-border-color: #1a1a2e; -fx-border-width: 0 0 1px 0;" +
-            "-fx-padding: 16px 28px;");
-
-        Label lblKey = new Label(label);
-        lblKey.setPrefWidth(155);
-        lblKey.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 10px; -fx-font-weight: 900;");
-
-        Label lblVal = new Label(value);
-        lblVal.setMaxWidth(Double.MAX_VALUE);
-        HBox.setHgrow(lblVal, Priority.ALWAYS);
-        lblVal.setWrapText(true);
-        lblVal.setStyle("-fx-text-fill: " + valueColor + "; -fx-font-weight: bold; -fx-font-size: 13px;");
-
-        row.getChildren().addAll(lblKey, lblVal);
-        return row;
     }
 
     private String formatPrice(String raw) {
@@ -649,97 +587,13 @@ public class SellerController extends BaseController {
     }
 
     private void sendEndAuctionRequest(String id, String name) {
-        new Thread(() -> {
-            try (Socket socket = com.uet.auction.client.ServerConfig.connect();
-                 PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
-                 BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
-                out.println("REQUEST_END_AUCTION;" + id + ";" + UserSession.currentUser);
-                String response = in.readLine();
-                boolean ok = response != null && response.startsWith("SUCCESS");
-                String msg = ok ? com.uet.auction.client.ServerConfig.payload(response) : "Không thể gửi yêu cầu.";
-                Platform.runLater(() -> {
-                    showEndRequestResult(ok, msg);
-                    if (ok) { lastItemsData = ""; loadMyItems(); }
-                });
-            } catch (Exception e) {
-                Platform.runLater(() -> showEndRequestResult(false, "Không thể kết nối máy chủ."));
-            }
-        }).start();
-    }
-
-    private void showEndRequestResult(boolean success, String message) {
-        String accentColor = success ? "#fb923c" : "#D00000";
-        String headerBg    = success ? "#431407" : "#2d0505";
-        String iconText    = success ? "📤" : "✕";
-        String titleText   = success ? "YÊU CẦU ĐÃ GỬI" : "GỬI THẤT BẠI";
-
-        VBox popup = new VBox(0);
-        popup.setMaxSize(400, javafx.scene.layout.Region.USE_PREF_SIZE);
-        popup.setStyle("-fx-background-color: #1a1a2e; -fx-border-color: black; -fx-border-width: 3px;" +
-                       "-fx-effect: dropshadow(one-pass-box, black, 0, 1.0, 8, 8);");
-
-        // Header
-        VBox header = new VBox(8);
-        header.setAlignment(Pos.CENTER);
-        header.setStyle("-fx-background-color: " + headerBg + "; -fx-border-color: black;" +
-                        "-fx-border-width: 0 0 3px 0; -fx-padding: 22px;");
-        Label lblIcon = new Label(iconText);
-        lblIcon.setStyle("-fx-font-size: 42px;");
-        Label lblTag = new Label(titleText);
-        lblTag.setStyle("-fx-background-color: " + accentColor + "; -fx-text-fill: " +
-                        (success ? "black" : "white") +
-                        "; -fx-font-weight: 900; -fx-font-size: 11px; -fx-padding: 3 14;");
-        header.getChildren().addAll(lblIcon, lblTag);
-
-        // Body
-        VBox body = new VBox(0);
-        body.setAlignment(Pos.CENTER);
-        body.setStyle("-fx-padding: 22px 28px;");
-        Label lblMsg = new Label(message);
-        lblMsg.setStyle("-fx-text-fill: white; -fx-font-size: 13px; -fx-font-weight: bold;");
-        lblMsg.setWrapText(true);
-        lblMsg.setAlignment(Pos.CENTER);
-        lblMsg.setMaxWidth(Double.MAX_VALUE);
-        if (success) {
-            Label lblSub = new Label("Admin sẽ xem xét và phê duyệt sớm nhất.");
-            lblSub.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 11px; -fx-font-style: italic;");
-            lblSub.setAlignment(Pos.CENTER);
-            lblSub.setMaxWidth(Double.MAX_VALUE);
-            body.getChildren().addAll(lblMsg, lblSub);
-        } else {
-            body.getChildren().add(lblMsg);
-        }
-
-        // Footer
-        HBox footer = new HBox();
-        footer.setAlignment(Pos.CENTER);
-        footer.setStyle("-fx-background-color: #070c24; -fx-border-color: black;" +
-                        "-fx-border-width: 3px 0 0 0; -fx-padding: 14px;");
-        Button btnClose = new Button("✔  ĐÃ HIỂU");
-        btnClose.setStyle("-fx-background-color: " + accentColor + "; -fx-text-fill: " +
-                          (success ? "black" : "white") +
-                          "; -fx-font-weight: 900; -fx-font-size: 13px;" +
-                          "-fx-border-color: black; -fx-border-width: 3px;" +
-                          "-fx-padding: 10 40; -fx-cursor: hand;");
-        footer.getChildren().add(btnClose);
-
-        javafx.scene.layout.Region bar = new javafx.scene.layout.Region();
-        bar.setPrefHeight(7);
-        bar.setStyle("-fx-background-color: linear-gradient(to right, black, " + accentColor + ", black);");
-
-        popup.getChildren().addAll(header, body, footer, bar);
-
-        StackPane dimmer = new StackPane(popup);
-        dimmer.setAlignment(Pos.CENTER);
-        dimmer.setStyle("-fx-background-color: rgba(0,0,0,0.75);");
-        rootStackPane.getChildren().add(dimmer);
-
-        btnClose.setOnAction(ev -> rootStackPane.getChildren().remove(dimmer));
-
-        Timeline autoClose = new Timeline(
-            new KeyFrame(javafx.util.Duration.seconds(5),
-                ev -> rootStackPane.getChildren().remove(dimmer)));
-        autoClose.play();
+        ServerTask.run("REQUEST_END_AUCTION;" + id + ";" + UserSession.currentUser, response -> {
+            boolean ok = response.startsWith("SUCCESS");
+            UIHelper.showNotificationPopup(rootStackPane, ok,
+                ok ? com.uet.auction.client.ServerConfig.payload(response)
+                   : (response.isEmpty() ? "Không thể kết nối máy chủ." : "Không thể gửi yêu cầu."));
+            if (ok) { lastItemsData = ""; loadMyItems(); }
+        });
     }
 
     // ==========================================
@@ -758,36 +612,25 @@ public class SellerController extends BaseController {
     }
 
     private void loadSellerChatMessages() {
-        new Thread(() -> {
-            try (Socket socket = com.uet.auction.client.ServerConfig.connect();
-                 PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
-                 BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
-                out.println("GET_MESSAGES;" + UserSession.currentUser);
-                String response = in.readLine();
-                Platform.runLater(() -> {
-                    if (vboxSellerChatMessages == null) return;
-                    vboxSellerChatMessages.getChildren().clear();
-                    if (response != null && response.startsWith("SUCCESS;")) {
-                        String data = response.substring(8);
-                        if (!data.isEmpty()) {
-                            for (String entry : data.split(";")) {
-                                if (entry.trim().isEmpty()) continue;
-                                String[] p = entry.split("\\|", 3);
-                                if (p.length < 3) continue;
-                                boolean isMe = !p[0].equals("ADMIN");
-                                vboxSellerChatMessages.getChildren().add(
-                                        buildSellerChatBubble(isMe ? "Bạn" : "ADMIN", p[1], p[2], isMe));
-                            }
-                        }
-                        if (vboxSellerChatMessages.getChildren().isEmpty()) {
-                            vboxSellerChatMessages.getChildren().add(
-                                    UIHelper.createEmptyState("Chưa có tin nhắn. Hãy gửi câu hỏi!"));
-                        }
+        ServerTask.run("GET_MESSAGES;" + UserSession.currentUser, response -> {
+            if (vboxSellerChatMessages == null) return;
+            vboxSellerChatMessages.getChildren().clear();
+            if (response.startsWith("SUCCESS;")) {
+                String data = response.substring(8);
+                if (!data.isEmpty()) {
+                    for (String entry : data.split(";")) {
+                        if (entry.trim().isEmpty()) continue;
+                        String[] p = entry.split("\\|", 3);
+                        if (p.length < 3) continue;
+                        boolean isMe = !p[0].equals("ADMIN");
+                        vboxSellerChatMessages.getChildren().add(UIHelper.buildChatBubble(isMe ? "Bạn" : "ADMIN", p[1], p[2], isMe));
                     }
-                    if (sellerChatScrollPane != null) sellerChatScrollPane.setVvalue(1.0);
-                });
-            } catch (Exception e) { /* ignore */ }
-        }).start();
+                }
+                if (vboxSellerChatMessages.getChildren().isEmpty())
+                    vboxSellerChatMessages.getChildren().add(UIHelper.createEmptyState("Chưa có tin nhắn. Hãy gửi câu hỏi!"));
+            }
+            if (sellerChatScrollPane != null) sellerChatScrollPane.setVvalue(1.0);
+        });
     }
 
     @FXML void handleSendSellerMessage(ActionEvent event) {
@@ -795,15 +638,7 @@ public class SellerController extends BaseController {
         String msg = txtSellerChatInput.getText().trim();
         if (msg.isEmpty()) return;
         txtSellerChatInput.clear();
-        new Thread(() -> {
-            try (Socket socket = com.uet.auction.client.ServerConfig.connect();
-                 PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
-                 BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
-                out.println("SEND_MESSAGE;" + UserSession.currentUser + ";" + msg);
-                in.readLine();
-                Platform.runLater(this::loadSellerChatMessages);
-            } catch (Exception e) { /* ignore */ }
-        }).start();
+        ServerTask.run("SEND_MESSAGE;" + UserSession.currentUser + ";" + msg, r -> loadSellerChatMessages());
     }
 
     @FXML void handleSellerChatQuick1(ActionEvent e) { if (txtSellerChatInput != null) txtSellerChatInput.setText("Sản phẩm chưa được Admin duyệt"); }
@@ -812,25 +647,6 @@ public class SellerController extends BaseController {
     @FXML void handleSellerChatQuick4(ActionEvent e) { if (txtSellerChatInput != null) txtSellerChatInput.setText("Cần chỉnh sửa thông tin sản phẩm"); }
     @FXML void handleSellerChatQuick5(ActionEvent e) { if (txtSellerChatInput != null) txtSellerChatInput.setText("Có lỗi kỹ thuật khi đăng sản phẩm"); }
 
-
-    private VBox buildSellerChatBubble(String sender, String message, String time, boolean isMe) {
-        VBox bubble = new VBox(2);
-        bubble.setMaxWidth(420);
-        bubble.setStyle("-fx-padding: 8 14; -fx-background-radius: 8;" +
-                        (isMe ? "-fx-background-color: #1a1a2e;" : "-fx-background-color: #1a3a1a;"));
-        Label lblSender = new Label(sender);
-        lblSender.setStyle("-fx-text-fill: " + (isMe ? "#60a5fa" : "#4ade80") +
-                           "; -fx-font-size: 10px; -fx-font-weight: 900;");
-        Label lblMsg = new Label(message);
-        lblMsg.setStyle("-fx-text-fill: white; -fx-font-size: 13px;");
-        lblMsg.setWrapText(true); lblMsg.setMaxWidth(380);
-        Label lblTime = new Label(time);
-        lblTime.setStyle("-fx-text-fill: #555; -fx-font-size: 9px;");
-        bubble.getChildren().addAll(lblSender, lblMsg, lblTime);
-        HBox wrapper = new HBox(bubble);
-        wrapper.setAlignment(isMe ? Pos.CENTER_RIGHT : Pos.CENTER_LEFT);
-        return new VBox(wrapper);
-    }
 
     // ==========================================
     // 5. ĐĂNG XUẤT
@@ -850,45 +666,26 @@ public class SellerController extends BaseController {
 
     // 1. Hàm cập nhật số dư thời gian thực
     private void loadSellerBalance() {
-        new Thread(() -> {
-            try (Socket socket = com.uet.auction.client.ServerConfig.connect();
-                    PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
-                    BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
-
-                out.println("GET_BALANCE;" + UserSession.currentUser);
-                String response = in.readLine();
-                if (response != null && response.startsWith("SUCCESS;")) {
-                    String balance = com.uet.auction.client.ServerConfig.payload(response);
-
-                    // Chỉ cập nhật giao diện nếu số dư có thay đổi
-                    if (!balance.equals(lastBalanceData)) {
-                        lastBalanceData = balance;
-                        Platform.runLater(() -> lblSellerBalance.setText(balance + " VNĐ"));
-                    }
-                }
-            } catch (Exception e) {
-                /* Lỗi kết nối ngầm không cần báo ra UI */ }
-        }).start();
+        ServerTask.run("GET_BALANCE;" + UserSession.currentUser, response -> {
+            if (!response.startsWith("SUCCESS;")) return;
+            String balance = com.uet.auction.client.ServerConfig.payload(response);
+            if (!balance.equals(lastBalanceData)) {
+                lastBalanceData = balance;
+                lblSellerBalance.setText(balance + " VNĐ");
+            }
+        });
     }
 
-    // --- Hàm phụ trợ gửi lệnh lên Server ---
     private void sendFinanceRequest(String command, String amount) {
-        try (Socket socket = com.uet.auction.client.ServerConfig.connect();
-                PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
-                BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
-
-            out.println(command + ";" + UserSession.currentUser + ";" + amount);
-            String resp = in.readLine();
-            if (resp != null && resp.startsWith("SUCCESS")) {
-                showAlert(Alert.AlertType.INFORMATION, "Thành công", resp.split(";")[1]);
-                lastBalanceData = ""; // Ép tải lại số dư
+        ServerTask.run(command + ";" + UserSession.currentUser + ";" + amount, response -> {
+            if (response.startsWith("SUCCESS")) {
+                showAlert(Alert.AlertType.INFORMATION, "Thành công", response.split(";")[1]);
+                lastBalanceData = "";
                 loadSellerBalance();
-            } else {
-                showAlert(Alert.AlertType.ERROR, "Lỗi", resp.split(";")[1]);
+            } else if (!response.isEmpty()) {
+                showAlert(Alert.AlertType.ERROR, "Lỗi", response.split(";")[1]);
             }
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+        });
     }
 
     @FXML
@@ -949,22 +746,11 @@ public class SellerController extends BaseController {
     // 7. TẢI & HIỂN THỊ LỊCH SỬ
     // ==========================================
     private void loadSellerHistory() {
-        new Thread(() -> {
-            try (Socket socket = com.uet.auction.client.ServerConfig.connect();
-                 PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
-                 BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
-
-                out.println("GET_SELLER_HISTORY;" + UserSession.currentUser);
-                String response = in.readLine();
-
-                if (response != null && response.startsWith("SUCCESS;")) {
-                    cachedHistoryData = response.length() > 8 ? response.substring(8) : "";
-                    Platform.runLater(() -> renderHistory("ALL"));
-                }
-            } catch (Exception e) {
-                /* lỗi kết nối ngầm */
-            }
-        }).start();
+        ServerTask.run("GET_SELLER_HISTORY;" + UserSession.currentUser, response -> {
+            if (response.startsWith("SUCCESS;"))
+                cachedHistoryData = response.length() > 8 ? response.substring(8) : "";
+            renderHistory("ALL");
+        });
     }
 
     private void renderHistory(String filter) {
@@ -1074,15 +860,7 @@ public class SellerController extends BaseController {
     }
 
     private void showBidHistoryPopup(String productId, String productName) {
-        new Thread(() -> {
-            try (Socket socket = com.uet.auction.client.ServerConfig.connect();
-                 PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
-                 BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
-
-                out.println("GET_BID_HISTORY;" + productId);
-                String response = in.readLine();
-
-                Platform.runLater(() -> {
+        ServerTask.run("GET_BID_HISTORY;" + productId, response -> {
                     VBox popup = new VBox(0);
                     popup.setMaxSize(560, 520);
                     popup.setStyle("-fx-background-color: #1a1a2e; -fx-border-color: black; -fx-border-width: 3px;" +
@@ -1188,9 +966,7 @@ public class SellerController extends BaseController {
                     btnClose.setOnAction(ev -> rootStackPane.getChildren().remove(dimmer));
                     dimmer.setOnMouseClicked(ev -> { if (ev.getTarget() == dimmer) rootStackPane.getChildren().remove(dimmer); });
                     rootStackPane.getChildren().add(dimmer);
-                });
-            } catch (Exception e) { e.printStackTrace(); }
-        }).start();
+        });
     }
 
     // ==========================================
@@ -1218,22 +994,11 @@ public class SellerController extends BaseController {
     // THỐNG KÊ DOANH THU
     // ==========================================
     private void loadStatsData() {
-        new Thread(() -> {
-            try (Socket socket = com.uet.auction.client.ServerConfig.connect();
-                 PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
-                 BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
-
-                out.println("GET_SELLER_HISTORY;" + UserSession.currentUser);
-                String response = in.readLine();
-
-                if (response != null && response.startsWith("SUCCESS;")) {
-                    cachedHistoryData = response.length() > 8 ? response.substring(8) : "";
-                }
-                Platform.runLater(this::renderStats);
-            } catch (Exception e) {
-                Platform.runLater(this::renderStats);
-            }
-        }).start();
+        ServerTask.run("GET_SELLER_HISTORY;" + UserSession.currentUser, response -> {
+            if (response.startsWith("SUCCESS;"))
+                cachedHistoryData = response.length() > 8 ? response.substring(8) : "";
+            renderStats();
+        });
     }
 
     private void renderStats() {
@@ -1474,33 +1239,6 @@ public class SellerController extends BaseController {
                 lblDetail2.setText("TÌNH TRẠNG");              txtDetail2.setPromptText("VD: Mới 99%");
                 break;
         }
-    }
-
-    // ==========================================
-    // TOAST THÔNG BÁO LỖI (NHẸ, TỰ MẤT SAU 3s)
-    // ==========================================
-    private void showToast(String message, boolean isError) {
-        Platform.runLater(() -> {
-            HBox toast = new HBox(12);
-            toast.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
-            toast.setMaxWidth(560);
-            String bg = isError ? "#D00000" : "#4ade80";
-            String fg = isError ? "white" : "#0d1f0d";
-            toast.setStyle("-fx-background-color: " + bg + "; -fx-border-color: black; -fx-border-width: 3px;" +
-                    " -fx-padding: 14px 22px; -fx-effect: dropshadow(one-pass-box, black, 0, 1.0, 5, 5); -fx-cursor: hand;");
-            Label icon = new Label(isError ? "⚠" : "✔");
-            icon.setStyle("-fx-text-fill: " + fg + "; -fx-font-size: 18px; -fx-font-weight: 900;");
-            Label msg = new Label(message);
-            msg.setStyle("-fx-text-fill: " + fg + "; -fx-font-weight: 900; -fx-font-size: 12px;");
-            msg.setWrapText(true);
-            toast.getChildren().addAll(icon, msg);
-            StackPane.setAlignment(toast, javafx.geometry.Pos.CENTER);
-            rootStackPane.getChildren().add(toast);
-            Timeline dismiss = new Timeline(new KeyFrame(javafx.util.Duration.seconds(3),
-                    e -> rootStackPane.getChildren().remove(toast)));
-            dismiss.play();
-            toast.setOnMouseClicked(e -> rootStackPane.getChildren().remove(toast));
-        });
     }
 
     // ==========================================

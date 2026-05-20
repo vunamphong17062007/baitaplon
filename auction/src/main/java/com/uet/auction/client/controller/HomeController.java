@@ -1,7 +1,6 @@
 package com.uet.auction.client.controller;
 
-import java.io.*;
-import java.net.Socket;
+import java.io.File;
 import java.net.URL;
 import java.util.ResourceBundle;
 import javafx.animation.KeyFrame;
@@ -10,7 +9,6 @@ import javafx.util.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
-import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.scene.input.MouseEvent;
 import javafx.fxml.FXML;
@@ -127,100 +125,48 @@ public class HomeController extends BaseController {
         if (vboxAuctionList != null && vboxAuctionList.getChildren().isEmpty()) {
             vboxAuctionList.getChildren().add(UIHelper.createLoadingNode());
         }
-        new Thread(() -> {
-            try (Socket socket = com.uet.auction.client.ServerConfig.connect();
-                    PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
-                    BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
-
-                out.println("GET_ALL_AUCTIONS");
-                String response = in.readLine();
-
-                if (response != null && response.startsWith("SUCCESS;")) {
-                    String data = response.length() > 8 ? response.substring(8) : "";
-
-                    // Chỉ bỏ qua khi dữ liệu KHÔNG RỖNG và không đổi
-                    // (Dữ liệu rỗng vẫn phải chạy để xóa spinner)
-                    if (!data.isEmpty() && data.equals(lastAuctionData))
-                        return;
-                    lastAuctionData = data;
-
-                    Platform.runLater(() -> {
-                        if (!currentScreen.equals("HOME"))
-                            return;
-                        vboxAuctionList.getChildren().clear();
-
-                        if (data.isEmpty()) {
-                            if (lblActiveCount != null) lblActiveCount.setText("ĐANG DIỄN RA (0)");
-                            Label lbl = new Label("Hiện không có sản phẩm nào trên sàn.");
-                            lbl.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 13px; -fx-font-style: italic;");
-                            VBox empty = new VBox(lbl);
-                            empty.setAlignment(Pos.CENTER);
-                            empty.setStyle("-fx-padding: 50px;");
-                            vboxAuctionList.getChildren().add(empty);
-                            return;
-                        }
-
-                        String[] items = data.split(";", -1);
-                        int activeCount = 0; // Vẫn đếm tổng toàn bộ để cập nhật lên Tab 1
-
-                        for (String itemStr : items) {
-                            if (itemStr.trim().isEmpty())
-                                continue;
-
-                            String[] p = itemStr.split("#", -1);
-                            if (p.length >= 7) {
-                                int id = Integer.parseInt(p[0]);
-                                // --- TÍNH THỜI GIAN CÒN LẠI ---
-                                long remainingMs = 0;
-                                try {
-                                    java.sql.Timestamp endTime = java.sql.Timestamp.valueOf(p[3]);
-                                    remainingMs = endTime.getTime() - System.currentTimeMillis();
-                                } catch (Exception e) {
-                                }
-
-                                // Luôn đếm tổng số lượng đang chạy (Bất kể tab nào)
-                                if (remainingMs > 0) {
-                                    activeCount++;
-                                }
-
-                                // Bộ lọc theo tab: SẮP KẾT THÚC / ĐÃ LƯU
-                                if (currentFilter.equals("ENDING_SOON")) {
-                                    if (remainingMs > 900000 || remainingMs <= 0)
-                                        continue;
-                                } else if (currentFilter.equals("SAVED")) {
-                                    if (!savedProductIds.contains(id))
-                                        continue;
-                                }
-
-                                // Lọc theo danh mục
-                                if (!categoryFilter.equals("ALL")) {
-                                    String cat = p[5].toUpperCase();
-                                    if (categoryFilter.equals("OTHER")) {
-                                        if (cat.equals("VEHICLE") || cat.equals("ELECTRONICS")
-                                                || cat.equals("ART") || cat.equals("ANTIQUE")) continue;
-                                    } else if (!cat.equals(categoryFilter)) {
-                                        continue;
-                                    }
-                                }
-
-                                // Nếu qua được bộ lọc thì tiến hành vẽ thẻ
-                                String seller = p.length > 7 ? p[7] : "";
-                                HBox card = createAuctionCard(id, p[1], Long.parseLong(p[2]), p[3], p[4], p[5], p[6], seller);
-                                vboxAuctionList.getChildren().add(card);
-                            }
-                        }
-
-                        // Cập nhật TỔNG số lượng lên Label TAB 1 (Luôn hiển thị tổng chuẩn xác)
-                        if (lblActiveCount != null) {
-                            lblActiveCount.setText("ĐANG DIỄN RA (" + activeCount + ")");
-                        }
-                    });
-                }
-            } catch (Exception e) {
-                // In lỗi ra để kiểm tra nếu không kết nối được
-                System.out.println("❌ Lỗi kết nối Server khi tải đấu giá: " + e.getMessage());
+        ServerTask.run("GET_ALL_AUCTIONS", response -> {
+            if (!response.startsWith("SUCCESS;")) return;
+            String data = response.length() > 8 ? response.substring(8) : "";
+            if (!data.isEmpty() && data.equals(lastAuctionData)) return;
+            lastAuctionData = data;
+            if (!currentScreen.equals("HOME")) return;
+            vboxAuctionList.getChildren().clear();
+            if (data.isEmpty()) {
+                if (lblActiveCount != null) lblActiveCount.setText("ĐANG DIỄN RA (0)");
+                Label lbl = new Label("Hiện không có sản phẩm nào trên sàn.");
+                lbl.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 13px; -fx-font-style: italic;");
+                VBox empty = new VBox(lbl);
+                empty.setAlignment(Pos.CENTER);
+                empty.setStyle("-fx-padding: 50px;");
+                vboxAuctionList.getChildren().add(empty);
+                return;
             }
-        }).start();
+            int activeCount = 0;
+            for (String itemStr : data.split(";", -1)) {
+                if (itemStr.trim().isEmpty()) continue;
+                String[] p = itemStr.split("#", -1);
+                if (p.length >= 7) {
+                    int id = Integer.parseInt(p[0]);
+                    long remainingMs = 0;
+                    try {
+                        java.sql.Timestamp endTime = java.sql.Timestamp.valueOf(p[3]);
+                        remainingMs = endTime.getTime() - System.currentTimeMillis();
+                    } catch (Exception e) {}
+                    if (remainingMs > 0) activeCount++;
+                    if (currentFilter.equals("ENDING_SOON") && (remainingMs > 900000 || remainingMs <= 0)) continue;
+                    if (currentFilter.equals("SAVED") && !savedProductIds.contains(id)) continue;
+                    if (!categoryFilter.equals("ALL")) {
+                        String cat = p[5].toUpperCase();
+                        if (categoryFilter.equals("OTHER")) {
+                            if (cat.equals("VEHICLE") || cat.equals("ELECTRONICS") || cat.equals("ART") || cat.equals("ANTIQUE")) continue;
+                        } else if (!cat.equals(categoryFilter)) continue;
+                    }
+                    vboxAuctionList.getChildren().add(createAuctionCard(id, p[1], Long.parseLong(p[2]), p[3], p[4], p[5], p[6], p.length > 7 ? p[7] : ""));
+                }
+            }
+            if (lblActiveCount != null) lblActiveCount.setText("ĐANG DIỄN RA (" + activeCount + ")");
+        });
     }
 
     // --- CẬP NHẬT HÀM: Thêm tham số ID và Gắn sự kiện Click chuột ---
@@ -427,133 +373,31 @@ public class HomeController extends BaseController {
     @FXML
     void handlePlaceBid(ActionEvent event) {
         if (selectedProductId == -1) {
-            showBidResultPopup(false, "Vui lòng chọn một sản phẩm trước khi đặt giá!");
+            UIHelper.showNotificationPopup(rootStackPane, false, "Vui lòng chọn một sản phẩm trước khi đặt giá!");
             return;
         }
 
         try {
             long bidAmount = Long.parseLong(txtBidAmount.getText().trim());
 
-            // Gửi lệnh lên Server
-            try (Socket socket = com.uet.auction.client.ServerConfig.connect(); // Đổi IP nếu chạy 2 máy
-                    PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
-                    BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
-
-                // Cú pháp: PLACE_BID ; ID_Sản_Phẩm ; Giá_Mới ; Tên_Người_Dùng
-                out.println("PLACE_BID;" + selectedProductId + ";" + UserSession.currentUser + ";"
-                        + txtBidAmount.getText().trim());
-                String response = in.readLine();
-
-                if (response != null && response.startsWith("SUCCESS")) {
-                    String msg = com.uet.auction.client.ServerConfig.payload(response);
-                    showBidResultPopup(true, msg);
+            ServerTask.run("PLACE_BID;" + selectedProductId + ";" + UserSession.currentUser + ";" + txtBidAmount.getText().trim(),
+            response -> {
+                if (response.startsWith("SUCCESS")) {
+                    UIHelper.showNotificationPopup(rootStackPane, true, com.uet.auction.client.ServerConfig.payload(response));
                     loadLiveAuctions();
                     loadBalance();
                     loadBidHistory(selectedProductId);
-                } else if (response != null && response.startsWith("FAIL")) {
-                    showBidResultPopup(false, com.uet.auction.client.ServerConfig.payload(response));
+                } else if (response.startsWith("FAIL")) {
+                    UIHelper.showNotificationPopup(rootStackPane, false, com.uet.auction.client.ServerConfig.payload(response));
+                } else {
+                    UIHelper.showNotificationPopup(rootStackPane, false, "Không thể kết nối đến máy chủ.");
                 }
-
-            }
+            });
         } catch (NumberFormatException e) {
-            showToast("✕ Số tiền không hợp lệ! Vui lòng nhập lại.", true);
-        } catch (Exception e) {
-            showToast("✕ Không thể kết nối đến máy chủ.", true);
+            UIHelper.showNotificationPopup(rootStackPane, false, "Số tiền không hợp lệ! Vui lòng nhập lại.");
         }
     }
 
-
-    private void showToast(String message, boolean isError) {
-        Platform.runLater(() -> {
-            HBox toast = new HBox(12);
-            toast.setAlignment(Pos.CENTER_LEFT);
-            toast.setStyle(
-                (isError ? "-fx-background-color: #d00000;" : "-fx-background-color: #1a472a;")
-                + " -fx-border-color: black; -fx-border-width: 3px; -fx-padding: 14px 20px;"
-                + " -fx-effect: dropshadow(one-pass-box, black, 0, 1.0, 4, 4); -fx-min-width: 320px; -fx-max-width: 500px;"
-            );
-            Label icon = new Label(isError ? "✕" : "✔");
-            icon.setStyle("-fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 16px;");
-            Label msg = new Label(message);
-            msg.setStyle("-fx-text-fill: white; -fx-font-size: 13px; -fx-font-weight: bold; -fx-wrap-text: true;");
-            msg.setMaxWidth(420);
-            toast.getChildren().addAll(icon, msg);
-            StackPane.setAlignment(toast, Pos.CENTER);
-            rootStackPane.getChildren().add(toast);
-            Timeline dismiss = new Timeline(new KeyFrame(Duration.seconds(3), e -> rootStackPane.getChildren().remove(toast)));
-            dismiss.play();
-        });
-    }
-
-    private void showBidResultPopup(boolean success, String message) {
-        Platform.runLater(() -> {
-            String accentColor  = success ? "#4ade80" : "#D00000";
-            String headerBg     = success ? "#0d1f0d" : "#2d0505";
-            String iconText     = success ? "✔" : "✕";
-            String titleText    = success ? "ĐẶT GIÁ THÀNH CÔNG" : "ĐẶT GIÁ THẤT BẠI";
-
-            VBox popup = new VBox(0);
-            popup.setMaxSize(400, javafx.scene.layout.Region.USE_PREF_SIZE);
-            popup.setStyle("-fx-background-color: #1a1a2e; -fx-border-color: black; -fx-border-width: 3px;" +
-                           "-fx-effect: dropshadow(one-pass-box, black, 0, 1.0, 8, 8);");
-
-            // Header
-            VBox header = new VBox(8);
-            header.setAlignment(Pos.CENTER);
-            header.setStyle("-fx-background-color: " + headerBg + "; -fx-border-color: black;" +
-                            "-fx-border-width: 0 0 3px 0; -fx-padding: 22px;");
-            Label lblIcon = new Label(iconText);
-            lblIcon.setStyle("-fx-font-size: 44px; -fx-text-fill: " + accentColor + ";");
-            Label lblTag = new Label(titleText);
-            lblTag.setStyle("-fx-background-color: " + accentColor + "; -fx-text-fill: " +
-                            (success ? "#0d1f0d" : "white") +
-                            "; -fx-font-weight: 900; -fx-font-size: 11px; -fx-padding: 3 14;");
-            header.getChildren().addAll(lblIcon, lblTag);
-
-            // Body
-            VBox body = new VBox(0);
-            body.setAlignment(Pos.CENTER);
-            body.setStyle("-fx-padding: 22px 28px;");
-            Label lblMsg = new Label(message);
-            lblMsg.setStyle("-fx-text-fill: white; -fx-font-size: 13px; -fx-font-weight: bold;");
-            lblMsg.setWrapText(true);
-            lblMsg.setAlignment(Pos.CENTER);
-            lblMsg.setMaxWidth(Double.MAX_VALUE);
-            body.getChildren().add(lblMsg);
-
-            // Footer button
-            HBox footer = new HBox();
-            footer.setAlignment(Pos.CENTER);
-            footer.setStyle("-fx-background-color: #070c24; -fx-border-color: black;" +
-                            "-fx-border-width: 3px 0 0 0; -fx-padding: 14px;");
-            Button btnClose = new Button("✔  ĐÃ HIỂU");
-            btnClose.setStyle("-fx-background-color: " + accentColor + "; -fx-text-fill: " +
-                              (success ? "#0d1f0d" : "white") +
-                              "; -fx-font-weight: 900; -fx-font-size: 13px;" +
-                              "-fx-border-color: black; -fx-border-width: 3px;" +
-                              "-fx-padding: 10 40; -fx-cursor: hand;");
-            footer.getChildren().add(btnClose);
-
-            // Bottom gradient bar
-            javafx.scene.layout.Region bottomBar = new javafx.scene.layout.Region();
-            bottomBar.setPrefHeight(7);
-            bottomBar.setStyle("-fx-background-color: linear-gradient(to right, black, " + accentColor + ", black);");
-
-            popup.getChildren().addAll(header, body, footer, bottomBar);
-
-            StackPane dimmer = new StackPane(popup);
-            dimmer.setAlignment(Pos.CENTER);
-            dimmer.setStyle("-fx-background-color: rgba(0,0,0,0.75);");
-            rootStackPane.getChildren().add(dimmer);
-
-            btnClose.setOnAction(ev -> rootStackPane.getChildren().remove(dimmer));
-
-            // Tự động đóng sau 4 giây
-            Timeline autoClose = new Timeline(
-                new KeyFrame(Duration.seconds(4), ev -> rootStackPane.getChildren().remove(dimmer)));
-            autoClose.play();
-        });
-    }
 
     private void addAmount(long amountToAdd) {
         try {
@@ -592,134 +436,66 @@ public class HomeController extends BaseController {
     }
 
     public void loadBalance() {
-        loadBalanceRealTime();
-        new Thread(() -> {
-            try (Socket socket = com.uet.auction.client.ServerConfig.connect();
-                    PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
-                    BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
-
-                out.println("GET_BALANCE;" + UserSession.currentUser);
-                String response = in.readLine();
-
-                if (response != null && response.startsWith("SUCCESS;")) {
-                    String balanceVal = com.uet.auction.client.ServerConfig.payload(response);
-
-                    // Cập nhật giao diện phải dùng Platform.runLater
-                    Platform.runLater(() -> {
-                        lblBalance.setText(balanceVal + " VNĐ");
-                    });
-                }
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-        }).start();
+        ServerTask.run("GET_BALANCE;" + UserSession.currentUser, response -> {
+            if (response.startsWith("SUCCESS;"))
+                lblBalance.setText(com.uet.auction.client.ServerConfig.payload(response) + " VNĐ");
+        });
     }
 
-    // Gắn hàm này vào Nút "NẠP TIỀN" bên FXML
     @FXML
     private void loadBalanceRealTime() {
-        new Thread(() -> {
-            try (Socket socket = com.uet.auction.client.ServerConfig.connect();
-                    PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
-                    BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
-
-                out.println("GET_BALANCE;" + UserSession.currentUser);
-                String response = in.readLine();
-
-                if (response != null && response.startsWith("SUCCESS;")) {
-                    String currentBalance = com.uet.auction.client.ServerConfig.payload(response);
-
-                    // CHỈ CẬP NHẬT KHI SỐ TIỀN KHÁC VỚI LẦN TRƯỚC
-                    if (!currentBalance.equals(lastBalanceData)) {
-                        lastBalanceData = currentBalance; // Cập nhật bộ nhớ đệm
-
-                        Platform.runLater(() -> {
-                            lblBalance.setText(currentBalance + " VNĐ");
-
-                            // Hiệu ứng nhẹ: Chớp xanh khi tiền tăng lên
-                            lblBalance.setStyle("-fx-text-fill: #4ade80; -fx-font-weight: 900; -fx-font-size: 18px;");
-                        });
-                    }
-                }
-            } catch (Exception e) {
-                // Không in lỗi ra terminal mỗi 2 giây để tránh rác log nếu server sập
+        ServerTask.run("GET_BALANCE;" + UserSession.currentUser, response -> {
+            if (!response.startsWith("SUCCESS;")) return;
+            String currentBalance = com.uet.auction.client.ServerConfig.payload(response);
+            if (!currentBalance.equals(lastBalanceData)) {
+                lastBalanceData = currentBalance;
+                lblBalance.setText(currentBalance + " VNĐ");
+                lblBalance.setStyle("-fx-text-fill: #4ade80; -fx-font-weight: 900; -fx-font-size: 18px;");
             }
-        }).start();
+        });
     }
 
     // ============================================================
     // TẢI VÀ VẼ LỊCH SỬ ĐẤU GIÁ
     // ============================================================
     private void loadBidHistory(int productId) {
-        new Thread(() -> {
-            // Thay bằng IP Server của bạn
-            try (Socket socket = com.uet.auction.client.ServerConfig.connect();
-                    PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
-                    BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
-
-                out.println("GET_BID_HISTORY;" + productId);
-                String response = in.readLine();
-
-                Platform.runLater(() -> {
-                    vboxBidHistory.getChildren().clear(); // Dọn dẹp lịch sử cũ
-
-                    if (response != null && response.startsWith("SUCCESS;")) {
-                        String data = response.length() > 8 ? response.substring(8) : "";
-
-                        // Nếu chưa có ai đặt giá
-                        if (data.isEmpty()) {
-                            Label empty = new Label("Chưa có lượt đặt giá nào.");
-                            empty.setStyle("-fx-text-fill: #888; -fx-font-size: 11px; -fx-font-style: italic;");
-                            vboxBidHistory.getChildren().add(empty);
-                            return;
-                        }
-
-                        // Vẽ từng dòng lịch sử
-                        String[] bids = data.split(";");
-                        for (String bid : bids) {
-                            String[] info = bid.split(",");
-                            if (info.length >= 3) {
-                                String bidder = info[0];
-                                String price = String.format("%,d", Long.parseLong(info[1])).replace(",", ".") + " VNĐ";
-                                String time = info[2]; // Có dạng "HH:mm:ss dd/MM/yyyy"
-
-                                // Khung của 1 dòng lịch sử
-                                HBox row = new HBox(10);
-                                row.setStyle(
-                                        "-fx-border-color: rgba(255,255,255,0.1); -fx-border-width: 0 0 1px 0; -fx-padding: 8 0;");
-                                row.setAlignment(Pos.CENTER_LEFT);
-
-                                // Cột 1: Hiển thị Ngày Giờ (Tách thành 2 dòng cho đẹp)
-                                VBox timeBox = new VBox(2);
-                                String[] timeParts = time.split(" ");
-                                Label lblTime = new Label(timeParts[0]); // Giờ phút giây
-                                lblTime.setStyle("-fx-text-fill: #b8b6d0; -fx-font-size: 11px; -fx-font-weight: bold;");
-                                Label lblDate = new Label(timeParts.length > 1 ? timeParts[1] : ""); // Ngày tháng năm
-                                lblDate.setStyle("-fx-text-fill: #888; -fx-font-size: 9px;");
-                                timeBox.getChildren().addAll(lblTime, lblDate);
-
-                                // Cột 2: Tên người đặt giá
-                                Label lblBidder = new Label(bidder);
-                                lblBidder.setStyle("-fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 12px; -fx-cursor: hand;");
-                                lblBidder.setMaxWidth(Double.MAX_VALUE);
-                                HBox.setHgrow(lblBidder, Priority.ALWAYS);
-                                final String bidderName = bidder;
-                                lblBidder.setOnMouseClicked(ev -> openPublicProfile(bidderName));
-
-                                // Cột 3: Giá tiền
-                                Label lblPrice = new Label(price);
-                                lblPrice.setStyle("-fx-text-fill: #4ade80; -fx-font-weight: 900; -fx-font-size: 13px;");
-
-                                row.getChildren().addAll(timeBox, lblBidder, lblPrice);
-                                vboxBidHistory.getChildren().add(row);
-                            }
-                        }
-                    }
-                });
-            } catch (Exception e) {
-                e.printStackTrace();
+        ServerTask.run("GET_BID_HISTORY;" + productId, response -> {
+            vboxBidHistory.getChildren().clear();
+            if (!response.startsWith("SUCCESS;")) return;
+            String data = response.length() > 8 ? response.substring(8) : "";
+            if (data.isEmpty()) {
+                Label empty = new Label("Chưa có lượt đặt giá nào.");
+                empty.setStyle("-fx-text-fill: #888; -fx-font-size: 11px; -fx-font-style: italic;");
+                vboxBidHistory.getChildren().add(empty);
+                return;
             }
-        }).start();
+            for (String bid : data.split(";")) {
+                String[] info = bid.split(",");
+                if (info.length >= 3) {
+                    String bidder = info[0];
+                    String price = String.format("%,d", Long.parseLong(info[1])).replace(",", ".") + " VNĐ";
+                    String[] timeParts = info[2].split(" ");
+                    HBox row = new HBox(10);
+                    row.setStyle("-fx-border-color: rgba(255,255,255,0.1); -fx-border-width: 0 0 1px 0; -fx-padding: 8 0;");
+                    row.setAlignment(Pos.CENTER_LEFT);
+                    VBox timeBox = new VBox(2);
+                    Label lblTime = new Label(timeParts[0]);
+                    lblTime.setStyle("-fx-text-fill: #b8b6d0; -fx-font-size: 11px; -fx-font-weight: bold;");
+                    Label lblDate = new Label(timeParts.length > 1 ? timeParts[1] : "");
+                    lblDate.setStyle("-fx-text-fill: #888; -fx-font-size: 9px;");
+                    timeBox.getChildren().addAll(lblTime, lblDate);
+                    Label lblBidder = new Label(bidder);
+                    lblBidder.setStyle("-fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 12px; -fx-cursor: hand;");
+                    lblBidder.setMaxWidth(Double.MAX_VALUE);
+                    HBox.setHgrow(lblBidder, Priority.ALWAYS);
+                    lblBidder.setOnMouseClicked(ev -> openPublicProfile(bidder));
+                    Label lblPrice = new Label(price);
+                    lblPrice.setStyle("-fx-text-fill: #4ade80; -fx-font-weight: 900; -fx-font-size: 13px;");
+                    row.getChildren().addAll(timeBox, lblBidder, lblPrice);
+                    vboxBidHistory.getChildren().add(row);
+                }
+            }
+        });
     }
 
 
@@ -808,33 +584,14 @@ public class HomeController extends BaseController {
 
     // --- 3. HÀM GỬI LỆNH LÊN SERVER ---
     private void sendFinanceRequest(String command, String amount) {
-        new Thread(() -> {
-            try (Socket socket = com.uet.auction.client.ServerConfig.connect();
-                    PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
-                    BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
-
-                // Gửi: COMMAND;username;amount
-                out.println(command + ";" + UserSession.currentUser + ";" + amount);
-                String response = in.readLine();
-
-                Platform.runLater(() -> {
-                    if (response != null && response.startsWith("SUCCESS")) {
-                        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-                        alert.setTitle("Thành công");
-                        alert.setHeaderText(null);
-                        alert.setContentText(com.uet.auction.client.ServerConfig.payload(response));
-                        alert.showAndWait();
-                    } else {
-                        Alert alert = new Alert(Alert.AlertType.ERROR);
-                        alert.setTitle("Lỗi");
-                        alert.setContentText(response != null ? com.uet.auction.client.ServerConfig.payload(response) : "Không phản hồi từ Server");
-                        alert.showAndWait();
-                    }
-                });
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-        }).start();
+        ServerTask.run(command + ";" + UserSession.currentUser + ";" + amount, response -> {
+            Alert alert = new Alert(response.startsWith("SUCCESS") ? Alert.AlertType.INFORMATION : Alert.AlertType.ERROR);
+            alert.setTitle(response.startsWith("SUCCESS") ? "Thành công" : "Lỗi");
+            alert.setHeaderText(null);
+            alert.setContentText(response.isEmpty() ? "Không phản hồi từ Server"
+                                                     : com.uet.auction.client.ServerConfig.payload(response));
+            alert.showAndWait();
+        });
     }
 
     private void resetTabStyles() {
@@ -936,47 +693,26 @@ public class HomeController extends BaseController {
             vboxAuctionList.getChildren().clear();
             vboxAuctionList.getChildren().add(UIHelper.createLoadingNode());
         }
-        new Thread(() -> {
-            try (Socket socket = com.uet.auction.client.ServerConfig.connect();
-                    PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
-                    BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
-
-                out.println("GET_PARTICIPATED_AUCTIONS;" + UserSession.currentUser);
-                String response = in.readLine();
-
-                Platform.runLater(() -> {
-                    vboxAuctionList.getChildren().clear();
-
-                    if (response != null && response.startsWith("SUCCESS;")) {
-                        String data = response.length() > 8 ? response.substring(8) : "";
-                        if (data.isEmpty()) {
-                            Label lbl = new Label("Bạn chưa tham gia phiên đấu giá nào.");
-                            lbl.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 13px; -fx-font-style: italic;");
-                            VBox empty = new VBox(lbl);
-                            empty.setAlignment(Pos.CENTER);
-                            empty.setStyle("-fx-padding: 50px;");
-                            vboxAuctionList.getChildren().add(empty);
-                            return;
-                        }
-
-                        String[] items = data.split(";", -1);
-                        for (String itemStr : items) {
-                            if (itemStr.trim().isEmpty())
-                                continue;
-                            String[] p = itemStr.split("#", -1);
-
-                            if (p.length >= 10) {
-                                HBox historyCard = createHistoryCard(
-                                        p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8], p[9]);
-                                vboxAuctionList.getChildren().add(historyCard);
-                            }
-                        }
-                    }
-                });
-            } catch (Exception e) {
-                e.printStackTrace();
+        ServerTask.run("GET_PARTICIPATED_AUCTIONS;" + UserSession.currentUser, response -> {
+            vboxAuctionList.getChildren().clear();
+            if (!response.startsWith("SUCCESS;")) return;
+            String data = response.length() > 8 ? response.substring(8) : "";
+            if (data.isEmpty()) {
+                Label lbl = new Label("Bạn chưa tham gia phiên đấu giá nào.");
+                lbl.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 13px; -fx-font-style: italic;");
+                VBox empty = new VBox(lbl);
+                empty.setAlignment(Pos.CENTER);
+                empty.setStyle("-fx-padding: 50px;");
+                vboxAuctionList.getChildren().add(empty);
+                return;
             }
-        }).start();
+            for (String itemStr : data.split(";", -1)) {
+                if (itemStr.trim().isEmpty()) continue;
+                String[] p = itemStr.split("#", -1);
+                if (p.length >= 10)
+                    vboxAuctionList.getChildren().add(createHistoryCard(p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8], p[9]));
+            }
+        });
     }
 
     // Hàm tạo THẺ LỊCH SỬ SẢN PHẨM
@@ -1288,37 +1024,25 @@ public class HomeController extends BaseController {
     }
 
     private void loadChatMessages() {
-        new Thread(() -> {
-            try (java.net.Socket socket = com.uet.auction.client.ServerConfig.connect();
-                 java.io.PrintWriter out = new java.io.PrintWriter(socket.getOutputStream(), true);
-                 java.io.BufferedReader in = new java.io.BufferedReader(
-                         new java.io.InputStreamReader(socket.getInputStream()))) {
-                out.println("GET_MESSAGES;" + UserSession.currentUser);
-                String response = in.readLine();
-                Platform.runLater(() -> {
-                    if (vboxChatMessages == null) return;
-                    vboxChatMessages.getChildren().clear();
-                    if (response != null && response.startsWith("SUCCESS;")) {
-                        String data = response.substring(8);
-                        if (!data.isEmpty()) {
-                            for (String entry : data.split(";")) {
-                                if (entry.trim().isEmpty()) continue;
-                                String[] p = entry.split("\\|", 3);
-                                if (p.length < 3) continue;
-                                boolean isMe = !p[0].equals("ADMIN");
-                                vboxChatMessages.getChildren().add(
-                                        buildChatBubble(isMe ? "Bạn" : "ADMIN", p[1], p[2], isMe));
-                            }
-                        }
-                        if (vboxChatMessages.getChildren().isEmpty()) {
-                            vboxChatMessages.getChildren().add(
-                                    UIHelper.createEmptyState("Chưa có tin nhắn. Hãy gửi câu hỏi!"));
-                        }
+        ServerTask.run("GET_MESSAGES;" + UserSession.currentUser, response -> {
+            if (vboxChatMessages == null) return;
+            vboxChatMessages.getChildren().clear();
+            if (response.startsWith("SUCCESS;")) {
+                String data = response.substring(8);
+                if (!data.isEmpty()) {
+                    for (String entry : data.split(";")) {
+                        if (entry.trim().isEmpty()) continue;
+                        String[] p = entry.split("\\|", 3);
+                        if (p.length < 3) continue;
+                        boolean isMe = !p[0].equals("ADMIN");
+                        vboxChatMessages.getChildren().add(buildChatBubble(isMe ? "Bạn" : "ADMIN", p[1], p[2], isMe));
                     }
-                    if (chatScrollPane != null) chatScrollPane.setVvalue(1.0);
-                });
-            } catch (Exception e) { /* ignore */ }
-        }).start();
+                }
+                if (vboxChatMessages.getChildren().isEmpty())
+                    vboxChatMessages.getChildren().add(UIHelper.createEmptyState("Chưa có tin nhắn. Hãy gửi câu hỏi!"));
+            }
+            if (chatScrollPane != null) chatScrollPane.setVvalue(1.0);
+        });
     }
 
     @FXML void handleSendChatMessage(javafx.event.ActionEvent event) {
@@ -1326,16 +1050,7 @@ public class HomeController extends BaseController {
         String msg = txtChatInput.getText().trim();
         if (msg.isEmpty()) return;
         txtChatInput.clear();
-        new Thread(() -> {
-            try (java.net.Socket socket = com.uet.auction.client.ServerConfig.connect();
-                 java.io.PrintWriter out = new java.io.PrintWriter(socket.getOutputStream(), true);
-                 java.io.BufferedReader in = new java.io.BufferedReader(
-                         new java.io.InputStreamReader(socket.getInputStream()))) {
-                out.println("SEND_MESSAGE;" + UserSession.currentUser + ";" + msg);
-                in.readLine();
-                Platform.runLater(this::loadChatMessages);
-            } catch (Exception e) { /* ignore */ }
-        }).start();
+        ServerTask.run("SEND_MESSAGE;" + UserSession.currentUser + ";" + msg, r -> loadChatMessages());
     }
 
     @FXML void handleChatQuick1(javafx.event.ActionEvent e) { if (txtChatInput != null) txtChatInput.setText("Tôi không thể đặt giá?"); }

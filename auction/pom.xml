@@ -40,8 +40,22 @@
                 <directory>src/main/java</directory>
                 <includes>
                     <include>**/*.fxml</include>
-                    <include>**/*.css</include>  </includes>
+                    <include>**/*.css</include>
+                </includes>
+            </resource>
+            <resource>
+                <directory>src/main/resources</directory>
             </resource>
         </resources>
+        <plugins>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.1.0</version>
+                <configuration>
+                    <mainClass>com.uet.auction.server.ServerMain</mainClass>
+                </configuration>
+            </plugin>
+        </plugins>
     </build>
 </project>

@@ -187,6 +187,31 @@ public class UIHelper {
         }).start();
     }
 
+    // ─── Info Row (dùng trong popup chi tiết) ────────────────────────────────
+
+    /** Tạo hàng label-value dùng trong popup chi tiết sản phẩm. */
+    public static HBox createInfoRow(String label, String value, String bg, String valueColor) {
+        return createInfoRow(label, value, bg, valueColor, null);
+    }
+
+    public static HBox createInfoRow(String label, String value, String bg, String valueColor, Runnable onClick) {
+        HBox row = new HBox(16);
+        row.setAlignment(Pos.CENTER_LEFT);
+        row.setStyle("-fx-background-color: " + bg + "; -fx-border-color: #1a1a2e; -fx-border-width: 0 0 1px 0; -fx-padding: 14px 25px;");
+        Label lblKey = new Label(label);
+        lblKey.setPrefWidth(145);
+        lblKey.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 10px; -fx-font-weight: 900;");
+        Label lblVal = new Label(value);
+        lblVal.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(lblVal, javafx.scene.layout.Priority.ALWAYS);
+        lblVal.setWrapText(true);
+        String valStyle = "-fx-text-fill: " + valueColor + "; -fx-font-weight: bold; -fx-font-size: 13px;";
+        if (onClick != null) { valStyle += " -fx-cursor: hand;"; lblVal.setOnMouseClicked(e -> onClick.run()); }
+        lblVal.setStyle(valStyle);
+        row.getChildren().addAll(lblKey, lblVal);
+        return row;
+    }
+
     // ─── Notification Popup ───────────────────────────────────────────────────
 
     /**

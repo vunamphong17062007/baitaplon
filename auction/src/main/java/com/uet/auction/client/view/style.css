@@ -305,3 +305,79 @@
     -fx-border-width: 3px;
     -fx-padding: 15px;
 }
+
+/* --- UTILITY CLASSES (refactored from inline styles) --- */
+
+/* Column header label — white text */
+.col-hdr {
+    -fx-text-fill: white;
+    -fx-font-weight: 900;
+    -fx-font-size: 11px;
+}
+
+/* Column header label — dark text (used with yellow/orange/green table headers) */
+.col-hdr-dark {
+    -fx-text-fill: black;
+    -fx-font-weight: 900;
+    -fx-font-size: 11px;
+}
+
+/* Panel top header bar (dark sidebar color, bottom border) */
+.panel-header {
+    -fx-background-color: #1a1a2e;
+    -fx-border-color: black;
+    -fx-border-width: 0 0 3px 0;
+    -fx-padding: 15px 25px;
+}
+
+/* Section title label (white, bold, 14px) */
+.section-title {
+    -fx-text-fill: white;
+    -fx-font-weight: 900;
+    -fx-font-size: 14px;
+}
+
+/* Count badge (red pill for pending counts) */
+.count-badge {
+    -fx-background-color: #D00000;
+    -fx-text-fill: white;
+    -fx-font-weight: 900;
+    -fx-font-size: 11px;
+    -fx-padding: 2px 8px;
+}
+
+/* Transparent scroll pane background */
+.scroll-transp {
+    -fx-background: transparent;
+    -fx-background-color: transparent;
+}
+
+/* Quick-reply button (small, inside chat bar) — combine with neo-btn-dark */
+.quick-btn {
+    -fx-font-size: 10px;
+    -fx-padding: 5 10;
+}
+
+/* Chat send button — combine with neo-btn-red */
+.btn-send {
+    -fx-font-size: 13px;
+    -fx-padding: 10 22;
+}
+
+/* Chat text input field */
+.chat-input {
+    -fx-background-color: #03071E;
+    -fx-text-fill: white;
+    -fx-border-color: #444;
+    -fx-border-width: 2px;
+    -fx-padding: 10px;
+    -fx-font-size: 13px;
+}
+
+/* Stat/KPI card — border, shadow, padding (bg-color stays inline per card) */
+.stat-card {
+    -fx-border-color: black;
+    -fx-border-width: 3px;
+    -fx-padding: 22px;
+    -fx-effect: dropshadow(one-pass-box, black, 0, 1.0, 4, 4);
+}

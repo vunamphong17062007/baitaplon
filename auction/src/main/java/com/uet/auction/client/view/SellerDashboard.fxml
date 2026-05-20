@@ -84,7 +84,7 @@
                                     <Label alignment="CENTER" prefWidth="175" text="THAO TÁC" style="-fx-text-fill: #b8b6d0; -fx-font-weight: 900; -fx-font-size: 10px;" />
                                  </children>
                               </HBox>
-                              <ScrollPane fitToWidth="true" style="-fx-background: transparent; -fx-background-color: transparent;" VBox.vgrow="ALWAYS">
+                              <ScrollPane fitToWidth="true" styleClass="scroll-transp" VBox.vgrow="ALWAYS">
                                  <content>
                                     <VBox fx:id="vboxMyItems" spacing="10.0" style="-fx-padding: 5px;" />
                                  </content>
@@ -207,7 +207,7 @@
 
                         <!-- Thành công -->
                         <VBox HBox.hgrow="ALWAYS" spacing="8.0"
-                              style="-fx-background-color: #0d1f0d; -fx-border-color: black; -fx-border-width: 3px; -fx-padding: 22px; -fx-effect: dropshadow(one-pass-box, black, 0, 1.0, 4, 4);">
+                              styleClass="stat-card" style="-fx-background-color: #0d1f0d;">
                            <children>
                               <Label style="-fx-text-fill: #4ade80; -fx-font-size: 11px; -fx-font-weight: 900;" text="✅  PHIÊN THÀNH CÔNG" />
                               <Label fx:id="lblSuccessCount" style="-fx-text-fill: #4ade80; -fx-font-size: 48px; -fx-font-weight: 900;" text="0" />
@@ -222,7 +222,7 @@
 
                         <!-- Thất bại -->
                         <VBox HBox.hgrow="ALWAYS" spacing="8.0"
-                              style="-fx-background-color: #1f0d0d; -fx-border-color: black; -fx-border-width: 3px; -fx-padding: 22px; -fx-effect: dropshadow(one-pass-box, black, 0, 1.0, 4, 4);">
+                              styleClass="stat-card" style="-fx-background-color: #1f0d0d;">
                            <children>
                               <Label style="-fx-text-fill: #D00000; -fx-font-size: 11px; -fx-font-weight: 900;" text="❌  PHIÊN THẤT BẠI" />
                               <Label fx:id="lblFailCount" style="-fx-text-fill: #D00000; -fx-font-size: 48px; -fx-font-weight: 900;" text="0" />
@@ -237,7 +237,7 @@
 
                         <!-- Doanh thu -->
                         <VBox HBox.hgrow="ALWAYS" spacing="8.0"
-                              style="-fx-background-color: #1a150a; -fx-border-color: black; -fx-border-width: 3px; -fx-padding: 22px; -fx-effect: dropshadow(one-pass-box, black, 0, 1.0, 4, 4);">
+                              styleClass="stat-card" style="-fx-background-color: #1a150a;">
                            <children>
                               <Label style="-fx-text-fill: #ffd700; -fx-font-size: 11px; -fx-font-weight: 900;" text="💰  TỔNG DOANH THU" />
                               <Label fx:id="lblTotalRevenue" style="-fx-text-fill: #ffd700; -fx-font-size: 34px; -fx-font-weight: 900;" text="0 VNĐ" />
@@ -273,13 +273,13 @@
                         <HBox alignment="CENTER_LEFT" spacing="10.0"
                               style="-fx-background-color: #D00000; -fx-border-color: black; -fx-border-width: 3px; -fx-padding: 13px 15px;">
                            <children>
-                              <Label prefWidth="45" text="STT" style="-fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 11px;" />
-                              <Label maxWidth="Infinity" HBox.hgrow="ALWAYS" text="TÊN SẢN PHẨM" style="-fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 11px;" />
-                              <Label alignment="CENTER_RIGHT" prefWidth="130" text="GIÁ CUỐI" style="-fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 11px;" />
-                              <Label alignment="CENTER" prefWidth="120" text="NGƯỜI THẮNG" style="-fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 11px;" />
-                              <Label alignment="CENTER" prefWidth="105" text="TRẠNG THÁI" style="-fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 11px;" />
-                              <Label alignment="CENTER" prefWidth="125" text="NGÀY KẾT THÚC" style="-fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 11px;" />
-                              <Label alignment="CENTER" prefWidth="110" text="CHI TIẾT" style="-fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 11px;" />
+                              <Label prefWidth="45" text="STT" styleClass="col-hdr" />
+                              <Label maxWidth="Infinity" HBox.hgrow="ALWAYS" text="TÊN SẢN PHẨM" styleClass="col-hdr" />
+                              <Label alignment="CENTER_RIGHT" prefWidth="130" text="GIÁ CUỐI" styleClass="col-hdr" />
+                              <Label alignment="CENTER" prefWidth="120" text="NGƯỜI THẮNG" styleClass="col-hdr" />
+                              <Label alignment="CENTER" prefWidth="105" text="TRẠNG THÁI" styleClass="col-hdr" />
+                              <Label alignment="CENTER" prefWidth="125" text="NGÀY KẾT THÚC" styleClass="col-hdr" />
+                              <Label alignment="CENTER" prefWidth="110" text="CHI TIẾT" styleClass="col-hdr" />
                            </children>
                         </HBox>
 
@@ -321,7 +321,7 @@
 
                         <!-- Tổng doanh thu -->
                         <VBox HBox.hgrow="ALWAYS" spacing="8.0"
-                              style="-fx-background-color: #1a150a; -fx-border-color: black; -fx-border-width: 3px; -fx-padding: 22px; -fx-effect: dropshadow(one-pass-box, black, 0, 1.0, 4, 4);">
+                              styleClass="stat-card" style="-fx-background-color: #1a150a;">
                            <children>
                               <Label style="-fx-text-fill: #ffd700; -fx-font-size: 11px; -fx-font-weight: 900;" text="💰  TỔNG DOANH THU" />
                               <Label fx:id="lblStatTotalRevenue" style="-fx-text-fill: #ffd700; -fx-font-size: 24px; -fx-font-weight: 900;" text="---" />
@@ -336,7 +336,7 @@
 
                         <!-- Đã bán -->
                         <VBox HBox.hgrow="ALWAYS" spacing="8.0"
-                              style="-fx-background-color: #0d1f0d; -fx-border-color: black; -fx-border-width: 3px; -fx-padding: 22px; -fx-effect: dropshadow(one-pass-box, black, 0, 1.0, 4, 4);">
+                              styleClass="stat-card" style="-fx-background-color: #0d1f0d;">
                            <children>
                               <Label style="-fx-text-fill: #4ade80; -fx-font-size: 11px; -fx-font-weight: 900;" text="✅  ĐÃ BÁN ĐƯỢC" />
                               <Label fx:id="lblStatSoldCount" style="-fx-text-fill: #4ade80; -fx-font-size: 44px; -fx-font-weight: 900;" text="0" />
@@ -351,7 +351,7 @@
 
                         <!-- Tỷ lệ chốt đơn -->
                         <VBox HBox.hgrow="ALWAYS" spacing="8.0"
-                              style="-fx-background-color: #0a1130; -fx-border-color: black; -fx-border-width: 3px; -fx-padding: 22px; -fx-effect: dropshadow(one-pass-box, black, 0, 1.0, 4, 4);">
+                              styleClass="stat-card" style="-fx-background-color: #0a1130;">
                            <children>
                               <Label style="-fx-text-fill: #ffb4a8; -fx-font-size: 11px; -fx-font-weight: 900;" text="📈  TỶ LỆ CHỐT ĐƠN" />
                               <Label fx:id="lblStatSuccessRate" style="-fx-text-fill: #ffb4a8; -fx-font-size: 44px; -fx-font-weight: 900;" text="0%" />
@@ -361,7 +361,7 @@
 
                         <!-- Giá bán TB -->
                         <VBox HBox.hgrow="ALWAYS" spacing="8.0"
-                              style="-fx-background-color: #190d1f; -fx-border-color: black; -fx-border-width: 3px; -fx-padding: 22px; -fx-effect: dropshadow(one-pass-box, black, 0, 1.0, 4, 4);">
+                              styleClass="stat-card" style="-fx-background-color: #190d1f;">
                            <children>
                               <Label style="-fx-text-fill: #c084fc; -fx-font-size: 11px; -fx-font-weight: 900;" text="💎  GIÁ BÁN TRUNG BÌNH" />
                               <Label fx:id="lblStatAvgPrice" style="-fx-text-fill: #c084fc; -fx-font-size: 22px; -fx-font-weight: 900;" text="---" />
@@ -394,10 +394,10 @@
                               <HBox alignment="CENTER_LEFT" spacing="10.0"
                                     style="-fx-background-color: #D00000; -fx-border-color: black; -fx-border-width: 3px; -fx-padding: 13px 15px;">
                                  <children>
-                                    <Label prefWidth="35" text="#" style="-fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 11px;" />
-                                    <Label maxWidth="Infinity" HBox.hgrow="ALWAYS" text="TÊN SẢN PHẨM" style="-fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 11px;" />
-                                    <Label alignment="CENTER_RIGHT" prefWidth="130" text="GIÁ BÁN" style="-fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 11px;" />
-                                    <Label alignment="CENTER" prefWidth="115" text="NGƯỜI MUA" style="-fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 11px;" />
+                                    <Label prefWidth="35" text="#" styleClass="col-hdr" />
+                                    <Label maxWidth="Infinity" HBox.hgrow="ALWAYS" text="TÊN SẢN PHẨM" styleClass="col-hdr" />
+                                    <Label alignment="CENTER_RIGHT" prefWidth="130" text="GIÁ BÁN" styleClass="col-hdr" />
+                                    <Label alignment="CENTER" prefWidth="115" text="NGƯỜI MUA" styleClass="col-hdr" />
                                  </children>
                               </HBox>
                               <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS"
@@ -411,7 +411,7 @@
 
                         <!-- RIGHT: biểu đồ + phân bổ giá -->
                         <VBox prefWidth="315.0" spacing="14.0"
-                              style="-fx-background-color: #0a1130; -fx-border-color: black; -fx-border-width: 3px; -fx-padding: 22px; -fx-effect: dropshadow(one-pass-box, black, 0, 1.0, 4, 4);">
+                              styleClass="stat-card" style="-fx-background-color: #0a1130;">
                            <children>
                               <Label style="-fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 15px;" text="BIỂU ĐỒ DOANH THU" />
                               <Label style="-fx-text-fill: #8c8c8c; -fx-font-size: 10px;" text="Top 5 phiên có doanh thu cao nhất" />
@@ -448,20 +448,20 @@
                            style="-fx-background: #1a1a2e; -fx-background-color: #1a1a2e; -fx-border-color: black; -fx-border-width: 1px 0 1px 0;">
                   <content>
                      <HBox spacing="8.0" style="-fx-padding: 8px 12px;" alignment="CENTER_LEFT">
-                        <Button onAction="#handleSellerChatQuick1" text="Sản phẩm chưa được Admin duyệt" styleClass="neo-btn-dark" style="-fx-font-size: 10px; -fx-padding: 5 10;" />
-                        <Button onAction="#handleSellerChatQuick2" text="Yêu cầu rút tiền chưa xử lý" styleClass="neo-btn-dark" style="-fx-font-size: 10px; -fx-padding: 5 10;" />
-                        <Button onAction="#handleSellerChatQuick3" text="Bidder không hợp lệ trong phiên" styleClass="neo-btn-dark" style="-fx-font-size: 10px; -fx-padding: 5 10;" />
-                        <Button onAction="#handleSellerChatQuick4" text="Cần chỉnh sửa thông tin sản phẩm" styleClass="neo-btn-dark" style="-fx-font-size: 10px; -fx-padding: 5 10;" />
-                        <Button onAction="#handleSellerChatQuick5" text="Có lỗi kỹ thuật khi đăng sản phẩm" styleClass="neo-btn-dark" style="-fx-font-size: 10px; -fx-padding: 5 10;" />
+                        <Button onAction="#handleSellerChatQuick1" text="Sản phẩm chưa được Admin duyệt" styleClass="neo-btn-dark quick-btn" />
+                        <Button onAction="#handleSellerChatQuick2" text="Yêu cầu rút tiền chưa xử lý" styleClass="neo-btn-dark quick-btn" />
+                        <Button onAction="#handleSellerChatQuick3" text="Bidder không hợp lệ trong phiên" styleClass="neo-btn-dark quick-btn" />
+                        <Button onAction="#handleSellerChatQuick4" text="Cần chỉnh sửa thông tin sản phẩm" styleClass="neo-btn-dark quick-btn" />
+                        <Button onAction="#handleSellerChatQuick5" text="Có lỗi kỹ thuật khi đăng sản phẩm" styleClass="neo-btn-dark quick-btn" />
                      </HBox>
                   </content>
                </ScrollPane>
                <HBox spacing="10.0" style="-fx-background-color: #1a1a2e; -fx-padding: 12px 15px; -fx-border-color: black; -fx-border-width: 3px 0 0 0;" alignment="CENTER">
                   <TextField fx:id="txtSellerChatInput" promptText="Nhập tin nhắn..."
                              HBox.hgrow="ALWAYS" maxWidth="Infinity"
-                             style="-fx-background-color: #03071E; -fx-text-fill: white; -fx-border-color: #444; -fx-border-width: 2px; -fx-padding: 10px; -fx-font-size: 13px;" />
+                             styleClass="chat-input" />
                   <Button onAction="#handleSendSellerMessage" text="GỬI ▶"
-                          style="-fx-background-color: #D00000; -fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 13px; -fx-border-color: black; -fx-border-width: 3px; -fx-padding: 10 22; -fx-cursor: hand;" />
+                          styleClass="neo-btn-red btn-send" />
                </HBox>
             </VBox>
 
