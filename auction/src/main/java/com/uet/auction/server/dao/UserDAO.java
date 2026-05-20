@@ -513,8 +513,9 @@ public class UserDAO {
                 String user = ""; long amt = 0;
                 try (PreparedStatement stmt = conn.prepareStatement(getReq)) {
                     stmt.setInt(1, requestId);
-                    ResultSet rs = stmt.executeQuery();
-                    if(rs.next()) { user = rs.getString("username"); amt = rs.getLong("amount"); }
+                    try (ResultSet rs = stmt.executeQuery()) {
+                        if (rs.next()) { user = rs.getString("username"); amt = rs.getLong("amount"); }
+                    }
                 }
                 if(!user.isEmpty() && amt > 0) {
                     try (PreparedStatement stmt = conn.prepareStatement(refundSql)) {
@@ -588,6 +589,8 @@ public class UserDAO {
             conn.commit(); // Hoàn tất toàn bộ luồng tiền
         } catch (Exception e) {
             e.printStackTrace();
+            // Không cần rollback tường minh: connection.close() sẽ tự rollback
+            // transaction chưa commit khi autoCommit = false
         }
     }
 }

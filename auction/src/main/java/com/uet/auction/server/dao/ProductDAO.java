@@ -288,7 +288,7 @@ public class ProductDAO {
                 sb.append(rs.getInt("id")).append("#")
                   .append(rs.getString("name")).append("#")
                   .append(rs.getLong("current_price")).append("#")
-                  .append(rs.getTimestamp("end_time").toString()).append("#")
+                  .append(rs.getTimestamp("end_time") != null ? rs.getTimestamp("end_time").toString() : "").append("#")
                   .append(rs.getString("image_path")).append("#")
                   .append(rs.getString("category")).append("#")
                   .append(rs.getString("specific_details")).append("#")
@@ -379,8 +379,7 @@ public class ProductDAO {
             String selectProductSql = "SELECT current_price, highest_bidder, status FROM products WHERE id = ? FOR UPDATE";
             try (PreparedStatement stmtProd = conn.prepareStatement(selectProductSql)) {
                 stmtProd.setInt(1, productId);
-                ResultSet rsProd = stmtProd.executeQuery();
-                
+                try (ResultSet rsProd = stmtProd.executeQuery()) {
                 if (rsProd.next()) {
                     long currentDbPrice = rsProd.getLong("current_price");
                     String previousBidder = rsProd.getString("highest_bidder");
@@ -400,8 +399,7 @@ public class ProductDAO {
                     String checkWalletSql = "SELECT balance FROM users WHERE username = ? FOR UPDATE";
                     try (PreparedStatement stmtWallet = conn.prepareStatement(checkWalletSql)) {
                         stmtWallet.setString(1, bidderUsername);
-                        ResultSet rsWallet = stmtWallet.executeQuery();
-                        
+                        try (ResultSet rsWallet = stmtWallet.executeQuery()) {
                         if (rsWallet.next()) {
                             long myBalance = rsWallet.getLong("balance");
                             if (myBalance < bidAmount) {
@@ -412,6 +410,7 @@ public class ProductDAO {
                             conn.rollback();
                             return "FAIL;Lỗi không tìm thấy tài khoản của bạn!";
                         }
+                        } // end try rsWallet
                     }
 
                     // 3. TRỪ TIỀN NGƯỜI MUA MỚI
@@ -460,6 +459,7 @@ public class ProductDAO {
                     conn.rollback();
                     result = "FAIL;Sản phẩm không tồn tại!";
                 }
+                } // end try rsProd
             }
         } catch (Exception e) {
             if (conn != null) {

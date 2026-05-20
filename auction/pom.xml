@@ -52,9 +52,29 @@
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>exec-maven-plugin</artifactId>
                 <version>3.1.0</version>
-                <configuration>
-                    <mainClass>com.uet.auction.server.ServerMain</mainClass>
-                </configuration>
+                <executions>
+                    <!-- mvn exec:java@server -->
+                    <execution>
+                        <id>server</id>
+                        <configuration>
+                            <mainClass>com.uet.auction.server.ServerMain</mainClass>
+                        </configuration>
+                    </execution>
+                    <!-- mvn exec:java@client -->
+                    <execution>
+                        <id>client</id>
+                        <configuration>
+                            <mainClass>com.uet.auction.client.RunClient</mainClass>
+                        </configuration>
+                    </execution>
+                    <!-- mvn exec:java@launcher -->
+                    <execution>
+                        <id>launcher</id>
+                        <configuration>
+                            <mainClass>com.uet.auction.client.Launcher</mainClass>
+                        </configuration>
+                    </execution>
+                </executions>
             </plugin>
         </plugins>
     </build>
