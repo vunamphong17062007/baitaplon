@@ -1,25 +1,30 @@
 package com.uet.auction.client.controller;
 
+import com.uet.auction.client.ServerConfig;
 import javafx.application.Platform;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.io.PrintWriter;
+import java.net.Socket;
 import java.util.function.Consumer;
 
-/**
- * Chạy lệnh gửi lên Server trên luồng nền,
- * sau đó gọi callback trên JavaFX Application Thread.
- *
- * Dùng thay cho boilerplate "new Thread + Platform.runLater" lặp lại
- * trong tất cả các Controller.
- */
 public class ServerTask {
 
-    /**
-     * @param command  Chuỗi lệnh gửi lên Server (VD: "GET_BALANCE;user1")
-     * @param onResult Callback nhận chuỗi response, chạy trên FX thread
-     */
     public static void run(String command, Consumer<String> onResult) {
         new Thread(() -> {
-            String response = BaseController.sendToServer(command);
-            Platform.runLater(() -> onResult.accept(response));
+            try (Socket socket = ServerConfig.connect();
+                 PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
+                 BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
+                out.println(command);
+                String response = in.readLine();
+                Platform.runLater(() -> onResult.accept(response != null ? response : ""));
+            } catch (Exception e) {
+                Platform.runLater(() -> onResult.accept(""));
+            }
         }).start();
+    }
+
+    public static void run(String command) {
+        run(command, r -> {});
     }
 }
