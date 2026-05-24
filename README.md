@@ -33,7 +33,6 @@ Quản trị & Ðiều hướng (Client Logic B & Admin) - Sơn
 # Sơ đồ Kiến trúc Hệ thống Đấu giá (BIDDINGXXX)
 
 Dưới đây là sơ đồ lớp (Class Diagram) thực tế của hệ thống, được thiết kế theo mô hình Client - Server và Data Access Object (DAO):
-
 ```mermaid
 classDiagram
     %% ==========================================
@@ -50,7 +49,7 @@ classDiagram
     }
 
     %% ==========================================
-    %% TẦNG GIAO DIỆN & LUỒNG MẠNG PHÍA CLIENT
+    %% TẦNG GIAO DIỆN & LUỒNG MẠNG PHÍA CLIENT (Presentation)
     %% ==========================================
     class RunClient {
         +main(String[] args)$ void
@@ -65,21 +64,6 @@ classDiagram
         <<Singleton / State Holder>>
         +String currentUser$
         +String role$
-        +String balance$
-    }
-    
-    class ClientSocketManager {
-        <<Singleton>>
-        -ClientSocketManager instance$
-        -Socket socket
-        -BufferedReader in
-        -PrintWriter out
-        -ClientSocketManager()
-        +getInstance() ClientSocketManager$
-        +connect(String host, int port) boolean
-        +sendRequest(String action, String data) void
-        +receiveResponse() String
-        +closeConnection() void
     }
     
     class LoginController {
@@ -96,7 +80,29 @@ classDiagram
         +handleLogin(ActionEvent event) void
         +handleRegister(ActionEvent event) void
     }
+
+    class DashboardController {
+        -BorderPane mainBorderPane
+        +initialize(URL location, ResourceBundle resources) void
+        -loadView(String fxmlFileName) void
+        ~showHome(ActionEvent event) void
+        ~showProductManagement(ActionEvent event) void
+        ~showSettings(ActionEvent event) void
+        ~handleLogout(ActionEvent event) void
+    }
     
+    class HomeController {
+        -Label lblActiveCount
+        -Label lblSaved
+        -Label lblEndingSoon
+        -StackPane rootStackPane
+        -VBox vboxAuctionList
+        -VBox vboxBidHistory
+        -TextField txtBidAmount
+        +initialize(URL location, ResourceBundle resources) void
+        +handlePlaceBid(ActionEvent event) void
+    }
+
     class SellerController {
         -Button btnCatVehicle
         -Button btnCatElec
@@ -117,26 +123,28 @@ classDiagram
         -TextArea txtDescription
         +initialize(URL location, ResourceBundle resources) void
         +handleSaveProduct(ActionEvent event) void
+        +handleUploadImageClick() void
+    }
+
+    class AdminController {
+        -StackPane adminRootStackPane
+        -VBox panelOverview
+        -VBox panelAuctions
+        -VBox panelPayments
+        +initialize(URL location, ResourceBundle resources) void
+        ~handleLogout(ActionEvent event) void
+        -showAlert(AlertType type, String title, String content) void
+    }
+
+    class SettingsController {
+        <<Controller>>
     }
 
     %% ==========================================
-    %% TẦNG MẠNG ĐA LUỒNG PHÍA SERVER
+    %% TẦNG MẠNG ĐA LUỒNG & ĐIỀU PHỐI PHÍA SERVER (Core Server)
     %% ==========================================
-    class AuctionServer {
-        -int PORT$
+    class ServerMain {
         +main(String[] args)$ void
-    }
-    
-    class ClientHandler {
-        <<Thread-Per-Request>>
-        -Socket socket
-        -BufferedReader reader
-        -PrintWriter writer
-        -String authenticatedUser
-        +ClientHandler(Socket socket)
-        +run() void
-        +handleClientRequests() void
-        +sendToClient(String message) void
     }
 
     %% ==========================================
@@ -150,15 +158,21 @@ classDiagram
     }
 
     class UserDAO {
-        +checkLogin(String user, String pass) String
-        +registerUser(String user, String pass, String role) boolean
-        +updateBalance(String user, long amount, String type) boolean
+        +login(String username, String password) User
+        +settleExpiredAuctions() void
     }
 
     class ProductDAO {
-        +addProduct(Product product) boolean
+        +addProduct(Product product, int durationHours, String imageName) String
         +getProductsByCategory(String category) List~Product~
-        +placeBid(int productId, String bidder, long bidAmount) boolean
+        +getParticipatedAuctions(String username) String
+        +getProductDetail(int productId) String
+    }
+
+    class ChatDAO {
+        <<DAO>>
+        +saveMessage(int productId, String sender, String content) boolean
+        +getChatHistory(int productId) String
     }
 
     %% ==========================================
@@ -170,27 +184,24 @@ classDiagram
         #String username
         #String password
         #String role
+        #long balance
         +User(int id, String username, String password, String role)
-        +getPermissions()* String
         +getId() int
         +getUsername() String
-        +getPassword() String
         +getRole() String
+        +getBalance() long
     }
     
     class Admin {
         +Admin(int id, String username, String password)
-        +getPermissions() String
     }
     
     class Seller {
         +Seller(int id, String username, String password)
-        +getPermissions() String
     }
     
     class Bidder {
         +Bidder(int id, String username, String password)
-        +getPermissions() String
     }
 
     class Product {
@@ -199,76 +210,53 @@ classDiagram
         #String name
         #long startPrice
         #long currentPrice
-        #Timestamp endTime
         #String sellerUsername
         #String highestBidder
         #String status
         #String category
-        +Product(String name, long startPrice, Timestamp endTime, String sellerUsername, String category)
+        +Product(String name, long startPrice, String sellerUsername, String category)
         +getSpecificDetails()* String
         +getId() int
         +getName() String
         +getStartPrice() long
-        +getCurrentPrice() long
-        +getEndTime() Timestamp
-        +getSellerUsername() String
-        +getHighestBidder() String
-        +getStatus() String
         +getCategory() String
     }
     
     class Antique {
         -String era
         -String material
-        +Antique(String name, long startPrice, Timestamp endTime, String sellerUsername, String era, String material)
         +getSpecificDetails() String
-        +getEra() String
-        +getMaterial() String
     }
     
     class Electronics {
         -String brand
         -int warrantyMonths
-        +Electronics(String name, long startPrice, Timestamp endTime, String sellerUsername, String brand, int warrantyMonths)
         +getSpecificDetails() String
-        +getBrand() String
-        +getWarrantyMonths() int
     }
     
     class FineArt {
         -String artist
         -int creationYear
-        +FineArt(String name, long startPrice, Timestamp endTime, String sellerUsername, String artist, int creationYear)
         +getSpecificDetails() String
-        +getArtist() String
-        +getCreationYear() int
     }
     
     class GeneralProduct {
         -String description
         -String condition
-        +GeneralProduct(String name, long startPrice, Timestamp endTime, String sellerUsername, String description, String condition)
         +getSpecificDetails() String
-        +getDescription() String
-        +getCondition() String
     }
     
     class Vehicle {
         -String engineType
         -int mileage
-        +Vehicle(String name, long startPrice, Timestamp endTime, String sellerUsername, String engineType, int mileage)
         +getSpecificDetails() String
-        +getEngineType() String
-        +getMileage() int
     }
 
     %% ==========================================
     %% ĐỊNH NGHĨA QUAN HỆ TOÀN HỆ THỐNG
     %% ==========================================
     
-    %% 1. Quan hệ Kế thừa
     Application <|-- ClientApp : Kế thừa
-    Thread <|-- ClientHandler : Kế thừa
     
     User <|-- Admin : IS-A
     User <|-- Seller : IS-A
@@ -280,26 +268,36 @@ classDiagram
     Product <|-- GeneralProduct : IS-A
     Product <|-- Vehicle : IS-A
 
-    %% 2. Quan hệ Sở hữu (Aggregation / Composition)
-    AuctionServer o-- ClientHandler : Chứa
-    ClientHandler o-- Socket : Quản lý
-
-    %% 3. Quan hệ Phụ thuộc (Dependency)
     RunClient ..> ClientApp : Khởi chạy
-    ClientApp ..> LoginController : Gọi
+    ClientApp ..> LoginController : ĐIỀU HƯỚNG MÀN HÌNH CHÍNH
     
-    LoginController ..> ClientSocketManager : Gửi lệnh
-    SellerController ..> ClientSocketManager : Gửi lệnh
-    ProductController ..> ClientSocketManager : Gửi lệnh
+    DashboardController ..> HomeController : Load View Con
+    DashboardController ..> ProductController : Load View Con
+    DashboardController ..> SettingsController : Load View Con
     
-    LoginController ..> UserSession : Ghi log
-    SellerController ..> UserSession : Đọc
-    ProductController ..> UserSession : Đọc
+    LoginController ..> UserSession : Ghi nhận User đăng nhập
+    HomeController ..> UserSession : Đọc thông tin phiên
+    SellerController ..> UserSession : Đọc thông tin phiên
+    ProductController ..> UserSession : Đọc thông tin phiên
+    AdminController ..> UserSession : Đọc thông tin phiên
     
-    ClientHandler ..> DatabaseConnection : Yêu cầu kết nối
-    ClientHandler ..> UserDAO : Gọi thao tác
-    ClientHandler ..> ProductDAO : Gọi thao tác
+    %% Mối quan hệ Socket từ Client lên Server
+    LoginController ..> ServerMain : Giao tiếp qua mạng TCP
+    SellerController ..> ServerMain : Giao tiếp qua mạng TCP
+    ProductController ..> ServerMain : Giao tiếp qua mạng TCP
+    HomeController ..> ServerMain : Giao tiếp qua mạng TCP
+    AdminController ..> ServerMain : Giao tiếp qua mạng TCP
     
-    UserDAO ..> User : Trả về đối tượng
-    ProductDAO ..> Product : Trả về đối tượng
+    %% Server phụ thuộc vào DAO để điều phối CSDL
+    ServerMain ..> DatabaseConnection : Thiết lập cổng kết nối chung
+    ServerMain ..> UserDAO : Gọi quyết toán ngầm / Xác thực
+    ServerMain ..> ProductDAO : Gọi xử lý đặt giá / Thêm sản phẩm
+    ServerMain ..> ChatDAO : Điều phối phòng chat real-time
+    
+    UserDAO ..> DatabaseConnection : Xin mở Connection vật lý
+    ProductDAO ..> DatabaseConnection : Xin mở Connection vật lý
+    ChatDAO ..> DatabaseConnection : Xin mở Connection vật lý
+    
+    UserDAO ..> User : Thực thể hóa từ DB
+    ProductDAO ..> Product : Thực thể hóa từ DB
 ```
