@@ -1,0 +1,383 @@
+/* --- NỀN VÀ KHUNG CHUNG --- */
+.root {
+    -fx-background-color: #03071E;
+    -fx-font-family: 'Segoe UI', 'Arial', sans-serif;
+}
+.header-pane {
+    -fx-background-color: #1A1A2E;
+    -fx-border-color: black;
+    -fx-border-width: 0 0 3px 0;
+}
+.sidebar-pane {
+    -fx-background-color: #1A1A2E;
+    -fx-border-color: black;
+    -fx-border-width: 0 3px 0 0;
+}
+.right-pane {
+    -fx-background-color: #1A1A2E;
+    -fx-border-color: black;
+    -fx-border-width: 0 0 0 3px;
+}
+.neo-box {
+    -fx-background-color: #03071E;
+    -fx-border-color: black;
+    -fx-border-width: 3px;
+    -fx-effect: dropshadow(one-pass-box, black, 0, 1.0, 4, 4);
+    -fx-padding: 15px;
+}
+
+/* --- NÚT BẤM (BUTTONS) --- */
+.neo-btn-red {
+    -fx-background-color: #D00000;
+    -fx-text-fill: white;
+    -fx-border-color: black;
+    -fx-border-width: 3px;
+    -fx-font-weight: 900;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(one-pass-box, black, 0, 1.0, 4, 4);
+}
+.neo-btn-red:pressed {
+    -fx-translate-x: 2px;
+    -fx-translate-y: 2px;
+    -fx-effect: none;
+}
+.neo-btn-red:hover {
+    -fx-background-color: #ffb4a8;
+    -fx-text-fill: #690000;
+}
+.neo-btn-white {
+    -fx-background-color: white;
+    -fx-text-fill: black;
+    -fx-border-color: black;
+    -fx-border-width: 3px;
+    -fx-font-weight: 900;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(one-pass-box, black, 0, 1.0, 4, 4);
+}
+.neo-btn-white:pressed {
+    -fx-translate-x: 2px;
+    -fx-translate-y: 2px;
+    -fx-effect: none;
+}
+.neo-btn-dark {
+    -fx-background-color: #1A1A2E;
+    -fx-text-fill: white;
+    -fx-border-color: black;
+    -fx-border-width: 3px;
+    -fx-font-weight: 900;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(one-pass-box, black, 0, 1.0, 4, 4);
+}
+.neo-btn-dark:hover {
+    -fx-background-color: white;
+    -fx-text-fill: black;
+}
+
+/* --- MENU TRÁI --- */
+.sidebar-btn {
+    -fx-background-color: transparent;
+    -fx-text-fill: #8c8c8c;
+    -fx-font-weight: bold;
+    -fx-alignment: CENTER_LEFT;
+    -fx-padding: 15px 20px;
+    -fx-cursor: hand;
+}
+.sidebar-btn:hover {
+    -fx-text-fill: white;
+    -fx-background-color: #151a32;
+}
+.sidebar-btn-active {
+    -fx-background-color: #D00000;
+    -fx-text-fill: white;
+    -fx-border-color: black;
+    -fx-border-width: 3px;
+    -fx-font-weight: bold;
+    -fx-alignment: CENTER_LEFT;
+    -fx-padding: 15px 20px;
+    -fx-effect: dropshadow(one-pass-box, black, 0, 1.0, 4, 4);
+}
+
+/* --- THẺ SẢN PHẨM (CARD) --- */
+.auction-card {
+    -fx-background-color: #1A1A2E;
+    -fx-border-color: black;
+    -fx-border-width: 3px;
+    -fx-effect: dropshadow(one-pass-box, black, 0, 1.0, 6, 6);
+    -fx-padding: 15px;
+}
+.auction-card-active {
+    -fx-background-color: #1A1A2E;
+    -fx-border-color: #D00000;
+    -fx-border-width: 3px;
+    -fx-effect: dropshadow(one-pass-box, rgba(208,0,0,0.4), 0, 1.0, 8, 8);
+    -fx-padding: 15px;
+}
+
+/* --- NHẬP LIỆU --- */
+.neo-input-dark {
+    -fx-background-color: #070c24;
+    -fx-border-color: black;
+    -fx-border-width: 3px;
+    -fx-text-fill: white;
+    -fx-font-weight: 900;
+    -fx-padding: 8px 12px;
+}
+.neo-input-dark:focused {
+    -fx-border-color: #D00000;
+}
+/* Style cho ô mô tả dài */
+.text-area .content {
+    -fx-background-color: #070c24;
+}
+.text-area {
+    -fx-background-color: #070c24;
+    -fx-border-color: black;
+    -fx-border-width: 3px;
+    -fx-text-fill: white;
+}
+
+/* Style cho khu vực Upload ảnh (Viền nét đứt) */
+.image-upload-box {
+    -fx-background-color: #070c24;
+    -fx-border-color: #47475d;
+    -fx-border-width: 2px;
+    -fx-border-style: dashed;
+    -fx-cursor: hand;
+}
+.image-upload-box:hover {
+    -fx-background-color: #151a32;
+    -fx-border-color: white;
+}
+
+/* Căn chỉnh màu cho DatePicker (Chọn ngày) */
+.date-picker {
+    -fx-background-color: #070c24;
+    -fx-border-color: black;
+    -fx-border-width: 3px;
+}
+.date-picker .text-field {
+    -fx-background-color: transparent;
+    -fx-text-fill: white;
+}
+/* ====================================================
+   STYLE CHO BẢNG (TABLE VIEW) PHONG CÁCH NEO-BRUTALISM
+   ==================================================== */
+.table-view {
+    -fx-background-color: #070c24;
+    -fx-border-color: black;
+    -fx-border-width: 3px;
+    -fx-effect: dropshadow(one-pass-box, black, 0, 1.0, 4, 4);
+}
+
+/* 1. Khu vực Tiêu đề (Header) */
+.table-view .column-header-background {
+    -fx-background-color: #D00000; /* Nền đỏ cực cháy */
+    -fx-border-color: black;
+    -fx-border-width: 0 0 3px 0;
+}
+.table-view .column-header, .table-view .filler {
+    -fx-background-color: transparent;
+    -fx-size: 45px; /* Độ cao header */
+    -fx-border-color: black;
+    -fx-border-width: 0 2px 0 0; /* Viền đen chia cột */
+}
+.table-view .column-header .label {
+    -fx-text-fill: white;
+    -fx-font-weight: 900;
+    -fx-font-size: 13px;
+}
+
+/* 2. Các hàng dữ liệu (Rows) */
+.table-row-cell {
+    -fx-background-color: #070c24;
+    -fx-border-color: black;
+    -fx-border-width: 0 0 2px 0; /* Viền dưới của mỗi hàng */
+    -fx-cell-size: 45px;
+}
+.table-row-cell:odd {
+    -fx-background-color: #0a1130; /* Sọc ngựa vằn tối xen kẽ cho dễ nhìn */
+}
+.table-row-cell:hover {
+    -fx-background-color: #1a2247; /* Sáng lên một chút khi lướt chuột */
+    -fx-cursor: hand;
+}
+.table-row-cell:selected {
+    -fx-background-color: white; /* Biến thành khối trắng toát khi bấm chọn */
+}
+
+/* 3. Từng ô dữ liệu (Cells) */
+.table-cell {
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-font-size: 14px;
+    -fx-border-color: #1A1A2E; 
+    -fx-border-width: 0 2px 0 0;
+    -fx-alignment: CENTER_LEFT;
+    -fx-padding: 0 15px;
+}
+.table-row-cell:selected .table-cell {
+    -fx-text-fill: black; /* Chữ chuyển thành đen khi hàng được chọn */
+}
+
+/* 4. "Độ" lại Thanh cuộn (Scrollbar) cho ngầu */
+.table-view .virtual-flow .scroll-bar:vertical,
+.table-view .virtual-flow .scroll-bar:horizontal {
+    -fx-background-color: #03071E;
+    -fx-border-color: black;
+    -fx-border-width: 0 0 0 2px;
+}
+.table-view .virtual-flow .scroll-bar .thumb {
+    -fx-background-color: #D00000; /* Thanh kéo màu đỏ */
+    -fx-background-radius: 0; /* Bo góc vuông vức */
+    -fx-border-color: black;
+    -fx-border-width: 2px;
+}
+.table-view .virtual-flow .scroll-bar .increment-button, 
+.table-view .virtual-flow .scroll-bar .decrement-button {
+    -fx-background-color: transparent; /* Ẩn hai nút mũi tên thừa thãi */
+}
+/* --- BIẾN MÀU SẮC CHỦ ĐẠO --- */
+* {
+    -fx-font-family: 'Inter', 'Segoe UI', sans-serif;
+}
+
+/* Nền tối của ứng dụng */
+.bg-surface {
+    -fx-background-color: #0c1229;
+}
+
+/* Các mảng màu phụ */
+.bg-sidebar {
+    -fx-background-color: #1a1a2e;
+}
+.bg-card {
+    -fx-background-color: #191e36;
+}
+.bg-input {
+    -fx-background-color: #070c24;
+}
+
+/* --- HIỆU ỨNG NEO-BRUTALISM --- */
+/* Bóng đổ sắc nét (Kinetic Shadow) */
+.kinetic-shadow {
+    -fx-effect: dropshadow(one-pass-box, black, 0, 1.0, 4, 4);
+}
+
+/* --- MENU SIDEBAR --- */
+.sidebar-item {
+    -fx-padding: 12px 15px;
+    -fx-spacing: 12px;
+    -fx-cursor: hand;
+}
+.sidebar-item:hover {
+    -fx-background-color: #232941;
+}
+.sidebar-item-active {
+    -fx-background-color: #D00000;
+    -fx-border-color: black;
+    -fx-border-width: 3px;
+}
+/* --- BỔ SUNG CHO MÀN HÌNH BIDDER --- */
+.tab-active {
+    -fx-background-color: #D00000;
+    -fx-text-fill: white;
+    -fx-border-color: black;
+    -fx-border-width: 3px 3px 0 3px;
+    -fx-font-weight: 900;
+}
+
+.tab-inactive {
+    -fx-background-color: #1a1a2e;
+    -fx-text-fill: white;
+    -fx-border-color: rgb(0, 0, 0);
+    -fx-border-width: 3px 3px 0 3px;
+    -fx-font-weight: bold;
+    -fx-opacity: 0.7;
+    -fx-cursor: hand;
+}
+.tab-inactive:hover {
+    -fx-opacity: 1.0;
+}
+
+.warning-banner {
+    -fx-background-color: #D00000;
+    -fx-border-color: black;
+    -fx-border-width: 3px;
+    -fx-padding: 15px;
+}
+
+/* --- UTILITY CLASSES (refactored from inline styles) --- */
+
+/* Column header label — white text */
+.col-hdr {
+    -fx-text-fill: white;
+    -fx-font-weight: 900;
+    -fx-font-size: 11px;
+}
+
+/* Column header label — dark text (used with yellow/orange/green table headers) */
+.col-hdr-dark {
+    -fx-text-fill: black;
+    -fx-font-weight: 900;
+    -fx-font-size: 11px;
+}
+
+/* Panel top header bar (dark sidebar color, bottom border) */
+.panel-header {
+    -fx-background-color: #1a1a2e;
+    -fx-border-color: black;
+    -fx-border-width: 0 0 3px 0;
+    -fx-padding: 15px 25px;
+}
+
+/* Section title label (white, bold, 14px) */
+.section-title {
+    -fx-text-fill: white;
+    -fx-font-weight: 900;
+    -fx-font-size: 14px;
+}
+
+/* Count badge (red pill for pending counts) */
+.count-badge {
+    -fx-background-color: #D00000;
+    -fx-text-fill: white;
+    -fx-font-weight: 900;
+    -fx-font-size: 11px;
+    -fx-padding: 2px 8px;
+}
+
+/* Transparent scroll pane background */
+.scroll-transp {
+    -fx-background: transparent;
+    -fx-background-color: transparent;
+}
+
+/* Quick-reply button (small, inside chat bar) — combine with neo-btn-dark */
+.quick-btn {
+    -fx-font-size: 10px;
+    -fx-padding: 5 10;
+}
+
+/* Chat send button — combine with neo-btn-red */
+.btn-send {
+    -fx-font-size: 13px;
+    -fx-padding: 10 22;
+}
+
+/* Chat text input field */
+.chat-input {
+    -fx-background-color: #03071E;
+    -fx-text-fill: white;
+    -fx-border-color: #444;
+    -fx-border-width: 2px;
+    -fx-padding: 10px;
+    -fx-font-size: 13px;
+}
+
+/* Stat/KPI card — border, shadow, padding (bg-color stays inline per card) */
+.stat-card {
+    -fx-border-color: black;
+    -fx-border-width: 3px;
+    -fx-padding: 22px;
+    -fx-effect: dropshadow(one-pass-box, black, 0, 1.0, 4, 4);
+}

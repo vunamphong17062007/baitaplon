@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Font?>
+
+<StackPane fx:id="rootStackPane" prefHeight="800.0" prefWidth="1200.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.uet.auction.client.controller.HomeController">
+   <children>
+      <BorderPane style="-fx-background-color: #03071E;" stylesheets="@style.css">
+         <left>
+            <VBox prefWidth="250.0" spacing="20.0" styleClass="side-pane" BorderPane.alignment="CENTER">
+               <children>
+                  <StackPane prefHeight="100.0" styleClass="neo-box-yellow">
+                     <children>
+                        <Label style="-fx-font-weight: 900; -fx-font-size: 24px;" text="BIDDINGXXX" />
+                     </children>
+                  </StackPane>
+                  
+                  <VBox spacing="10.0" style="-fx-padding: 20px;">
+                     <Label text="SỐ DƯ CỦA TÔI:" style="-fx-text-fill: #8c8c8c; -fx-font-weight: bold;" />
+                     <Label fx:id="lblBalance" text="0 VNĐ" style="-fx-text-fill: #4ade80; -fx-font-weight: 900; -fx-font-size: 20px;" />
+                  </VBox>
+
+                  <VBox spacing="10.0" style="-fx-padding: 10px;">
+                     <Button maxWidth="Infinity" onAction="#handleRequestDeposit" styleClass="neo-btn-dark" text="💳 NẠP TIỀN" />
+                     <Button maxWidth="Infinity" onAction="#handleRequestWithdraw" styleClass="neo-btn-dark" text="💰 RÚT TIỀN" />
+                  </VBox>
+               </children>
+            </VBox>
+         </left>
+         
+         <center>
+            <VBox spacing="20.0" BorderPane.alignment="CENTER">
+               <padding>
+                  <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
+               </padding>
+               <children>
+                  <Label style="-fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 32px;" text="SÀN ĐẤU GIÁ TRỰC TUYẾN" />
+                  <ScrollPane fitToWidth="true" style="-fx-background: transparent; -fx-background-color: transparent;" VBox.vgrow="ALWAYS">
+                     <content>
+                        <VBox fx:id="vboxAuctionList" spacing="20.0" style="-fx-padding: 10;" />
+                     </content>
+                  </ScrollPane>
+               </children>
+            </VBox>
+         </center>
+
+         <right>
+            <VBox prefWidth="380.0" spacing="20.0" styleClass="side-pane" BorderPane.alignment="CENTER">
+               <padding>
+                  <Insets bottom="25.0" left="25.0" right="25.0" top="25.0" />
+               </padding>
+               <children>
+                  <VBox spacing="10.0" styleClass="neo-box">
+                     <children>
+                        <Label fx:id="lblProductName" style="-fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 20px;" text="MÃ PHIÊN: CHƯA CHỌN" />
+                        <Label fx:id="lblCategory" style="-fx-text-fill: #D00000; -fx-font-weight: bold; -fx-font-size: 12px;" text="DANH MỤC: ---" />
+                        <Label fx:id="lblCurrentPrice" style="-fx-text-fill: #4ade80; -fx-font-weight: 900; -fx-font-size: 28px;" text="0 VNĐ" />
+                        <Label fx:id="lblSpecificDetails" style="-fx-text-fill: #aaa; -fx-font-style: italic;" text="Thông số chi tiết sẽ hiện ở đây..." wrapText="true" />
+                     </children>
+                  </VBox>
+
+                  <VBox spacing="15.0" styleClass="neo-box">
+                     <children>
+                        <Label style="-fx-text-fill: white; -fx-font-weight: 900;" text="ĐẶT GIÁ MỚI (VNĐ)" />
+                        <HBox spacing="10.0">
+                           <children>
+                              <TextField fx:id="txtBidAmount" promptText="0" styleClass="neo-input-dark" HBox.hgrow="ALWAYS" />
+                              <Button onAction="#handlePlaceBid" prefHeight="40.0" styleClass="neo-btn-red" text="GỬI" />
+                           </children>
+                        </HBox>
+                     </children>
+                  </VBox>
+
+                  <VBox spacing="10.0" styleClass="neo-box" VBox.vgrow="ALWAYS">
+                     <children>
+                        <Label style="-fx-text-fill: white; -fx-font-weight: 900;" text="LỊCH SỬ ĐẶT GIÁ GẦN NHẤT" />
+                        <ScrollPane fitToWidth="true" style="-fx-background: transparent; -fx-background-color: transparent;" VBox.vgrow="ALWAYS">
+                           <content>
+                              <VBox fx:id="vboxBidHistory" spacing="8.0" />
+                           </content>
+                        </ScrollPane>
+                     </children>
+                  </VBox>
+               </children>
+            </VBox>
+         </right>
+      </BorderPane>
+   </children>
+</StackPane>

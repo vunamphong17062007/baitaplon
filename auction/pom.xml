@@ -5,77 +5,18 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>com.uet</groupId>
-    <artifactId>auction</artifactId>
+    <artifactId>auction-parent</artifactId>
     <version>1.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+
+    <modules>
+        <module>auction-server</module>
+        <module>auction-client</module>
+    </modules>
 
     <properties>
         <maven.compiler.source>21</maven.compiler.source>
         <maven.compiler.target>21</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
-
-    <dependencies>
-        <dependency>
-            <groupId>com.mysql</groupId>
-            <artifactId>mysql-connector-j</artifactId>
-            <version>8.2.0</version>
-        </dependency>
-
-        <dependency>
-            <groupId>org.openjfx</groupId>
-            <artifactId>javafx-controls</artifactId>
-            <version>21.0.2</version>
-        </dependency>
-
-        <dependency>
-            <groupId>org.openjfx</groupId>
-            <artifactId>javafx-fxml</artifactId>
-            <version>21.0.2</version>
-        </dependency>
-    </dependencies>
-
-    <build>
-        <resources>
-            <resource>
-                <directory>src/main/java</directory>
-                <includes>
-                    <include>**/*.fxml</include>
-                    <include>**/*.css</include>
-                </includes>
-            </resource>
-            <resource>
-                <directory>src/main/resources</directory>
-            </resource>
-        </resources>
-        <plugins>
-            <plugin>
-                <groupId>org.codehaus.mojo</groupId>
-                <artifactId>exec-maven-plugin</artifactId>
-                <version>3.1.0</version>
-                <executions>
-                    <!-- mvn exec:java@server -->
-                    <execution>
-                        <id>server</id>
-                        <configuration>
-                            <mainClass>com.uet.auction.server.ServerMain</mainClass>
-                        </configuration>
-                    </execution>
-                    <!-- mvn exec:java@client -->
-                    <execution>
-                        <id>client</id>
-                        <configuration>
-                            <mainClass>com.uet.auction.client.RunClient</mainClass>
-                        </configuration>
-                    </execution>
-                    <!-- mvn exec:java@launcher -->
-                    <execution>
-                        <id>launcher</id>
-                        <configuration>
-                            <mainClass>com.uet.auction.client.Launcher</mainClass>
-                        </configuration>
-                    </execution>
-                </executions>
-            </plugin>
-        </plugins>
-    </build>
 </project>
