@@ -27,7 +27,7 @@
                         <Region prefHeight="10.0" />
                         <VBox spacing="8.0">
                            <Label style="-fx-text-fill: #8c8c8c; -fx-font-weight: bold; -fx-font-size: 11px;" text="TÊN ĐĂNG NHẬP" />
-                           <TextField fx:id="txtUsername" onAction="#handleLogin" prefHeight="50.0" promptText="ADMIN_01" style="-fx-background-color: #070c24; -fx-border-color: black; -fx-border-width: 3px; -fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 14px;" />
+                           <TextField fx:id="txtUsername" onAction="#handleLogin" prefHeight="50.0" promptText="TÊN ĐĂNG NHẬP" style="-fx-background-color: #070c24; -fx-border-color: black; -fx-border-width: 3px; -fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 14px;" />
                         </VBox>
                         <VBox spacing="8.0">
                            <Label style="-fx-text-fill: #8c8c8c; -fx-font-weight: bold; -fx-font-size: 11px;" text="MẬT KHẨU" />
@@ -49,7 +49,7 @@
                         
                         <VBox spacing="8.0">
                            <Label style="-fx-text-fill: #8c8c8c; -fx-font-weight: bold; -fx-font-size: 11px;" text="TÊN ĐĂNG NHẬP / EMAIL" />
-                           <TextField fx:id="txtRegEmail" prefHeight="50.0" promptText="VANA@BIDDINGXXX.COM" style="-fx-background-color: #070c24; -fx-border-color: black; -fx-border-width: 3px; -fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 14px;" />
+                           <TextField fx:id="txtRegEmail" prefHeight="50.0" promptText="TÊN TÀI KHOẢN" style="-fx-background-color: #070c24; -fx-border-color: black; -fx-border-width: 3px; -fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 14px;" />
                         </VBox>
 
                         <HBox spacing="15.0">

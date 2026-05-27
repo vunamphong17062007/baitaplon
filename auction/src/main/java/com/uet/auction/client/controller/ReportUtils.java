@@ -8,15 +8,8 @@ import javafx.scene.layout.*;
 import java.io.*;
 import java.net.*;
 
-/**
- * Tiện ích hiển thị popup Báo cáo.
- * Gửi report như tin nhắn lên chat hỗ trợ Admin.
- */
 public class ReportUtils {
 
-    // ═══════════════════════════════════════════════════════
-    // Báo cáo SẢN PHẨM
-    // ═══════════════════════════════════════════════════════
     public static void reportProduct(StackPane root, int productId, String productName) {
         String[] reasons = {
             "Sản phẩm giả mạo / không đúng mô tả",
@@ -32,9 +25,6 @@ public class ReportUtils {
         showDialog(root, subject, subtitle, reasons, msgPrefix);
     }
 
-    // ═══════════════════════════════════════════════════════
-    // Báo cáo TÀI KHOẢN
-    // ═══════════════════════════════════════════════════════
     public static void reportUser(StackPane root, String targetUsername, String targetRole) {
         String[] reasons = {
             "Gian lận / Lừa đảo trong đấu giá",
@@ -50,19 +40,15 @@ public class ReportUtils {
         showDialog(root, subject, subtitle, reasons, msgPrefix);
     }
 
-    // ═══════════════════════════════════════════════════════
-    // DIALOG DÙNG CHUNG
-    // ═══════════════════════════════════════════════════════
     private static void showDialog(StackPane root, String subject, String subtitle,
                                    String[] reasons, String msgPrefix) {
-        // Root popup
+
         VBox popup = new VBox(0);
         popup.setMaxSize(460, javafx.scene.layout.Region.USE_PREF_SIZE);
         popup.setStyle("-fx-background-color: #1a1a2e; -fx-border-color: black;" +
                        "-fx-border-width: 3px;" +
                        "-fx-effect: dropshadow(one-pass-box,black,0,1.0,8,8);");
 
-        // Header
         VBox header = new VBox(5);
         header.setAlignment(Pos.CENTER);
         header.setStyle("-fx-background-color: #2d0505; -fx-border-color: black;" +
@@ -75,15 +61,12 @@ public class ReportUtils {
         lblSub.setStyle("-fx-text-fill: #b8b6d0; -fx-font-size: 11px;");
         header.getChildren().addAll(lblIcon, lblTitle, lblSub);
 
-        // Body
         VBox body = new VBox(12);
         body.setStyle("-fx-padding: 18px 22px;");
 
-        // Lý do
         Label lblReasonTitle = new Label("CHỌN LÝ DO BÁO CÁO");
         lblReasonTitle.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 10px; -fx-font-weight: 900;");
 
-        // Toggle group cho reason chips
         ToggleGroup tg = new ToggleGroup();
         VBox reasonBox = new VBox(6);
         for (String r : reasons) {
@@ -107,7 +90,6 @@ public class ReportUtils {
             reasonBox.getChildren().add(btn);
         }
 
-        // Chi tiết thêm
         Label lblDetailTitle = new Label("CHI TIẾT THÊM (TÙY CHỌN)");
         lblDetailTitle.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 10px; -fx-font-weight: 900;");
         TextArea txtDetail = new TextArea();
@@ -119,7 +101,6 @@ public class ReportUtils {
 
         body.getChildren().addAll(lblReasonTitle, reasonBox, lblDetailTitle, txtDetail);
 
-        // Footer
         HBox footer = new HBox(12);
         footer.setAlignment(Pos.CENTER);
         footer.setStyle("-fx-background-color: #070c24; -fx-border-color: black;" +
@@ -138,7 +119,6 @@ public class ReportUtils {
 
         popup.getChildren().addAll(header, body, footer);
 
-        // Dimmer
         StackPane dimmer = new StackPane(popup);
         dimmer.setAlignment(Pos.CENTER);
         dimmer.setStyle("-fx-background-color: rgba(0,0,0,0.82);");
@@ -162,9 +142,6 @@ public class ReportUtils {
         });
     }
 
-    // ═══════════════════════════════════════════════════════
-    // GỬI BÁO CÁO LÊN CHAT ADMIN
-    // ═══════════════════════════════════════════════════════
     private static void sendReport(String message, StackPane root) {
         String reporter = UserSession.currentUser;
         new Thread(() -> {
@@ -182,9 +159,6 @@ public class ReportUtils {
         }).start();
     }
 
-    // ═══════════════════════════════════════════════════════
-    // HIỆU ỨNG PHỤ
-    // ═══════════════════════════════════════════════════════
     private static void shake(VBox node) {
         javafx.animation.TranslateTransition tt =
                 new javafx.animation.TranslateTransition(javafx.util.Duration.millis(60), node);

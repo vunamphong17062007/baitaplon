@@ -44,7 +44,7 @@ public class PublicProfileController implements Initializable {
 
     @Override
     public void initialize(URL location, ResourceBundle resources) {
-        // Data loads after setTarget() via loadPublicProfile()
+
     }
 
     public void loadPublicProfile() {
@@ -56,16 +56,10 @@ public class PublicProfileController implements Initializable {
         loadProfileData();
     }
 
-    // ════════════════════════════════════════════
-    // LOAD AVATAR
-    // ════════════════════════════════════════════
     private void loadAvatar() {
         UIHelper.loadAvatarAsync(targetUsername, imgAvatar, lblInitial, null);
     }
 
-    // ════════════════════════════════════════════
-    // LOAD PROFILE + ACTIVITY
-    // ════════════════════════════════════════════
     private void loadProfileData() {
         new Thread(() -> {
             try (java.net.Socket socket = com.uet.auction.client.ServerConfig.connect();
@@ -75,7 +69,6 @@ public class PublicProfileController implements Initializable {
                 String response = in.readLine();
                 if (response == null || !response.startsWith("SUCCESS;")) return;
 
-                // Format: SUCCESS;fullName|city|role|s1|s2|s3|extra§activityData
                 String payload = response.substring(8);
                 String[] sections = payload.split("§", 2);
                 String[] fields   = sections[0].split("\\|", -1);
@@ -97,22 +90,20 @@ public class PublicProfileController implements Initializable {
                 final String fActivityData = actData;
 
                 Platform.runLater(() -> {
-                    // Header
+
                     lblDisplayName.setText(fFullName);
                     lblCity.setText(fCity.isEmpty() ? "" : "📍 " + fCity);
 
-                    // Role badge
                     String badgeBg = fRole.equals("SELLER") ? "#fb923c" : fRole.equals("ADMIN") ? "#c084fc" : "#4C6EF5";
                     lblRoleBadge.setText(fRole);
                     lblRoleBadge.setStyle("-fx-background-color: " + badgeBg +
                             "; -fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 10px;" +
                             "-fx-padding: 3 10; -fx-background-radius: 20;");
 
-                    // Stats
                     if (fRole.equals("SELLER")) {
                         lblStat1Val.setText(fS1); lblStat1Lbl.setText("Sản phẩm đăng");
                         lblStat2Val.setText(fS2); lblStat2Lbl.setText("Phiên thành công");
-                        // Doanh thu chỉ hiện với Admin, còn lại hiện tỷ lệ thành công
+
                         if (viewerRole.equals("ADMIN")) {
                             long rev = 0;
                             try { rev = (long)(Long.parseLong(fS3) * 0.99); } catch (Exception ignored) {}
@@ -136,19 +127,14 @@ public class PublicProfileController implements Initializable {
                         lblActivityIcon.setText("🏆");
                     }
 
-                    // Public info panel
                     buildPublicInfoPanel(fRole, fExtra);
 
-                    // Activity
                     buildActivityPanel(fRole, fActivityData);
                 });
             } catch (Exception e) { e.printStackTrace(); }
         }).start();
     }
 
-    // ════════════════════════════════════════════
-    // BUILD LEFT PANEL
-    // ════════════════════════════════════════════
     private void buildPublicInfoPanel(String role, String extra) {
         vboxPublicInfo.getChildren().clear();
         addInfoRow("VAI TRÒ", role, "#8c8c8c",
@@ -164,7 +150,7 @@ public class PublicProfileController implements Initializable {
         } else if (role.equals("BIDDER")) {
             addInfoRow("LOẠI TÀI KHOẢN", "Người đấu giá", "#8c8c8c", "#4C6EF5");
         }
-        // Note về quyền riêng tư
+
         Label note = new Label("ℹ️ Một số thông tin được ẩn để bảo vệ quyền riêng tư.");
         note.setStyle("-fx-text-fill: #444; -fx-font-size: 10px; -fx-font-style: italic; -fx-wrap-text: true;");
         note.setMaxWidth(Double.MAX_VALUE);
@@ -182,9 +168,6 @@ public class PublicProfileController implements Initializable {
         vboxPublicInfo.getChildren().add(row);
     }
 
-    // ════════════════════════════════════════════
-    // BUILD ACTIVITY PANEL
-    // ════════════════════════════════════════════
     private void buildActivityPanel(String role, String actData) {
         vboxActivity.getChildren().clear();
         if (actData.isEmpty()) {
@@ -211,7 +194,7 @@ public class PublicProfileController implements Initializable {
                      "; -fx-border-color: #1a1a2e; -fx-border-width: 0 0 1px 0; -fx-padding: 11px 14px;");
 
         if (role.equals("SELLER") && p.length >= 5) {
-            // id#name#price#winner#date
+
             Label lblId = new Label("#" + p[0]);
             lblId.setPrefWidth(45);
             lblId.setStyle("-fx-text-fill: #fb923c; -fx-font-weight: bold; -fx-font-size: 11px;");
@@ -236,7 +219,7 @@ public class PublicProfileController implements Initializable {
             lblDate.setStyle("-fx-text-fill: #555; -fx-font-size: 10px;");
             row.getChildren().addAll(lblId, lblName, lblPrice, lblResult, lblDate);
         } else if (role.equals("BIDDER") && p.length >= 4) {
-            // id#name#result#date
+
             Label lblId = new Label("#" + p[0]);
             lblId.setPrefWidth(45);
             lblId.setStyle("-fx-text-fill: #4C6EF5; -fx-font-weight: bold; -fx-font-size: 11px;");
@@ -262,26 +245,19 @@ public class PublicProfileController implements Initializable {
         return row;
     }
 
-    // ════════════════════════════════════════════
-    // BACK
-    // ════════════════════════════════════════════
     @FXML
     void handleBack(ActionEvent event) {
         if (onCloseCallback != null) onCloseCallback.run();
     }
 
-    // ════════════════════════════════════════════
-    // REPORT
-    // ════════════════════════════════════════════
     @FXML
     void handleReport(ActionEvent event) {
         if (targetUsername == null) return;
-        // Ẩn nút report khi admin xem (admin không cần báo cáo)
+
         ReportUtils.reportUser(rootPane, targetUsername,
                 lblRoleBadge != null ? lblRoleBadge.getText() : "USER");
     }
 
-    /** Ẩn nút Báo cáo cho Admin (admin không cần báo cáo user) */
     public void hideReportButton() {
         if (btnReport != null) { btnReport.setVisible(false); btnReport.setManaged(false); }
     }

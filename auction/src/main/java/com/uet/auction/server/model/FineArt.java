@@ -3,8 +3,8 @@ package com.uet.auction.server.model;
 import java.sql.Timestamp;
 
 public class FineArt extends Product {
-    private String artist;       // Tên nghệ sĩ/họa sĩ
-    private int creationYear;    // Năm sáng tác
+    private String artist;
+    private int creationYear;
 
     public FineArt(String name, long startPrice, Timestamp endTime, String sellerUsername, String artist, int creationYear) {
         super(name, startPrice, endTime, sellerUsername, "ART");

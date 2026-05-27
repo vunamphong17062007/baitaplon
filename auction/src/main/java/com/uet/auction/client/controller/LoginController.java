@@ -20,7 +20,6 @@ import java.net.Socket;
 
 public class LoginController {
 
-    // --- CÁC BIẾN CHO PHẦN ĐĂNG NHẬP ---
     @FXML
     private RadioButton rbBidder;
     @FXML
@@ -34,7 +33,6 @@ public class LoginController {
     @FXML
     private Label lblMessage;
 
-    // --- CÁC BIẾN CHO PHẦN ĐĂNG KÝ ---
     @FXML
     private TextField txtRegEmail;
     @FXML
@@ -44,9 +42,6 @@ public class LoginController {
     @FXML
     private Label lblRegMessage;
 
-    // ==========================================
-    // 1. XỬ LÝ SỰ KIỆN ĐĂNG NHẬP
-    // ==========================================
     @FXML
     void handleLogin(ActionEvent event) {
         String username = txtUsername.getText().trim();
@@ -58,7 +53,7 @@ public class LoginController {
         }
 
         if (username.isEmpty() || password.isEmpty()) {
-            lblMessage.setStyle("-fx-text-fill: #ff4d4d;"); // Màu đỏ báo lỗi
+            lblMessage.setStyle("-fx-text-fill: #ff4d4d;");
             lblMessage.setText("Vui lòng nhập đủ thông tin!");
             return;
         }
@@ -66,7 +61,6 @@ public class LoginController {
         lblMessage.setStyle("-fx-text-fill: white;");
         lblMessage.setText("Đang kết nối đến Server...");
 
-        // Chạy socket trên background thread, tránh block JavaFX UI thread
         new Thread(() -> {
             try (Socket socket = com.uet.auction.client.ServerConfig.connect();
                     PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
@@ -123,9 +117,6 @@ public class LoginController {
         }).start();
     }
 
-    // ==========================================
-    // 2. XỬ LÝ SỰ KIỆN ĐĂNG KÝ
-    // ==========================================
     @FXML
     void handleRegister(ActionEvent event) {
         String email = txtRegEmail.getText().trim();

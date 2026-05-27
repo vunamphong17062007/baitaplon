@@ -3,8 +3,8 @@ package com.uet.auction.server.model;
 import java.sql.Timestamp;
 
 public class Electronics extends Product {
-    private String brand;         // Ví dụ: Apple, Samsung, Sony
-    private int warrantyMonths;   // Số tháng bảo hành
+    private String brand;
+    private int warrantyMonths;
 
     public Electronics(String name, long startPrice, Timestamp endTime, String sellerUsername, String brand, int warrantyMonths) {
         super(name, startPrice, endTime, sellerUsername, "ELECTRONICS");

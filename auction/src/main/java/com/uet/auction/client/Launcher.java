@@ -22,17 +22,11 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Launcher GUI — khởi động Server và Client mà không cần VS Code.
- * Chạy bằng: run.bat (double-click)
- */
 public class Launcher extends Application {
 
-    // ─── Trạng thái ───────────────────────────────────────────────
     private Process     serverProcess;
     private boolean     serverDetectedAlive = false;
 
-    // ─── UI components ────────────────────────────────────────────
     private TextArea    logArea;
     private Label       lblServerStatus;
     private Circle      statusDot;
@@ -45,10 +39,6 @@ public class Launcher extends Application {
     private Timeline    statusChecker;
 
     private static final int SERVER_PORT = 8080;
-
-    // ══════════════════════════════════════════════════════════════
-    // JavaFX lifecycle
-    // ══════════════════════════════════════════════════════════════
 
     @Override
     public void start(Stage stage) {
@@ -71,19 +61,15 @@ public class Launcher extends Application {
         });
     }
 
-    // ══════════════════════════════════════════════════════════════
-    // UI Builder
-    // ══════════════════════════════════════════════════════════════
-
     private VBox buildUI() {
         VBox root = new VBox(0);
         root.setStyle("-fx-background-color: #070c24;");
 
         root.getChildren().addAll(
-            buildHeader(),
-            buildStatusBar(),
-            buildActionArea(),
-            buildLogSection()
+                buildHeader(),
+                buildStatusBar(),
+                buildActionArea(),
+                buildLogSection()
         );
         VBox.setVgrow(root.getChildren().get(3), Priority.ALWAYS);
         return root;
@@ -93,9 +79,9 @@ public class Launcher extends Application {
         VBox header = new VBox(6);
         header.setAlignment(Pos.CENTER);
         header.setStyle(
-            "-fx-background-color: #0a1130;" +
-            "-fx-border-color: black; -fx-border-width: 0 0 4px 0;" +
-            "-fx-padding: 24px 32px;");
+                "-fx-background-color: #0a1130;" +
+                        "-fx-border-color: black; -fx-border-width: 0 0 4px 0;" +
+                        "-fx-padding: 24px 32px;");
 
         Label title = new Label("BIDDINGXXX");
         title.setStyle("-fx-text-fill: white; -fx-font-size: 38px; -fx-font-weight: 900;");
@@ -115,9 +101,9 @@ public class Launcher extends Application {
         HBox bar = new HBox(10);
         bar.setAlignment(Pos.CENTER_LEFT);
         bar.setStyle(
-            "-fx-background-color: #0d1228;" +
-            "-fx-border-color: black; -fx-border-width: 0 0 2px 0;" +
-            "-fx-padding: 10px 24px;");
+                "-fx-background-color: #0d1228;" +
+                        "-fx-border-color: black; -fx-border-width: 0 0 2px 0;" +
+                        "-fx-padding: 10px 24px;");
 
         statusDot = new Circle(7);
         statusDot.setFill(Color.web("#333"));
@@ -145,9 +131,9 @@ public class Launcher extends Application {
         area.setStyle("-fx-background-color: #070c24;");
 
         area.getChildren().addAll(
-            buildServerCard(),
-            buildSeparator(),
-            buildClientCard()
+                buildServerCard(),
+                buildSeparator(),
+                buildClientCard()
         );
         return area;
     }
@@ -157,10 +143,10 @@ public class Launcher extends Application {
         card.setAlignment(Pos.CENTER);
         card.setPrefWidth(320);
         card.setStyle(
-            "-fx-background-color: #0d1228;" +
-            "-fx-border-color: #1a1a2e; -fx-border-width: 3px;" +
-            "-fx-padding: 28px 32px;" +
-            "-fx-background-radius: 0;");
+                "-fx-background-color: #0d1228;" +
+                        "-fx-border-color: #1a1a2e; -fx-border-width: 3px;" +
+                        "-fx-padding: 28px 32px;" +
+                        "-fx-background-radius: 0;");
 
         Label icon = new Label("🖥");
         icon.setStyle("-fx-font-size: 38px;");
@@ -182,7 +168,7 @@ public class Launcher extends Application {
 
         btnRebuild = styledButton("🔨   BIÊN DỊCH LẠI", "#1a1a2e", "#8c8c8c");
         btnRebuild.setStyle(btnRebuild.getStyle() +
-            "-fx-border-color: #333; -fx-font-size: 11px; -fx-padding: 8 20;");
+                "-fx-border-color: #333; -fx-font-size: 11px; -fx-padding: 8 20;");
         btnRebuild.setOnAction(e -> rebuildProject());
 
         card.getChildren().addAll(icon, title, desc, btnStartServer, btnStopServer, btnRebuild);
@@ -202,9 +188,9 @@ public class Launcher extends Application {
         card.setAlignment(Pos.CENTER);
         card.setPrefWidth(320);
         card.setStyle(
-            "-fx-background-color: #0d1228;" +
-            "-fx-border-color: #1a1a2e; -fx-border-width: 3px;" +
-            "-fx-padding: 28px 32px;");
+                "-fx-background-color: #0d1228;" +
+                        "-fx-border-color: #1a1a2e; -fx-border-width: 3px;" +
+                        "-fx-padding: 28px 32px;");
 
         Label icon = new Label("💻");
         icon.setStyle("-fx-font-size: 38px;");
@@ -246,9 +232,9 @@ public class Launcher extends Application {
 
         Button btnClear = new Button("XÓA LOG");
         btnClear.setStyle(
-            "-fx-background-color: #0d1228; -fx-text-fill: #444;" +
-            "-fx-font-size: 9px; -fx-border-color: #1a1a2e; -fx-border-width: 1px;" +
-            "-fx-cursor: hand; -fx-padding: 3 10;");
+                "-fx-background-color: #0d1228; -fx-text-fill: #444;" +
+                        "-fx-font-size: 9px; -fx-border-color: #1a1a2e; -fx-border-width: 1px;" +
+                        "-fx-cursor: hand; -fx-padding: 3 10;");
         btnClear.setOnAction(e -> logArea.clear());
         logHeader.getChildren().addAll(lblTitle, spacer, btnClear);
 
@@ -256,34 +242,26 @@ public class Launcher extends Application {
         logArea.setEditable(false);
         logArea.setWrapText(false);
         logArea.setStyle(
-            "-fx-background-color: #020408; -fx-text-fill: #4ade80;" +
-            "-fx-font-family: 'Courier New'; -fx-font-size: 11px;" +
-            "-fx-border-color: #1a1a2e; -fx-border-width: 2px;" +
-            "-fx-control-inner-background: #020408;");
+                "-fx-background-color: #020408; -fx-text-fill: #4ade80;" +
+                        "-fx-font-family: 'Courier New'; -fx-font-size: 11px;" +
+                        "-fx-border-color: #1a1a2e; -fx-border-width: 2px;" +
+                        "-fx-control-inner-background: #020408;");
         VBox.setVgrow(logArea, Priority.ALWAYS);
 
         section.getChildren().addAll(logHeader, logArea);
         return section;
     }
 
-    // ══════════════════════════════════════════════════════════════
-    // Button factory
-    // ══════════════════════════════════════════════════════════════
-
     private Button styledButton(String text, String bg, String fg) {
         Button btn = new Button(text);
         btn.setMaxWidth(Double.MAX_VALUE);
         btn.setStyle(
-            "-fx-background-color: " + bg + "; -fx-text-fill: " + fg + ";" +
-            "-fx-font-weight: 900; -fx-font-size: 13px;" +
-            "-fx-border-color: black; -fx-border-width: 3px;" +
-            "-fx-padding: 12 20; -fx-cursor: hand;");
+                "-fx-background-color: " + bg + "; -fx-text-fill: " + fg + ";" +
+                        "-fx-font-weight: 900; -fx-font-size: 13px;" +
+                        "-fx-border-color: black; -fx-border-width: 3px;" +
+                        "-fx-padding: 12 20; -fx-cursor: hand;");
         return btn;
     }
-
-    // ══════════════════════════════════════════════════════════════
-    // Server actions
-    // ══════════════════════════════════════════════════════════════
 
     private void startServer() {
         btnStartServer.setDisable(true);
@@ -293,8 +271,8 @@ public class Launcher extends Application {
         new Thread(() -> {
             try {
                 List<String> cmd = buildMvnCommand(
-                    "compile", "exec:java@server",
-                    "-Dfile.encoding=UTF-8"
+                        "compile", "exec:java@server",
+                        "-Dfile.encoding=UTF-8"
                 );
 
                 ProcessBuilder pb = new ProcessBuilder(cmd);
@@ -302,7 +280,6 @@ public class Launcher extends Application {
                 pb.redirectErrorStream(true);
                 serverProcess = pb.start();
 
-                // Stream stdout → log area
                 try (BufferedReader reader = new BufferedReader(
                         new InputStreamReader(serverProcess.getInputStream(), "UTF-8"))) {
                     String line;
@@ -317,10 +294,9 @@ public class Launcher extends Application {
 
             } catch (Exception ex) {
                 Platform.runLater(() ->
-                    appendLog("❌ Lỗi khởi động server: " + ex.getMessage()));
+                        appendLog("❌ Lỗi khởi động server: " + ex.getMessage()));
             }
 
-            // Process ended
             Platform.runLater(() -> {
                 serverProcess = null;
                 setServerButtonsStopped();
@@ -328,14 +304,13 @@ public class Launcher extends Application {
             });
         }).start();
 
-        // Enable Stop button after 1 second
         new Timeline(new KeyFrame(Duration.seconds(1), e -> {
             btnStopServer.setDisable(false);
             btnStopServer.setStyle(
-                "-fx-background-color: #7c2d12; -fx-text-fill: white;" +
-                "-fx-font-weight: 900; -fx-font-size: 13px;" +
-                "-fx-border-color: black; -fx-border-width: 3px;" +
-                "-fx-padding: 12 20; -fx-cursor: hand;");
+                    "-fx-background-color: #7c2d12; -fx-text-fill: white;" +
+                            "-fx-font-weight: 900; -fx-font-size: 13px;" +
+                            "-fx-border-color: black; -fx-border-width: 3px;" +
+                            "-fx-padding: 12 20; -fx-cursor: hand;");
         })).play();
     }
 
@@ -358,39 +333,58 @@ public class Launcher extends Application {
         btnStartServer.setText("▶   KHỞI ĐỘNG SERVER");
         btnStopServer.setDisable(true);
         btnStopServer.setStyle(
-            "-fx-background-color: #1a1a2e; -fx-text-fill: #555;" +
-            "-fx-font-weight: 900; -fx-font-size: 13px;" +
-            "-fx-border-color: #333; -fx-border-width: 3px;" +
-            "-fx-padding: 12 20; -fx-cursor: hand;");
+                "-fx-background-color: #1a1a2e; -fx-text-fill: #555;" +
+                        "-fx-font-weight: 900; -fx-font-size: 13px;" +
+                        "-fx-border-color: #333; -fx-border-width: 3px;" +
+                        "-fx-padding: 12 20; -fx-cursor: hand;");
     }
-
-    // ══════════════════════════════════════════════════════════════
-    // Client action
-    // ══════════════════════════════════════════════════════════════
 
     private void startClient() {
         appendLog("▶ Đang mở giao diện Client...");
         new Thread(() -> {
             try {
-                List<String> cmd = buildMvnCommand(
-                    "exec:java@client",
-                    "-Dfile.encoding=UTF-8"
-                );
+                // Tìm client.jar cạnh file đang chạy, hoặc trong thư mục target/
+                File clientJar = findClientJar();
+                if (clientJar == null) {
+                    Platform.runLater(() ->
+                            appendLog("❌ Không tìm thấy client.jar! Hãy chạy 'mvn package' trước."));
+                    return;
+                }
+                // Dùng đúng java đang chạy Launcher này (Liberica)
+                String javaExec = ProcessHandle.current().info().command()
+                        .orElse(System.getProperty("java.home") + "/bin/java");
+                List<String> cmd = new ArrayList<>();
+                cmd.add(javaExec);
+                cmd.add("-jar");
+                cmd.add(clientJar.getAbsolutePath());
                 new ProcessBuilder(cmd)
-                    .directory(projectDir())
-                    .redirectErrorStream(true)
-                    .start();
-                Platform.runLater(() -> appendLog("✔ Cửa sổ client đã được mở."));
+                        .redirectErrorStream(true)
+                        .start();
+                Platform.runLater(() -> appendLog("✔ Cửa sổ client đã mở: " + clientJar.getAbsolutePath()));
             } catch (Exception ex) {
                 Platform.runLater(() ->
-                    appendLog("❌ Lỗi mở client: " + ex.getMessage()));
+                        appendLog("❌ Lỗi mở client: " + ex.getMessage()));
             }
         }).start();
     }
 
-    // ══════════════════════════════════════════════════════════════
-    // Rebuild
-    // ══════════════════════════════════════════════════════════════
+    /** Tìm client.jar: cạnh launcher JAR, trong target/, hoặc thư mục hiện tại */
+    private File findClientJar() {
+        // 1. Cạnh file JAR đang chạy (server.jar và client.jar cùng thư mục)
+        try {
+            File selfJar = new File(Launcher.class.getProtectionDomain()
+                    .getCodeSource().getLocation().toURI());
+            File sibling = new File(selfJar.getParent(), "client.jar");
+            if (sibling.exists()) return sibling;
+        } catch (Exception ignored) {}
+        // 2. Trong target/ của project
+        File target = new File(projectDir(), "target/client.jar");
+        if (target.exists()) return target;
+        // 3. Thư mục hiện tại
+        File local = new File("client.jar");
+        if (local.exists()) return local;
+        return null;
+    }
 
     private void rebuildProject() {
         btnRebuild.setDisable(true);
@@ -444,13 +438,9 @@ public class Launcher extends Application {
         }).start();
     }
 
-    // ══════════════════════════════════════════════════════════════
-    // Server status checker (ping port 8080 every 2s)
-    // ══════════════════════════════════════════════════════════════
-
     private void startStatusChecker() {
         statusChecker = new Timeline(
-            new KeyFrame(Duration.seconds(2), e -> pingServer()));
+                new KeyFrame(Duration.seconds(2), e -> pingServer()));
         statusChecker.setCycleCount(Timeline.INDEFINITE);
         statusChecker.play();
     }
@@ -465,14 +455,14 @@ public class Launcher extends Application {
                         statusDot.setFill(Color.web("#4ade80"));
                         lblServerStatus.setText("Server: Đang chạy  —  localhost:" + SERVER_PORT);
                         lblServerStatus.setStyle(
-                            "-fx-text-fill: #4ade80; -fx-font-size: 12px; -fx-font-weight: bold;");
+                                "-fx-text-fill: #4ade80; -fx-font-size: 12px; -fx-font-weight: bold;");
                         btnStartServer.setText("✔   SERVER ĐANG CHẠY");
                         appendLog("✅ Kết nối server thành công — cổng " + SERVER_PORT + " đang mở.");
                     } else {
                         statusDot.setFill(Color.web("#333"));
                         lblServerStatus.setText("Server: Chưa khởi động");
                         lblServerStatus.setStyle(
-                            "-fx-text-fill: #555; -fx-font-size: 12px; -fx-font-weight: bold;");
+                                "-fx-text-fill: #555; -fx-font-size: 12px; -fx-font-weight: bold;");
                     }
                 }
             });
@@ -487,10 +477,6 @@ public class Launcher extends Application {
             return false;
         }
     }
-
-    // ══════════════════════════════════════════════════════════════
-    // Helpers
-    // ══════════════════════════════════════════════════════════════
 
     private List<String> buildMvnCommand(String... args) {
         List<String> cmd = new ArrayList<>();
@@ -507,41 +493,55 @@ public class Launcher extends Application {
         return cmd;
     }
 
-    // Tìm mvn.cmd/mvn theo thứ tự: PATH → .m2/wrapper → IntelliJ bundled
     private String findMaven() {
-        // 1. Thử mvn trong PATH
+        boolean isWindows = System.getProperty("os.name", "").toLowerCase().contains("win");
+
+        // 1. Thử mvn trong PATH (hoạt động nếu cài qua Homebrew trên Mac/Linux)
         try {
-            Process p = new ProcessBuilder("cmd.exe", "/c", "where", "mvn").start();
-            if (p.waitFor() == 0) return "mvn";
+            String[] whichCmd = isWindows
+                    ? new String[]{"cmd.exe", "/c", "where", "mvn"}
+                    : new String[]{"sh", "-c", "which mvn"};
+            Process p = new ProcessBuilder(whichCmd).start();
+            if (p.waitFor() == 0) {
+                try (BufferedReader br = new BufferedReader(
+                        new InputStreamReader(p.getInputStream()))) {
+                    String line = br.readLine();
+                    if (line != null && !line.isBlank()) return line.trim();
+                }
+                return "mvn";
+            }
         } catch (Exception ignored) {}
 
-        // 2. Thư mục .m2/wrapper
+        // 2. Homebrew phổ biến trên Mac ARM (M1/M2/M3)
+        String[] brewPaths = {
+                "/opt/homebrew/bin/mvn",   // Mac ARM
+                "/usr/local/bin/mvn"       // Mac Intel
+        };
+        for (String path : brewPaths) {
+            if (new File(path).exists()) return path;
+        }
+
+        // 3. Maven wrapper trong .m2 (fallback cho Windows/IntelliJ)
         String home = System.getProperty("user.home", "");
         File m2Dists = new File(home, ".m2/wrapper/dists");
         if (m2Dists.isDirectory()) {
             for (File group : listDirs(m2Dists, "apache-maven-")) {
                 for (File hash : listDirs(group, null)) {
                     for (File ver : listDirs(hash, "apache-maven-")) {
-                        File mvnCmd = new File(ver, "bin/mvn.cmd");
+                        String mvnFile = isWindows ? "bin/mvn.cmd" : "bin/mvn";
+                        File mvnCmd = new File(ver, mvnFile);
                         if (mvnCmd.exists()) return mvnCmd.getAbsolutePath();
                     }
                 }
             }
         }
 
-        // 3. IntelliJ bundled
-        File ij = new File("C:/Program Files/JetBrains");
-        if (ij.isDirectory()) {
-            File found = findFile(ij, "mvn.cmd");
-            if (found != null) return found.getAbsolutePath();
-        }
-
-        return "mvn"; // fallback
+        return "mvn"; // fallback cuối
     }
 
     private File[] listDirs(File parent, String prefix) {
         File[] dirs = parent.listFiles(f ->
-            f.isDirectory() && (prefix == null || f.getName().startsWith(prefix)));
+                f.isDirectory() && (prefix == null || f.getName().startsWith(prefix)));
         return dirs != null ? dirs : new File[0];
     }
 
@@ -558,11 +558,10 @@ public class Launcher extends Application {
         return null;
     }
 
-    /** Thư mục dự án (nơi chứa pom.xml). */
     private File projectDir() {
-        // Khi chạy qua "mvn exec:java", user.dir = thư mục dự án
+
         File dir = new File(System.getProperty("user.dir", "."));
-        // Nếu chạy từ thư mục khác, tìm pom.xml đi lên
+
         File check = dir;
         for (int i = 0; i < 4; i++) {
             if (new File(check, "pom.xml").exists()) return check;
@@ -580,10 +579,6 @@ public class Launcher extends Application {
             logArea.setScrollTop(Double.MAX_VALUE);
         });
     }
-
-    // ══════════════════════════════════════════════════════════════
-    // Entry point
-    // ══════════════════════════════════════════════════════════════
 
     public static void main(String[] args) {
         launch(args);

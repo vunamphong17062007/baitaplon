@@ -13,14 +13,13 @@ import javafx.scene.Scene;
 import javafx.scene.layout.BorderPane;
 import javafx.stage.Stage;
 
-// Thêm "implements Initializable" để có thể chạy code ngay khi mở giao diện
 public class DashboardController implements Initializable {
 
     @FXML private BorderPane mainBorderPane;
 
     @Override
     public void initialize(URL location, ResourceBundle resources) {
-        // Tự động load trang chủ khi vừa đăng nhập vào
+
         loadView("Home.fxml");
     }
 

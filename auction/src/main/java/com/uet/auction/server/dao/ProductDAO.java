@@ -7,17 +7,16 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 
-public class ProductDAO { 
-    
-    // 1. Thêm sản phẩm (Đã nâng cấp trả về ID mới tạo)
+public class ProductDAO {
+
     public String addProduct(Product product, int durationHours, String imageName) {
         String sql = "INSERT INTO products (name, start_price, current_price, end_time, seller_username, image_path, highest_bidder, category, specific_details, status) " +
                      "VALUES (?, ?, ?, DATE_ADD(NOW(), INTERVAL ? HOUR), ?, ?, 'CHƯA CÓ', ?, ?, 'PENDING')";
-        
+
         try (Connection conn = DatabaseConnection.getConnection();
-             // THÊM CỜ RETURN_GENERATED_KEYS VÀO ĐÂY
+
              PreparedStatement stmt = conn.prepareStatement(sql, PreparedStatement.RETURN_GENERATED_KEYS)) {
-            
+
             stmt.setString(1, product.getName());
             stmt.setLong(2, product.getStartPrice());
             stmt.setLong(3, product.getStartPrice());
@@ -26,13 +25,13 @@ public class ProductDAO {
             stmt.setString(6, imageName);
             stmt.setString(7, product.getCategory());
             stmt.setString(8, product.getSpecificDetails());
-            
+
             if (stmt.executeUpdate() > 0) {
-                // LẤY ID CỦA SẢN PHẨM VỪA ĐƯỢC TẠO RA TRONG DATABASE
+
                 try (ResultSet rs = stmt.getGeneratedKeys()) {
                     if (rs.next()) {
                         int newId = rs.getInt(1);
-                        return "SUCCESS;" + newId; // Trả về ID thay vì câu text chung chung
+                        return "SUCCESS;" + newId;
                     }
                 }
                 return "SUCCESS;0";
@@ -43,39 +42,25 @@ public class ProductDAO {
             return "FAIL;Lỗi hệ thống Server: " + e.getMessage();
         }
     }
-    /*
-    Nếu thầy cô hỏi: "Tại sao em không tạo bảng vehicles riêng để lưu Động cơ và Số km, mà lại gộp 
-    chung vào 1 cột String specific_details?"
 
-    Bí kíp trả lời: "Dạ thưa thầy/cô, việc gộp chuỗi này là một dạng thiết kế Schema-less (Linh hoạt cấu trúc) 
-    kết hợp với OOP. Nếu tạo bảng riêng, mỗi khi hệ thống có thêm 1 mặt hàng mới (VD: Bất động sản), em lại phải 
-    can thiệp sửa cấu trúc CSDL và viết thêm hàng chục câu lệnh JOIN rất nặng máy. Với thiết kế này, dữ liệu dị 
-    biệt được đóng gói bởi lớp Con (Vehicle, FineArt), Database chỉ làm nhiệm vụ lưu trữ. Khi load lên, Server 
-    */
-
-    // ============================================================
-    // 2. Lấy danh sách sản phẩm CỦA TÔI (ĐÃ CẬP NHẬT ĐỂ LẤY THÊM THỜI GIAN VÀ TRẠNG THÁI)
-    // ============================================================
     public String getMyProducts(String username) {
         StringBuilder result = new StringBuilder();
-        // 🔴 ĐÃ SỬA: Lấy thêm end_time và status từ Database
-        String sql = "SELECT id, name, start_price, current_price, highest_bidder, end_time, status FROM products WHERE seller_username = ? ORDER BY id DESC";        
+
+        String sql = "SELECT id, name, start_price, current_price, highest_bidder, end_time, status FROM products WHERE seller_username = ? ORDER BY id DESC";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setString(1, username);
             try (ResultSet rs = stmt.executeQuery()) {
                 while (rs.next()) {
-                    // Đổi thời gian kết thúc sang mili-giây để Client chạy đếm ngược
+
                     long endTimeMs = 0;
                     if (rs.getTimestamp("end_time") != null) {
                         endTimeMs = rs.getTimestamp("end_time").getTime();
                     }
-                    
+
                     String status = rs.getString("status");
                     if (status == null) status = "ACTIVE";
 
-                    // 🔴 ĐÃ SỬA: Ghép thành chuỗi đúng 7 thông tin theo thứ tự:
-                    // ID(0), Tên(1), TG kết thúc(2), Giá khởi điểm(3), Giá hiện tại(4), Bidder(5), Trạng thái(6)
                     result.append(rs.getInt("id")).append(",")
                           .append(rs.getString("name")).append(",")
                           .append(endTimeMs).append(",")
@@ -89,13 +74,10 @@ public class ProductDAO {
         return result.toString();
     }
 
-    // 2a2. Lấy hoạt động công khai của một user (dùng cho public profile)
-    // viewerRole: BIDDER / SELLER / ADMIN
-    // targetRole từ DB sẽ quyết định loại dữ liệu trả về
     public String getPublicActivity(String targetUsername, String targetRole, String viewerRole) {
         StringBuilder sb = new StringBuilder();
         if (targetRole.equals("SELLER")) {
-            // Seller: trả về các sản phẩm đã kết thúc (tên, giá, ngày, người thắng nếu có)
+
             String sql = "SELECT id, name, current_price, highest_bidder, end_time " +
                          "FROM products WHERE seller_username=? AND status='COMPLETED' " +
                          "ORDER BY end_time DESC LIMIT 7";
@@ -118,7 +100,7 @@ public class ProductDAO {
                 }
             } catch (Exception e) { e.printStackTrace(); }
         } else if (targetRole.equals("BIDDER")) {
-            // Bidder: trả về các phiên đã tham gia + kết quả (không có số tiền trừ admin)
+
             String sql = "SELECT p.id, p.name, p.highest_bidder, p.status, p.end_time " +
                          "FROM products p " +
                          "JOIN bid_history bh ON bh.product_id = p.id " +
@@ -148,7 +130,6 @@ public class ProductDAO {
         return sb.toString();
     }
 
-    // 2b. Lấy sản phẩm đang chờ admin duyệt
     public String getPendingProducts() {
         StringBuilder sb = new StringBuilder();
         String sql = "SELECT id, name, category, start_price, seller_username, specific_details " +
@@ -170,7 +151,6 @@ public class ProductDAO {
         return sb.toString();
     }
 
-    // 2d. Seller yêu cầu kết thúc phiên sớm
     public boolean requestEndAuction(int productId, String seller) {
         String sql = "UPDATE products SET status = 'ENDING_REQUESTED' " +
                      "WHERE id = ? AND seller_username = ? AND status = 'ACTIVE'";
@@ -182,7 +162,6 @@ public class ProductDAO {
         } catch (Exception e) { e.printStackTrace(); return false; }
     }
 
-    // 2e. Lấy danh sách sản phẩm đang chờ kết thúc
     public String getEndingRequestedProducts() {
         StringBuilder sb = new StringBuilder();
         String sql = "SELECT id, name, category, current_price, seller_username, highest_bidder " +
@@ -204,7 +183,6 @@ public class ProductDAO {
         return sb.toString();
     }
 
-    // 2f. Admin duyệt kết thúc phiên → chạy settlement ngay
     public boolean approveEndAuction(int productId) {
         Connection conn = null;
         try {
@@ -253,7 +231,6 @@ public class ProductDAO {
         }
     }
 
-    // 2g. Admin từ chối → trả về ACTIVE
     public boolean rejectEndRequest(int productId) {
         String sql = "UPDATE products SET status = 'ACTIVE' WHERE id = ? AND status = 'ENDING_REQUESTED'";
         try (Connection conn = DatabaseConnection.getConnection();
@@ -263,7 +240,6 @@ public class ProductDAO {
         } catch (Exception e) { e.printStackTrace(); return false; }
     }
 
-    // 2c. Admin duyệt hoặc từ chối sản phẩm
     public boolean reviewProduct(int id, boolean approve) {
         String sql = approve
             ? "UPDATE products SET status = 'ACTIVE' WHERE id = ? AND status = 'PENDING'"
@@ -275,7 +251,6 @@ public class ProductDAO {
         } catch (Exception e) { e.printStackTrace(); return false; }
     }
 
-    // 3. Lấy TOÀN BỘ sản phẩm đang đấu giá (Trang chủ)
     public String getAllActiveProducts() {
         StringBuilder sb = new StringBuilder();
         String sql = "SELECT id, name, current_price, end_time, image_path, category, specific_details, seller_username FROM products WHERE status = 'ACTIVE' AND end_time > NOW() ORDER BY end_time ASC";
@@ -292,13 +267,12 @@ public class ProductDAO {
                   .append(rs.getString("image_path")).append("#")
                   .append(rs.getString("category")).append("#")
                   .append(rs.getString("specific_details")).append("#")
-                  .append(seller).append(";");         // p[7] = seller_username
+                  .append(seller).append(";");
             }
         } catch (Exception e) { e.printStackTrace(); }
         return sb.toString();
     }
 
-    // 4. Xóa sản phẩm (có hoàn tiền cho top bidder nếu tồn tại)
     public boolean deleteProduct(int productId) {
         String sqlFetch  = "SELECT current_price, highest_bidder FROM products WHERE id = ? FOR UPDATE";
         String sqlRefund = "UPDATE users SET balance = balance + ? WHERE username = ?";
@@ -309,7 +283,6 @@ public class ProductDAO {
             conn = DatabaseConnection.getConnection();
             conn.setAutoCommit(false);
 
-            // 1. Lấy thông tin bidder hiện tại (và khóa dòng)
             String topBidder = null;
             long currentPrice = 0;
             try (PreparedStatement stmt = conn.prepareStatement(sqlFetch)) {
@@ -325,7 +298,6 @@ public class ProductDAO {
                 }
             }
 
-            // 2. Hoàn tiền cho top bidder nếu có người đã đặt giá
             if (topBidder != null && !topBidder.equals("CHƯA CÓ") && currentPrice > 0) {
                 try (PreparedStatement stmt = conn.prepareStatement(sqlRefund)) {
                     stmt.setLong(1, currentPrice);
@@ -335,7 +307,6 @@ public class ProductDAO {
                 System.out.println("💰 Hoàn " + currentPrice + " VNĐ cho " + topBidder);
             }
 
-            // 3. Xóa sản phẩm
             try (PreparedStatement stmt = conn.prepareStatement(sqlDelete)) {
                 stmt.setInt(1, productId);
                 stmt.executeUpdate();
@@ -354,7 +325,6 @@ public class ProductDAO {
         }
     }
 
-    // 5. Cập nhật ảnh
     public boolean updateImage(int productId, String path) {
         String sql = "UPDATE products SET image_path = ? WHERE id = ?";
         try (Connection conn = DatabaseConnection.getConnection();
@@ -365,17 +335,14 @@ public class ProductDAO {
         } catch (Exception e) { e.printStackTrace(); return false; }
     }
 
-    // 6. Hàm xử lý Đặt giá (Giữ nguyên logic cực xịn của bạn)
-    // HÀM ĐẶT GIÁ TỐI THƯỢNG (ANTI-RACE CONDITION + XỬ LÝ TÀI CHÍNH TỰ ĐỘNG)
     public String placeBid(int productId, String bidderUsername, long bidAmount) {
         String result = "FAIL;Lỗi hệ thống";
         Connection conn = null;
-        
+
         try {
             conn = DatabaseConnection.getConnection();
-            conn.setAutoCommit(false); // BẮT ĐẦU TRANSACTION GIAO DỊCH
+            conn.setAutoCommit(false);
 
-            // 1. KHÓA SẢN PHẨM ĐỂ KIỂM TRA GIÁ VÀ NGƯỜI ĐANG TOP 1
             String selectProductSql = "SELECT current_price, highest_bidder, status FROM products WHERE id = ? FOR UPDATE";
             try (PreparedStatement stmtProd = conn.prepareStatement(selectProductSql)) {
                 stmtProd.setInt(1, productId);
@@ -395,7 +362,6 @@ public class ProductDAO {
                         return "FAIL;Đã có người trả giá cao hơn bạn trong tíc tắc!";
                     }
 
-                    // 2. KIỂM TRA VÍ TIỀN NGƯỜI MUA MỚI (VÀ KHÓA VÍ NÀY LẠI)
                     String checkWalletSql = "SELECT balance FROM users WHERE username = ? FOR UPDATE";
                     try (PreparedStatement stmtWallet = conn.prepareStatement(checkWalletSql)) {
                         stmtWallet.setString(1, bidderUsername);
@@ -410,10 +376,9 @@ public class ProductDAO {
                             conn.rollback();
                             return "FAIL;Lỗi không tìm thấy tài khoản của bạn!";
                         }
-                        } // end try rsWallet
+                        }
                     }
 
-                    // 3. TRỪ TIỀN NGƯỜI MUA MỚI
                     String deductSql = "UPDATE users SET balance = balance - ? WHERE username = ?";
                     try (PreparedStatement stmtDeduct = conn.prepareStatement(deductSql)) {
                         stmtDeduct.setLong(1, bidAmount);
@@ -421,18 +386,16 @@ public class ProductDAO {
                         stmtDeduct.executeUpdate();
                     }
 
-                    // 4. HOÀN TIỀN CHO NGƯỜI TOP 1 CŨ (NẾU CÓ)
                     if (previousBidder != null && !previousBidder.equals("CHƯA CÓ") && !previousBidder.equals(bidderUsername)) {
                         String refundSql = "UPDATE users SET balance = balance + ? WHERE username = ?";
                         try (PreparedStatement stmtRefund = conn.prepareStatement(refundSql)) {
-                            // Hoàn lại đúng số tiền mà người cũ đã cược (chính là currentDbPrice hiện tại)
-                            stmtRefund.setLong(1, currentDbPrice); 
+
+                            stmtRefund.setLong(1, currentDbPrice);
                             stmtRefund.setString(2, previousBidder);
                             stmtRefund.executeUpdate();
                         }
                     }
 
-                    // 5. CẬP NHẬT GIÁ MỚI VÀ NGƯỜI CHIẾN THẮNG MỚI LÊN SẢN PHẨM
                     String updateProdSql = "UPDATE products SET current_price = ?, highest_bidder = ? WHERE id = ?";
                     try (PreparedStatement stmtUpdateProd = conn.prepareStatement(updateProdSql)) {
                         stmtUpdateProd.setLong(1, bidAmount);
@@ -440,9 +403,7 @@ public class ProductDAO {
                         stmtUpdateProd.setInt(3, productId);
                         stmtUpdateProd.executeUpdate();
                     }
-                    // ==========================================
-                    // 5.5. LƯU DỮ LIỆU VÀO BẢNG LỊCH SỬ ĐẤU GIÁ (MỚI THÊM)
-                    // ==========================================
+
                     String insertHistorySql = "INSERT INTO bid_history (product_id, bidder_username, bid_amount) VALUES (?, ?, ?)";
                     try (PreparedStatement stmtHistory = conn.prepareStatement(insertHistorySql)) {
                         stmtHistory.setInt(1, productId);
@@ -451,7 +412,6 @@ public class ProductDAO {
                         stmtHistory.executeUpdate();
                     }
 
-                    // 6. CHỐT TOÀN BỘ GIAO DỊCH (COMMIT)
                     conn.commit();
                     result = "SUCCESS;Đặt giá thành công! Đã tạm giữ " + bidAmount + " VNĐ.";
 
@@ -459,7 +419,7 @@ public class ProductDAO {
                     conn.rollback();
                     result = "FAIL;Sản phẩm không tồn tại!";
                 }
-                } // end try rsProd
+                }
             }
         } catch (Exception e) {
             if (conn != null) {
@@ -474,10 +434,7 @@ public class ProductDAO {
         }
         return result;
     }
-    // ============================================================
-    // LẤY CHI TIẾT MỘT SẢN PHẨM THEO ID (Dùng cho popup xem thông tin seller)
-    // Format: id#name#category#specificDetails#startPrice#currentPrice
-    // ============================================================
+
     public String getProductDetail(int productId) {
         String sql = "SELECT id, name, category, specific_details, start_price, current_price, seller_username FROM products WHERE id = ?";
         try (Connection conn = DatabaseConnection.getConnection();
@@ -502,35 +459,29 @@ public class ProductDAO {
         return "FAIL;Không tìm thấy sản phẩm";
     }
 
-    // ============================================================
-    // LẤY LỊCH SỬ ĐẶT GIÁ (Cập nhật đủ Giờ/Phút/Giây Ngày/Tháng/Năm)
-    // ============================================================
     public String getBidHistory(int productId) {
         StringBuilder sb = new StringBuilder();
         String sql = "SELECT bidder_username, bid_amount, bid_time FROM bid_history " +
                      "WHERE product_id = ? ORDER BY bid_time DESC LIMIT 20";
-        
+
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setInt(1, productId);
             try (ResultSet rs = stmt.executeQuery()) {
-                // Định dạng: Giờ:Phút:Giây Ngày/Tháng/Năm
+
                 java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("HH:mm:ss dd/MM/yyyy");
                 while (rs.next()) {
                     String name = rs.getString("bidder_username");
                     long price = rs.getLong("bid_amount");
-                    String time = sdf.format(rs.getTimestamp("bid_time")); 
-                    
+                    String time = sdf.format(rs.getTimestamp("bid_time"));
+
                     sb.append(name).append(",").append(price).append(",").append(time).append(";");
                 }
             }
         } catch (Exception e) { e.printStackTrace(); }
         return sb.toString();
     }
-    // ============================================================
-    // LẤY LỊCH SỬ CÁC PHIÊN ĐẤU GIÁ ĐÃ KẾT THÚC CỦA SELLER
-    // Format mỗi phần tử: id,name,finalPrice,winner,endTime
-    // ============================================================
+
     public String getSellerHistory(String username) {
         StringBuilder sb = new StringBuilder();
         String sql = "SELECT id, name, current_price, highest_bidder, end_time " +
@@ -546,7 +497,7 @@ public class ProductDAO {
                             ? sdf.format(rs.getTimestamp("end_time")) : "Chưa rõ";
                     String winner = rs.getString("highest_bidder");
                     if (winner == null || winner.equals("CHƯA CÓ")) winner = "Không có";
-                    // Dùng # làm field separator (tên sp đã bị sanitize hết # trước khi lưu)
+
                     sb.append(rs.getInt("id")).append("#")
                       .append(rs.getString("name")).append("#")
                       .append(rs.getLong("current_price")).append("#")
@@ -558,12 +509,9 @@ public class ProductDAO {
         return sb.toString();
     }
 
-    // ============================================================
-    // LẤY DANH SÁCH CÁC PHIÊN ĐẤU GIÁ USER ĐÃ THAM GIA
-    // ============================================================
     public String getParticipatedAuctions(String username) {
         StringBuilder sb = new StringBuilder();
-        // Lấy thông tin sản phẩm kết hợp với giá cao nhất mà user này đã đặt
+
         String sql = "SELECT p.id, p.name, p.image_path, p.category, p.specific_details, p.start_price, " +
                      "p.end_time, p.highest_bidder, p.status, MAX(b.bid_amount) as my_highest_bid " +
                      "FROM products p " +
@@ -571,23 +519,22 @@ public class ProductDAO {
                      "WHERE b.bidder_username = ? " +
                      "GROUP BY p.id " +
                      "ORDER BY p.end_time DESC";
-        
+
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
-             
+
             stmt.setString(1, username);
             try (ResultSet rs = stmt.executeQuery()) {
                 java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("HH:mm dd/MM/yyyy");
                 while (rs.next()) {
                     String endTime = "Chưa rõ";
                     if (rs.getTimestamp("end_time") != null) {
-                        endTime = sdf.format(rs.getTimestamp("end_time")); // Hiển thị chuẩn Giờ:Phút Ngày/Tháng/Năm
+                        endTime = sdf.format(rs.getTimestamp("end_time"));
                     }
-                    
+
                     String status = rs.getString("status");
                     if (status == null) status = "ACTIVE";
 
-                    // Định dạng: id#name#image#category#details#start_price#end_time#my_bid#highest_bidder#status
                     sb.append(rs.getInt("id")).append("#")
                       .append(rs.getString("name")).append("#")
                       .append(rs.getString("image_path")).append("#")

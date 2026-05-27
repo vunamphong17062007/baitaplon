@@ -28,7 +28,7 @@ public class ServerMain {
             while (true) {
                 try {
                     userDAO.settleExpiredAuctions();
-                    Thread.sleep(10000); 
+                    Thread.sleep(10000);
                 } catch (Exception e) { e.printStackTrace(); }
             }
         }).start();
@@ -46,7 +46,7 @@ public class ServerMain {
                         String request = in.readLine();
                         if (request != null) {
                             System.out.println("=> [SERVER ĐÃ NHẬN LỆNH]: " + request);
-                    
+
                     if (request.startsWith("LOGIN")) {
                         String[] parts = request.split(";");
                         if (parts.length == 3) {
@@ -54,7 +54,7 @@ public class ServerMain {
                             if (loggedInUser != null) out.println("SUCCESS;" + loggedInUser.getRole());
                             else out.println("FAIL;Sai tài khoản hoặc mật khẩu");
                         }
-                    } 
+                    }
                     else if (request.startsWith("REGISTER")) {
                         String[] parts = request.split(";");
                         if (parts.length == 4) {
@@ -62,9 +62,8 @@ public class ServerMain {
                             if (isSuccess) out.println("SUCCESS;Đăng ký thành công");
                             else out.println("FAIL;Tài khoản đã tồn tại");
                         }
-                    } 
-                    // 🔴 ĐÃ ĐỔI TÊN LỆNH THÀNH ADD_PRODUCT
-                    // 3. ĐĂNG BÁN SẢN PHẨM (Chuẩn OOP Model)
+                    }
+
                     else if (request.startsWith("ADD_PRODUCT")) {
                         String[] parts = request.split(";");
                         if (parts.length >= 8) {
@@ -74,18 +73,17 @@ public class ServerMain {
                             int duration = Integer.parseInt(parts[4]);
                             String seller = parts[5];
                             String imageName = parts[6];
-                            String specificDetails = parts[7]; // VD: "Điện|5000"
-                            
+                            String specificDetails = parts[7];
+
                             String realRole = userDAO.getUserRole(seller);
                             if (realRole.equals("SELLER") || realRole.equals("ADMIN")) {
-                                
+
                                 Product newProduct = null;
-                                // Dùng limit -1 để giữ phần tử rỗng ở cuối nếu có
+
                                 String[] details = specificDetails.split("\\|", -1);
                                 String d0 = details.length > 0 ? details[0].trim() : "";
                                 String d1 = details.length > 1 ? details[1].trim() : "";
 
-                                // BƯỚC KHỞI TẠO ĐỐI TƯỢNG (DÙNG ĐA HÌNH)
                                 try {
                                     if (category.equals("VEHICLE")) {
                                         int mileage = d1.isEmpty() ? 0 : Integer.parseInt(d1);
@@ -110,7 +108,6 @@ public class ServerMain {
                                     return;
                                 }
 
-                                // Ném thẳng Object vừa tạo xuống DAO
                                 if (newProduct != null) {
                                     String result = productDAO.addProduct(newProduct, duration, imageName);
                                     out.println(result);
@@ -148,11 +145,11 @@ public class ServerMain {
                         }
                     }
                     else if (request.startsWith("GET_PUBLIC_PROFILE")) {
-                        // GET_PUBLIC_PROFILE;targetUsername;viewerRole
+
                         String[] p = request.split(";");
                         if (p.length >= 3) {
                             String result = userDAO.getPublicProfile(p[1].trim(), p[2].trim());
-                            // Also fetch target role for activity
+
                             String targetRole = userDAO.getUserRole(p[1].trim());
                             String activity = productDAO.getPublicActivity(p[1].trim(), targetRole, p[2].trim());
                             out.println("SUCCESS;" + result + "§" + activity);
@@ -189,7 +186,7 @@ public class ServerMain {
                     }
                     else if (request.startsWith("GET_SYSTEM_REVENUE")) {
                         out.println("SUCCESS;" + userDAO.getSystemRevenue());
-                    } 
+                    }
                     else if (request.startsWith("DELETE_USER")) {
                         String[] parts = request.split(";");
                         if (parts.length == 2) {
@@ -197,25 +194,23 @@ public class ServerMain {
                             else out.println("FAIL;Không thể xóa tài khoản này!");
                         }
                     }
-                    // ... các lệnh khác ...
+
                     else if (request.startsWith("PLACE_BID")) {
                         System.out.println("📦 Dữ liệu Đặt giá thô: [" + request + "]");
                         String[] parts = request.split(";");
-                        
+
                         if (parts.length >= 4) {
                             try {
-                                // 1. Dùng .trim() để cắt gọt mọi khoảng trắng thừa ở hai đầu
+
                                 int productId = Integer.parseInt(parts[1].trim());
                                 String bidderUsername = parts[2].trim();
-                                
-                                // 2. Kỹ thuật Sanitize cực mạnh: Xóa TẤT CẢ mọi thứ không phải là số (0-9)
-                                // Nhờ vậy dù có dính chữ "VNĐ" hay dấu phẩy "150,000" cũng biến thành "150000"
-                                String rawPrice = parts[3].replaceAll("[^0-9]", ""); 
+
+                                String rawPrice = parts[3].replaceAll("[^0-9]", "");
                                 long bidAmount = Long.parseLong(rawPrice);
 
                                 String result = productDAO.placeBid(productId, bidderUsername, bidAmount);
                                 out.println(result);
-                                
+
                             } catch (NumberFormatException e) {
                                 out.println("FAIL;Lỗi định dạng số. Dữ liệu thực tế Server nhận được là: " + parts[3]);
                             }
@@ -223,11 +218,11 @@ public class ServerMain {
                             out.println("FAIL;Thiếu tham số đặt giá! Số lượng tham số gửi lên: " + parts.length);
                         }
                     }
-                    // 🔴 ĐÃ ĐỔI TÊN LỆNH THÀNH GET_MY_PRODUCTS
+
                     else if (request.startsWith("GET_MY_PRODUCTS")) {
                         String[] parts = request.split(";");
                         if (parts.length == 2) out.println("SUCCESS;" + productDAO.getMyProducts(parts[1]));
-                    } 
+                    }
                     else if (request.startsWith("GET_ALL_AUCTIONS")) {
                         out.println("SUCCESS;" + productDAO.getAllActiveProducts());
                     }
@@ -266,8 +261,8 @@ public class ServerMain {
                                 out.println("SUCCESS;" + (approve ? "Đã duyệt sản phẩm!" : "Đã từ chối sản phẩm!"));
                             else out.println("FAIL;Không thể xử lý yêu cầu.");
                         }
-                    } 
-                    // 🔴 ĐÃ ĐỔI TÊN LỆNH THÀNH DELETE_PRODUCT
+                    }
+
                     else if (request.startsWith("DELETE_PRODUCT")) {
                         String[] parts = request.split(";");
                         if (parts.length == 2) {
@@ -290,10 +285,10 @@ public class ServerMain {
                                 String newFileName = productId + "_" + fileName;
                                 java.nio.file.Path filePath = uploadDir.resolve(newFileName);
                                 java.nio.file.Files.write(filePath, fileBytes);
-                                
+
                                 if (productDAO.updateImage(productId, "uploads/" + newFileName)) out.println("SUCCESS;Tải lên thành công!");
                                 else out.println("FAIL;Lỗi lưu đường dẫn vào database.");
-                                
+
                             } catch (Exception e) { out.println("FAIL;Lỗi hệ thống khi lưu ảnh"); }
                         }
                     }
@@ -336,7 +331,6 @@ public class ServerMain {
                                 out.println("SUCCESS;" + history);
                             }
                         }
-                        // ... các lệnh if else khác (như GET_ALL_AUCTIONS, PLACE_BID...)
 
                     else if (request.startsWith("GET_SELLER_HISTORY")) {
                         String[] parts = request.split(";");
@@ -354,13 +348,13 @@ public class ServerMain {
                         String[] parts = request.split(";");
                         if (parts.length >= 2) {
                             String username = parts[1];
-                            // Gọi hàm đã tạo trong ProductDAO ở bước trước
+
                             String historyData = productDAO.getParticipatedAuctions(username);
                             out.println("SUCCESS;" + historyData);
                         } else {
                             out.println("FAIL;Thiếu dữ liệu user");
                         }
-                    } 
+                    }
                 }
                 clientSocket.close();
         } catch (Exception e) { e.printStackTrace(); }

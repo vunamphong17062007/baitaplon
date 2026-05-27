@@ -3,8 +3,8 @@ package com.uet.auction.server.model;
 import java.sql.Timestamp;
 
 public class Antique extends Product {
-    private String era;          // Ví dụ: Triều Nguyễn, Thế kỷ 18
-    private String material;     // Gốm sứ, Đồng, Gỗ mun
+    private String era;
+    private String material;
 
     public Antique(String name, long startPrice, Timestamp endTime, String sellerUsername, String era, String material) {
         super(name, startPrice, endTime, sellerUsername, "ANTIQUE");

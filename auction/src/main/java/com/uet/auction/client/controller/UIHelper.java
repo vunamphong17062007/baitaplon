@@ -10,17 +10,8 @@ import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 
-/**
- * Tiện ích UI dùng chung — tránh copy-paste giữa các controller.
- */
 public class UIHelper {
 
-    // ─── Loading Spinner ─────────────────────────────────────────────────────
-
-    /**
-     * Tạo node "Đang tải..." với ProgressIndicator đỏ.
-     * Dùng thay cho createLoadingNode() trong HomeController, SellerController, AdminController.
-     */
     public static VBox createLoadingNode() {
         VBox box = new VBox(10);
         box.setAlignment(Pos.CENTER);
@@ -34,12 +25,6 @@ public class UIHelper {
         return box;
     }
 
-    // ─── Empty State ─────────────────────────────────────────────────────────
-
-    /**
-     * Tạo node "Chưa có dữ liệu" dạng text xám nghiêng.
-     * Dùng thay cho 6+ vị trí tạo Label rỗng thủ công.
-     */
     public static VBox createEmptyState(String message) {
         Label lbl = new Label(message);
         lbl.setStyle("-fx-text-fill: #555; -fx-font-size: 12px; -fx-font-style: italic;");
@@ -51,17 +36,10 @@ public class UIHelper {
         return box;
     }
 
-    // ─── Price Formatting ─────────────────────────────────────────────────────
-
-    /**
-     * Format số tiền kiểu Việt Nam: 1.000.000 đ
-     * Dùng thay cho 15+ String.format("%,d").replace(",",".")
-     */
     public static String formatPrice(long price) {
         return String.format("%,d đ", price).replace(",", ".");
     }
 
-    /** Overload nhận String — tự parse, trả "---" nếu không hợp lệ */
     public static String formatPrice(String raw) {
         if (raw == null || raw.isBlank()) return "---";
         try {
@@ -71,17 +49,10 @@ public class UIHelper {
         }
     }
 
-    /** Format VNĐ (không có đơn vị "đ") */
     public static String formatVND(long price) {
         return String.format("%,d VNĐ", price).replace(",", ".");
     }
 
-    // ─── Dimmer Overlay ───────────────────────────────────────────────────────
-
-    /**
-     * Bọc popup trong StackPane dimmer rgba(0,0,0,0.75).
-     * Dùng thay cho 10+ vị trí tạo thủ công.
-     */
     public static StackPane createDimmer(Node popup) {
         return createDimmer(popup, 0.75);
     }
@@ -93,12 +64,6 @@ public class UIHelper {
         return dimmer;
     }
 
-    // ─── Nav Button Toggle ────────────────────────────────────────────────────
-
-    /**
-     * Đặt nút active = đỏ, các nút còn lại = dark.
-     * Dùng thay cho 4+ setNavActive() pattern trong controllers.
-     */
     public static void setNavActive(Button active, Button... inactives) {
         if (active != null) {
             active.getStyleClass().removeAll("neo-btn-red", "neo-btn-dark");
@@ -111,25 +76,12 @@ public class UIHelper {
         }
     }
 
-    // ─── Node Visibility ──────────────────────────────────────────────────────
-
-    /** Đặt visible + managed cùng lúc (dùng thay cho 2 lệnh setVisible/setManaged lặp đi lặp lại). */
     public static void setVisible(Region node, boolean visible) {
         if (node == null) return;
         node.setVisible(visible);
         node.setManaged(visible);
     }
 
-    // ─── Chat Bubble ─────────────────────────────────────────────────────────
-
-    /**
-     * Tạo bubble tin nhắn cho chat.
-     * Dùng thay cho buildChatBubble() trong HomeController
-     * và buildAdminChatBubble() trong AdminController.
-     *
-     * @param isSelf true nếu là tin nhắn của người dùng hiện tại (align phải, màu xanh dương)
-     *               false nếu là tin nhắn phía kia (align trái, màu xanh lá)
-     */
     public static VBox buildChatBubble(String sender, String message, String time, boolean isSelf) {
         VBox bubble = new VBox(2);
         bubble.setMaxWidth(500);
@@ -150,17 +102,6 @@ public class UIHelper {
         return new VBox(wrapper);
     }
 
-    // ─── Avatar Loading ───────────────────────────────────────────────────────
-
-    /**
-     * Tải ảnh đại diện từ server không đồng bộ.
-     * Dùng thay cho loadAvatar() trong ProfileController và PublicProfileController.
-     *
-     * @param username   Username cần lấy avatar
-     * @param imgView    ImageView để hiển thị ảnh
-     * @param lblInitial Label chữ cái đầu (ẩn khi có ảnh, hiện khi không có)
-     * @param onFail     Runnable chạy trên FX thread khi không có avatar (có thể null)
-     */
     public static void loadAvatarAsync(String username, ImageView imgView,
                                        Label lblInitial, Runnable onFail) {
         new Thread(() -> {
@@ -187,9 +128,6 @@ public class UIHelper {
         }).start();
     }
 
-    // ─── Info Row (dùng trong popup chi tiết) ────────────────────────────────
-
-    /** Tạo hàng label-value dùng trong popup chi tiết sản phẩm. */
     public static HBox createInfoRow(String label, String value, String bg, String valueColor) {
         return createInfoRow(label, value, bg, valueColor, null);
     }
@@ -212,12 +150,6 @@ public class UIHelper {
         return row;
     }
 
-    // ─── Notification Popup ───────────────────────────────────────────────────
-
-    /**
-     * Hiện popup thông báo thành công / thất bại có nút đóng và tự đóng sau 3 giây.
-     * Dùng thay cho showToast() trong ProfileController và ReportUtils.
-     */
     public static void showNotificationPopup(StackPane root, boolean success, String message) {
         Platform.runLater(() -> {
             String accent  = success ? "#4ade80" : "#D00000";

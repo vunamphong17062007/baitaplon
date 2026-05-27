@@ -7,11 +7,11 @@
 
 <StackPane fx:id="rootStackPane" prefHeight="768.0" prefWidth="1280.0" stylesheets="@style.css" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.uet.auction.client.controller.SellerController">
    <children>
-      <HBox styleClass="bg-surface">
+      <HBox styleClass="bg-surface" fillHeight="true" maxHeight="Infinity">
          <children>
 
             <!-- ==================== SIDEBAR ==================== -->
-            <VBox prefWidth="250.0" styleClass="bg-sidebar, kinetic-shadow" style="-fx-border-color: black; -fx-border-width: 0 3px 0 0;">
+            <VBox prefWidth="250.0" maxHeight="Infinity" VBox.vgrow="ALWAYS" styleClass="bg-sidebar, kinetic-shadow" style="-fx-border-color: black; -fx-border-width: 0 3px 0 0;">
                <padding><Insets bottom="20.0" left="20.0" right="20.0" top="30.0" /></padding>
                <children>
                   <VBox spacing="5.0" style="-fx-padding: 0 0 30px 0;">
@@ -55,7 +55,7 @@
             </VBox>
 
             <!-- ==================== PANEL 1: QUẢN LÝ SẢN PHẨM (mặc định) ==================== -->
-            <VBox fx:id="mainContentPane" spacing="25.0" HBox.hgrow="ALWAYS" style="-fx-padding: 30px;">
+            <VBox fx:id="mainContentPane" spacing="25.0" HBox.hgrow="ALWAYS" VBox.vgrow="ALWAYS" maxHeight="Infinity" style="-fx-padding: 30px;">
                <children>
                   <HBox alignment="CENTER_LEFT">
                      <children>
@@ -68,9 +68,9 @@
                      </children>
                   </HBox>
 
-                  <HBox spacing="25.0" VBox.vgrow="ALWAYS">
+                  <HBox spacing="25.0" VBox.vgrow="ALWAYS" HBox.hgrow="ALWAYS">
                      <children>
-                        <VBox spacing="10.0" HBox.hgrow="ALWAYS">
+                        <VBox spacing="10.0" HBox.hgrow="ALWAYS" VBox.vgrow="ALWAYS">
                            <children>
                               <HBox alignment="CENTER_LEFT" spacing="10.0" style="-fx-background-color: #191e36; -fx-border-color: black; -fx-border-width: 0 0 2px 0; -fx-padding: 15px;">
                                  <children>
@@ -94,7 +94,7 @@
 
                         <VBox prefWidth="420.0" spacing="20.0" styleClass="bg-sidebar, kinetic-shadow" style="-fx-border-color: black; -fx-border-width: 3px; -fx-padding: 25px;">
                            <children>
-                              <Label style="-fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 18px;" text="CHI TIẾT MÓN HÀNG MỚI" />
+                              <Label style="-fx-text-fill: white; -fx-font-weight: 900; -fx-font-size: 18px;" text="TẠO SẢN PHẨM ĐẤU GIÁ MỚI" />
                               <VBox spacing="15.0">
                                  <children>
                                     <VBox spacing="5.0">

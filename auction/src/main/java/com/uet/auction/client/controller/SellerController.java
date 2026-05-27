@@ -29,7 +29,6 @@ import java.util.ResourceBundle;
 
 public class SellerController extends BaseController {
 
-    // --- PANEL SẢN PHẨM ---
     @FXML private Button btnCatVehicle;
     @FXML private Button btnCatElec;
     @FXML private Button btnCatArt;
@@ -51,7 +50,6 @@ public class SellerController extends BaseController {
     @FXML private VBox paneUploadImage;
     @FXML private Label lblSellerBalance;
 
-    // --- ĐIỀU HƯỚNG PANEL ---
     @FXML private VBox mainContentPane;
     @FXML private VBox historyPane;
     @FXML private VBox statsPane;
@@ -65,7 +63,6 @@ public class SellerController extends BaseController {
     @FXML private javafx.scene.control.ScrollPane sellerChatScrollPane;
     @FXML private javafx.scene.control.TextField txtSellerChatInput;
 
-    // --- PANEL THỐNG KÊ DOANH THU ---
     @FXML private Label lblStatTotalRevenue;
     @FXML private Label lblStatSoldCount;
     @FXML private Label lblStatSuccessRate;
@@ -75,7 +72,6 @@ public class SellerController extends BaseController {
     @FXML private VBox vboxRevenueChart;
     @FXML private VBox vboxPriceRange;
 
-    // --- PANEL LỊCH SỬ ---
     @FXML private Label lblSuccessCount;
     @FXML private Label lblFailCount;
     @FXML private Label lblTotalRevenue;
@@ -94,7 +90,7 @@ public class SellerController extends BaseController {
 
     @Override
     public void initialize(URL location, ResourceBundle resources) {
-        // Ẩn các panel phụ khi khởi động (phải set bằng code, không phải FXML)
+
         historyPane.setVisible(false);
         historyPane.setManaged(false);
         statsPane.setVisible(false);
@@ -103,7 +99,7 @@ public class SellerController extends BaseController {
         if (UserSession.currentUser != null && !UserSession.currentUser.isEmpty()) {
             lblSellerName.setText(UserSession.currentUser.toUpperCase());
         }
-        // Tự động tải danh sách sản phẩm khi vừa vào trang
+
         loadMyItems();
         autoUpdateTimeline = new Timeline(
                 new javafx.animation.KeyFrame(javafx.util.Duration.seconds(2), e -> {
@@ -122,9 +118,6 @@ public class SellerController extends BaseController {
         if (chatRefreshTimer   != null) chatRefreshTimer.stop();
     }
 
-    // ==========================================
-    // 1. CHỌN ẢNH SẢN PHẨM
-    // ==========================================
     @FXML
     void handleChooseImage(MouseEvent event) {
         FileChooser fileChooser = new FileChooser();
@@ -142,13 +135,10 @@ public class SellerController extends BaseController {
         }
     }
 
-    // ==========================================
-    // 2. ĐĂNG SẢN PHẨM MỚI
-    // ==========================================
     @FXML
     void handlePostItem(ActionEvent event) {
         String name = txtProductName.getText().trim();
-        // 🛡️ LỚP KHIÊN BẢO VỆ 1: Lọc ký tự cấm trong Tên sản phẩm
+
         name = name.replace(";", ",").replace("|", ",").replace("#", " No.");
         String price = txtStartPrice.getText().trim();
         String duration = txtDuration.getText().trim();
@@ -167,10 +157,9 @@ public class SellerController extends BaseController {
 
             String categoryCode = selectedCategoryCode;
 
-            // --- BƯỚC 2: GOM THÔNG TIN ĐẶC THÙ LẠI BẰNG DẤU | ---
             String d1 = txtDetail1.getText().trim();
             String d2 = txtDetail2.getText().trim();
-            // 🛡️ LỚP KHIÊN BẢO VỆ 2: Lọc ký tự cấm trong Chi tiết sản phẩm
+
             d1 = d1.replace(";", ",").replace("|", ",").replace("#", " No.");
             d2 = d2.replace(";", ",").replace("|", ",").replace("#", " No.");
 
@@ -182,27 +171,23 @@ public class SellerController extends BaseController {
                     PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
                     BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
-                // Gửi lệnh MỚI bao gồm 8 thành phần
                 out.println("ADD_PRODUCT;" + categoryCode + ";" + name + ";" + startPrice + ";" + hours + ";"
                         + UserSession.currentUser + ";" + imageName + ";" + specificDetails);
 
                 String response = in.readLine();
                 if (response != null && response.startsWith("SUCCESS")) {
-                    // Lấy ID sản phẩm vừa được Server tạo
+
                     int newProductId = Integer.parseInt(com.uet.auction.client.ServerConfig.payload(response));
 
-                    // NẾU CÓ CHỌN ẢNH -> MỞ MỘT KẾT NỐI MỚI TOANH ĐỂ UPLOAD
                     if (selectedImageFile != null) {
-                        try (Socket imgSocket = com.uet.auction.client.ServerConfig.connect(); // 🔴 TẠO SOCKET MỚI
+                        try (Socket imgSocket = com.uet.auction.client.ServerConfig.connect();
                                 PrintWriter imgOut = new PrintWriter(imgSocket.getOutputStream(), true);
                                 BufferedReader imgIn = new BufferedReader(
                                         new InputStreamReader(imgSocket.getInputStream()))) {
 
-                            // Đọc và mã hóa ảnh
                             byte[] fileBytes = java.nio.file.Files.readAllBytes(selectedImageFile.toPath());
                             String base64Image = java.util.Base64.getEncoder().encodeToString(fileBytes);
 
-                            // Gửi lệnh lên Server qua Socket mới
                             imgOut.println("UPLOAD_IMAGE;" + newProductId + ";" + selectedImageFile.getName() + ";"
                                     + base64Image);
                             String uploadResponse = imgIn.readLine();
@@ -215,10 +200,8 @@ public class SellerController extends BaseController {
                         }
                     }
 
-                    // Hiển thị popup kết quả
                     showPostResult(true, name);
 
-                    // Reset Form
                     txtProductName.clear();
                     txtStartPrice.clear();
                     txtDuration.clear();
@@ -234,7 +217,7 @@ public class SellerController extends BaseController {
                     lblPrompt.setStyle("-fx-text-fill: #b8b6d0; -fx-font-weight: bold; -fx-font-size: 12px;");
                     paneUploadImage.getChildren().add(lblPrompt);
 
-                    lastItemsData = ""; // Ép làm mới danh sách
+                    lastItemsData = "";
                     loadMyItems();
                 } else {
                     String errMsg = (response != null && response.contains(";")) ? com.uet.auction.client.ServerConfig.payload(response) : "Lỗi không xác định";
@@ -248,9 +231,6 @@ public class SellerController extends BaseController {
         }
     }
 
-    // ==========================================
-    // 3. TẢI DANH SÁCH SẢN PHẨM & VẼ GIAO DIỆN
-    // ==========================================
     private void loadMyItems() {
         if (vboxMyItems != null && vboxMyItems.getChildren().isEmpty()) {
             vboxMyItems.getChildren().add(UIHelper.createLoadingNode());
@@ -278,7 +258,6 @@ public class SellerController extends BaseController {
         });
     }
 
-    // 🔴 ĐÃ SỬA: Xóa tham số HBox rowToRemove ở cuối
     private HBox createItemRow(String id, String name, String endTimeMsStr, String startPrice, String currentPrice,
             String bidder, String status) {
 
@@ -287,8 +266,6 @@ public class SellerController extends BaseController {
                 "-fx-background-color: transparent; -fx-border-color: #333; -fx-border-width: 0 0 1px 0; -fx-padding: 15px;");
         row.setAlignment(Pos.CENTER_LEFT);
 
-        // ... (Các đoạn code tạo Label CỘT MÃ, CỘT TÊN, CÒN LẠI, GIÁ... bạn giữ nguyên
-        // nhé) ...
         Label lblId = new Label("#" + id);
         lblId.setPrefWidth(50);
         lblId.setStyle("-fx-text-fill: #D00000; -fx-font-weight: bold;");
@@ -371,7 +348,6 @@ public class SellerController extends BaseController {
             }
         }
 
-        // 8. CỘT THAO TÁC
         HBox actionBox = new HBox(5);
         actionBox.setAlignment(Pos.CENTER);
         actionBox.setPrefWidth(175);
@@ -392,9 +368,6 @@ public class SellerController extends BaseController {
         return row;
     }
 
-    // ==========================================
-    // 4. XỬ LÝ CHI TIẾT & XÓA SẢN PHẨM
-    // ==========================================
     private void showItemDetails(String id, String name, String startPrice, String currentPrice, String bidder) {
         ServerTask.run("GET_PRODUCT_DETAIL;" + id, response -> {
             String categoryCode = "GENERAL";
@@ -407,7 +380,6 @@ public class SellerController extends BaseController {
         });
     }
 
-    // Delegate sang CategoryUtils — không còn switch lặp lại
     private String getCategoryDisplayName(String code) { return CategoryUtils.getDisplayName(code); }
     private String[] getCategoryDetailLabels(String code) { return CategoryUtils.getDetailLabels(code); }
 
@@ -422,7 +394,6 @@ public class SellerController extends BaseController {
         String currentFormatted = formatPrice(currentPrice);
         String categoryDisplay = getCategoryDisplayName(categoryCode);
 
-        // Root popup — giới hạn kích thước để không bị StackPane kéo căng
         VBox popup = new VBox(0);
         popup.setMaxWidth(520);
         popup.setMaxHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
@@ -431,7 +402,6 @@ public class SellerController extends BaseController {
             "-fx-border-color: black; -fx-border-width: 3px;" +
             "-fx-effect: dropshadow(one-pass-box, black, 0, 1.0, 8, 8);");
 
-        // Header đỏ
         VBox header = new VBox(6);
         header.setStyle(
             "-fx-background-color: #D00000;" +
@@ -443,7 +413,6 @@ public class SellerController extends BaseController {
         lblId.setStyle("-fx-text-fill: white; -fx-font-size: 26px; -fx-font-weight: 900;");
         header.getChildren().addAll(lblTag, lblId);
 
-        // Body — danh sách trường thông tin
         VBox body = new VBox(0);
         body.getChildren().addAll(
             UIHelper.createInfoRow("TÊN SẢN PHẨM",    name,             "#0d1228", "white"),
@@ -454,7 +423,6 @@ public class SellerController extends BaseController {
             UIHelper.createInfoRow("GIÁ HIỆN TẠI",    currentFormatted, "#0a1130", "#4ade80")
         );
 
-        // Footer
         HBox footer = new HBox();
         footer.setAlignment(Pos.CENTER_RIGHT);
         footer.setStyle(
@@ -489,14 +457,6 @@ public class SellerController extends BaseController {
         }
     }
 
-    // ============================================================
-    // TRANG CÁ NHÂN CÔNG KHAI (bấm vào tên người dùng)
-    // ============================================================
-    // openPublicProfile() thừa kế từ BaseController — không cần viết lại
-
-    // ==========================================
-    // TRANG CÁ NHÂN
-    // ==========================================
     @FXML
     void handleOpenProfile(ActionEvent event) {
         try {
@@ -504,7 +464,6 @@ public class SellerController extends BaseController {
                     getClass().getResource("/com/uet/auction/client/view/ProfilePage.fxml"));
             Parent profileRoot = loader.load();
 
-            // Phủ toàn bộ màn hình hiện tại — không đổi scene, không resize cửa sổ
             if (profileRoot instanceof javafx.scene.layout.Region r) {
                 r.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
                 r.setPrefSize(javafx.scene.layout.Region.USE_COMPUTED_SIZE,
@@ -515,7 +474,7 @@ public class SellerController extends BaseController {
             com.uet.auction.client.controller.ProfileController pc = loader.getController();
             pc.setOnClose(() -> {
                 rootStackPane.getChildren().remove(profileRoot);
-                // Khởi động lại timers
+
                 autoUpdateTimeline = new Timeline(
                         new javafx.animation.KeyFrame(javafx.util.Duration.seconds(2), e -> {
                             loadMyItems();
@@ -527,9 +486,6 @@ public class SellerController extends BaseController {
         } catch (Exception e) { e.printStackTrace(); }
     }
 
-    // ==========================================
-    // YÊU CẦU KẾT THÚC PHIÊN
-    // ==========================================
     private void showEndAuctionConfirm(String id, String name) {
         VBox popup = new VBox(0);
         popup.setMaxSize(440, javafx.scene.layout.Region.USE_PREF_SIZE);
@@ -596,9 +552,6 @@ public class SellerController extends BaseController {
         });
     }
 
-    // ==========================================
-    // CHAT HỖ TRỢ
-    // ==========================================
     @FXML
     void handleOpenChat(ActionEvent event) {
         hideAllPanels();
@@ -647,13 +600,9 @@ public class SellerController extends BaseController {
     @FXML void handleSellerChatQuick4(ActionEvent e) { if (txtSellerChatInput != null) txtSellerChatInput.setText("Cần chỉnh sửa thông tin sản phẩm"); }
     @FXML void handleSellerChatQuick5(ActionEvent e) { if (txtSellerChatInput != null) txtSellerChatInput.setText("Có lỗi kỹ thuật khi đăng sản phẩm"); }
 
-
-    // ==========================================
-    // 5. ĐĂNG XUẤT
-    // ==========================================
     @FXML
     void handleLogout(MouseEvent event) {
-        doLogout((Node) event.getSource()); // delegate BaseController
+        doLogout((Node) event.getSource());
     }
 
     private void showAlert(Alert.AlertType type, String title, String content) {
@@ -664,7 +613,6 @@ public class SellerController extends BaseController {
         alert.showAndWait();
     }
 
-    // 1. Hàm cập nhật số dư thời gian thực
     private void loadSellerBalance() {
         ServerTask.run("GET_BALANCE;" + UserSession.currentUser, response -> {
             if (!response.startsWith("SUCCESS;")) return;
@@ -693,9 +641,6 @@ public class SellerController extends BaseController {
         openFinancePopup("WITHDRAW");
     }
 
-    // ==========================================
-    // 6. ĐIỀU HƯỚNG PANEL
-    // ==========================================
     private void hideAllPanels() {
         mainContentPane.setVisible(false); mainContentPane.setManaged(false);
         historyPane.setVisible(false);     historyPane.setManaged(false);
@@ -742,9 +687,6 @@ public class SellerController extends BaseController {
         }
     }
 
-    // ==========================================
-    // 7. TẢI & HIỂN THỊ LỊCH SỬ
-    // ==========================================
     private void loadSellerHistory() {
         ServerTask.run("GET_SELLER_HISTORY;" + UserSession.currentUser, response -> {
             if (response.startsWith("SUCCESS;"))
@@ -773,25 +715,22 @@ public class SellerController extends BaseController {
 
         for (String item : items) {
             if (item.trim().isEmpty()) continue;
-            String[] info = item.split("#");  // dùng # để tránh conflict với tên sản phẩm có dấu ,
+            String[] info = item.split("#");
             if (info.length < 5) continue;
 
-            // info: id(0), name(1), finalPrice(2), winner(3), endTime(4)
             String winner = info[3];
             boolean isSuccess = !winner.equals("Không có");
 
-            // Tính thống kê toàn bộ (không theo filter)
             if (isSuccess) {
                 successCount++;
                 try {
                     long fullPrice = Long.parseLong(info[2].trim());
-                    totalRevenue += (long)(fullPrice * 0.99); // Seller nhận 99%, 1% là phí sàn
+                    totalRevenue += (long)(fullPrice * 0.99);
                 } catch (Exception ignored) {}
             } else {
                 failCount++;
             }
 
-            // Lọc trước khi vẽ row
             if (filter.equals("SUCCESS") && !isSuccess) continue;
             if (filter.equals("FAIL") && isSuccess) continue;
 
@@ -866,7 +805,6 @@ public class SellerController extends BaseController {
                     popup.setStyle("-fx-background-color: #1a1a2e; -fx-border-color: black; -fx-border-width: 3px;" +
                                    "-fx-effect: dropshadow(one-pass-box,black,0,1.0,8,8);");
 
-                    // Header
                     VBox header = new VBox(5);
                     header.setStyle("-fx-background-color: #D00000; -fx-border-color: black; -fx-border-width: 0 0 3px 0; -fx-padding: 18px 22px;");
                     Label lblTag = new Label("LỊCH SỬ ĐẶT GIÁ");
@@ -878,7 +816,6 @@ public class SellerController extends BaseController {
                     lblId.setStyle("-fx-text-fill: rgba(255,255,255,0.6); -fx-font-size: 10px;");
                     header.getChildren().addAll(lblTag, lblTitle, lblId);
 
-                    // Column headers
                     HBox colHeader = new HBox();
                     colHeader.setStyle("-fx-background-color: #0d1228; -fx-border-color: #333; -fx-border-width: 0 0 2px 0; -fx-padding: 10px 18px;");
                     Label cTime   = new Label("THỜI GIAN");      cTime.setPrefWidth(160);  cTime.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 10px; -fx-font-weight: 900;");
@@ -886,7 +823,6 @@ public class SellerController extends BaseController {
                     Label cPrice  = new Label("GIÁ ĐẶT");        cPrice.setPrefWidth(130);  cPrice.setAlignment(javafx.geometry.Pos.CENTER_RIGHT); cPrice.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 10px; -fx-font-weight: 900;");
                     colHeader.getChildren().addAll(cTime, cBidder, cPrice);
 
-                    // Bid list
                     VBox bidList = new VBox(0);
                     if (response != null && response.startsWith("SUCCESS;")) {
                         String data = response.length() > 8 ? response.substring(8) : "";
@@ -903,7 +839,7 @@ public class SellerController extends BaseController {
                                 if (parts.length < 3) continue;
                                 String bidder = parts[0];
                                 String price  = parts[1];
-                                String time   = parts[2]; // "HH:mm:ss dd/MM/yyyy"
+                                String time   = parts[2];
 
                                 String rowBg = (idx % 2 == 0) ? "#0a1130" : "#070c24";
                                 HBox bidRow = new HBox();
@@ -911,7 +847,6 @@ public class SellerController extends BaseController {
                                                "; -fx-border-color: #1a1a2e; -fx-border-width: 0 0 1px 0; -fx-padding: 10px 18px;");
                                 bidRow.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
 
-                                // Tách giờ và ngày để hiện 2 dòng
                                 String[] timeParts = time.split(" ");
                                 VBox timeBox = new VBox(1);
                                 timeBox.setPrefWidth(160);
@@ -948,7 +883,6 @@ public class SellerController extends BaseController {
                     scroll.setStyle("-fx-background: transparent; -fx-background-color: transparent;");
                     VBox.setVgrow(scroll, javafx.scene.layout.Priority.ALWAYS);
 
-                    // Footer
                     HBox footer = new HBox();
                     footer.setAlignment(javafx.geometry.Pos.CENTER);
                     footer.setStyle("-fx-background-color: #070c24; -fx-border-color: black; -fx-border-width: 3px 0 0 0; -fx-padding: 14px;");
@@ -969,9 +903,6 @@ public class SellerController extends BaseController {
         });
     }
 
-    // ==========================================
-    // 8. BỘ LỌC LỊCH SỬ
-    // ==========================================
     @FXML
     void handleFilterAll(ActionEvent event) {
         setFilterActive(btnFilterAll, btnFilterSuccess, btnFilterFail);
@@ -990,9 +921,6 @@ public class SellerController extends BaseController {
         renderHistory("FAIL");
     }
 
-    // ==========================================
-    // THỐNG KÊ DOANH THU
-    // ==========================================
     private void loadStatsData() {
         ServerTask.run("GET_SELLER_HISTORY;" + UserSession.currentUser, response -> {
             if (response.startsWith("SUCCESS;"))
@@ -1025,13 +953,11 @@ public class SellerController extends BaseController {
             }
         }
 
-        // Sắp xếp theo giá giảm dần
         successItems.sort((a, b) -> {
             try { return Long.compare(Long.parseLong(b[2].trim()), Long.parseLong(a[2].trim())); }
             catch (Exception e) { return 0; }
         });
 
-        // Cập nhật KPI cards
         lblStatTotalRevenue.setText(UIHelper.formatVND(totalRevenue));
         lblStatSoldCount.setText(String.valueOf(successCount));
         int rate = total > 0 ? (int) (successCount * 100.0 / total) : 0;
@@ -1040,7 +966,6 @@ public class SellerController extends BaseController {
         long avg = successCount > 0 ? totalRevenue / successCount : 0;
         lblStatAvgPrice.setText(UIHelper.formatVND(avg));
 
-        // Bảng top items (toàn bộ, sắp xếp theo giá)
         vboxTopItems.getChildren().clear();
         for (int i = 0; i < successItems.size(); i++) {
             vboxTopItems.getChildren().add(createTopItemRow(i + 1, successItems.get(i)));
@@ -1051,7 +976,6 @@ public class SellerController extends BaseController {
             vboxTopItems.getChildren().add(lbl);
         }
 
-        // Biểu đồ bar chart — top 5
         vboxRevenueChart.getChildren().clear();
         int chartLimit = Math.min(5, successItems.size());
         long chartMax = chartLimit > 0 ? parseLongSafe(successItems.get(0)[2]) : 1;
@@ -1085,7 +1009,6 @@ public class SellerController extends BaseController {
             vboxRevenueChart.getChildren().add(lbl);
         }
 
-        // Phân bổ theo khoảng giá
         vboxPriceRange.getChildren().clear();
         int[] rangeCounts = new int[4];
         for (String[] info : successItems) {
@@ -1181,9 +1104,6 @@ public class SellerController extends BaseController {
         }
     }
 
-    // ==========================================
-    // CHỌN DANH MỤC QUA NÚT ICON
-    // ==========================================
     @FXML void handleSelectCatVehicle(ActionEvent event)  { selectCategory("VEHICLE",      "🚗 XE CỘ",     btnCatVehicle);  }
     @FXML void handleSelectCatElec(ActionEvent event)     { selectCategory("ELECTRONICS",  "📱 ĐIỆN TỬ",   btnCatElec);     }
     @FXML void handleSelectCatArt(ActionEvent event)      { selectCategory("ART",          "🎨 MỸ THUẬT",  btnCatArt);      }
@@ -1241,9 +1161,6 @@ public class SellerController extends BaseController {
         }
     }
 
-    // ==========================================
-    // POPUP KẾT QUẢ ĐĂNG SẢN PHẨM
-    // ==========================================
     private void showPostResult(boolean success, String productName) {
         try {
             FXMLLoader loader = new FXMLLoader(
@@ -1295,9 +1212,6 @@ public class SellerController extends BaseController {
         }
     }
 
-    // ==========================================
-    // THÔNG BÁO KẾT QUẢ ĐẤU GIÁ (OVERLAY POPUP)
-    // ==========================================
     public void showAuctionResult(boolean success, String productName, long price, String extra) {
         try {
             FXMLLoader loader = new FXMLLoader(
@@ -1316,7 +1230,7 @@ public class SellerController extends BaseController {
             javafx.scene.layout.Region bottomBar      = (javafx.scene.layout.Region)  popupRoot.lookup("#bottomBar");
 
             if (success) {
-                // Trạng thái thành công (mặc định của FXML) — hiển thị thêm người thắng ở extra
+
             } else {
                 if (headerBar != null) headerBar.setStyle(
                         "-fx-background-color: #2d0505; -fx-border-color: black; -fx-border-width: 0 0 3px 0; -fx-padding: 30px;");
@@ -1370,7 +1284,6 @@ public class SellerController extends BaseController {
             cbMethod.setItems(FXCollections.observableArrayList("Ngân hàng", "Ví Momo", "Thẻ tín dụng"));
             cbMethod.getSelectionModel().selectFirst();
 
-            // Wire payment card click handlers
             VBox cardBank = (VBox) popupContent.lookup("#cardPayBank");
             VBox cardMomo = (VBox) popupContent.lookup("#cardPayMomo");
             VBox cardCard = (VBox) popupContent.lookup("#cardPayCard");
@@ -1391,7 +1304,6 @@ public class SellerController extends BaseController {
                 });
             }
 
-            // Tạo lớp nền mờ Dimmer
             StackPane dimmer = new StackPane();
             dimmer.setStyle("-fx-background-color: rgba(0, 0, 0, 0.75);");
             dimmer.getChildren().add(popupContent);
@@ -1404,7 +1316,7 @@ public class SellerController extends BaseController {
                 String amountStr = txtAmount.getText().trim();
                 if (!amountStr.isEmpty()) {
                     try {
-                        Long.parseLong(amountStr); // Kiểm tra định dạng số
+                        Long.parseLong(amountStr);
                         sendFinanceRequest(type.equals("DEPOSIT") ? "REQUEST_DEPOSIT" : "REQUEST_WITHDRAW", amountStr);
                         rootStackPane.getChildren().remove(dimmer);
                     } catch (NumberFormatException ex) {

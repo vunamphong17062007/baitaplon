@@ -28,8 +28,6 @@ public class ProfileController implements Initializable {
     @FXML private Label     lblUsername2;
     @FXML private Label     lblRoleBadge;
 
-    /** Callback khi đóng profile (chạy trong chế độ overlay).
-     *  Nếu null → navigate sang scene mới (chế độ cũ). */
     private Runnable onCloseCallback;
     public void setOnClose(Runnable callback) { this.onCloseCallback = callback; }
     @FXML private Label     lblStat1Value, lblStat1Label;
@@ -49,40 +47,28 @@ public class ProfileController implements Initializable {
     @FXML private Label     lblActivitySub;
 
     private boolean editMode = false;
-    private String  previousDashboard; // "BIDDER" hoặc "SELLER"
+    private String  previousDashboard;
 
-    // ════════════════════════════════════════════
-    // CHẾ ĐỘ ADMIN XEM TRANG CÁ NHÂN NGƯỜI KHÁC
-    // ════════════════════════════════════════════
-    /**
-     * Admin mở trang cá nhân của user khác (read-only, đầy đủ thông tin).
-     * Gọi SAU khi FXMLLoader.load() đã xong, sẽ ghi đè dữ liệu từ initialize().
-     */
     public void openAs(String targetUsername, Runnable onClose) {
         this.onCloseCallback = onClose;
 
-        // Ẩn toàn bộ chức năng chỉnh sửa
         if (btnEditToggle != null) { btnEditToggle.setVisible(false); btnEditToggle.setManaged(false); }
         if (btnSave    != null)   { btnSave.setVisible(false);    btnSave.setManaged(false); }
         if (btnCancel  != null)   { btnCancel.setVisible(false);  btnCancel.setManaged(false); }
         editMode = false;
         setEditMode(false);
 
-        // Các trường đổi về non-editable
         txtFullName.setEditable(false);
         txtPhone.setEditable(false);
         txtCity.setEditable(false);
 
-        // Cập nhật header
         txtUsername.setText(targetUsername);
         txtEmail.setText(targetUsername);
         lblUsername2.setText("@" + targetUsername);
 
-        // Tải lại toàn bộ dữ liệu của target user
         loadAvatar(targetUsername);
         loadBalance(targetUsername);
 
-        // Cần role của target để load stats & activity đúng
         new Thread(() -> {
             try (java.net.Socket socket = com.uet.auction.client.ServerConfig.connect();
                  PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
@@ -91,7 +77,7 @@ public class ProfileController implements Initializable {
                 String response = in.readLine();
                 if (response != null && response.startsWith("SUCCESS;")) {
                     String[] parts = response.substring(8).split("\\|", -1);
-                    // fullName|phone|city|role|id
+
                     String fn   = parts.length > 0 ? parts[0] : "";
                     String ph   = parts.length > 1 ? parts[1] : "";
                     String ct   = parts.length > 2 ? parts[2] : "";
@@ -101,7 +87,7 @@ public class ProfileController implements Initializable {
                         txtPhone.setText(ph);
                         txtCity.setText(ct);
                         lblDisplayName.setText(fn.isEmpty() ? targetUsername : fn);
-                        // Role badge
+
                         String badgeColor = role.equals("SELLER") ? "#fb923c"
                                           : role.equals("ADMIN")  ? "#c084fc" : "#D00000";
                         lblRoleBadge.setText(role);
@@ -140,9 +126,6 @@ public class ProfileController implements Initializable {
         loadActivity(username, role);
     }
 
-    // ════════════════════════════════════════════
-    // LOAD PROFILE TEXT
-    // ════════════════════════════════════════════
     private void loadProfile(String username) {
         new Thread(() -> {
             try (java.net.Socket socket = com.uet.auction.client.ServerConfig.connect();
@@ -153,7 +136,7 @@ public class ProfileController implements Initializable {
                 Platform.runLater(() -> {
                     if (response != null && response.startsWith("SUCCESS;")) {
                         String[] parts = response.substring(8).split("\\|", -1);
-                        // fullName|phone|city|role|id
+
                         if (parts.length >= 3) {
                             txtFullName.setText(parts[0]);
                             txtPhone.setText(parts[1]);
@@ -163,13 +146,10 @@ public class ProfileController implements Initializable {
                         }
                     }
                 });
-            } catch (Exception e) { /* ignore */ }
+            } catch (Exception e) {  }
         }).start();
     }
 
-    // ════════════════════════════════════════════
-    // LOAD STATS
-    // ════════════════════════════════════════════
     private void loadStats(String username, String role) {
         new Thread(() -> {
             try (java.net.Socket socket = com.uet.auction.client.ServerConfig.connect();
@@ -180,7 +160,7 @@ public class ProfileController implements Initializable {
                 Platform.runLater(() -> {
                     if (response != null && response.startsWith("SUCCESS;")) {
                         String[] p = response.substring(8).split("\\|", -1);
-                        // BIDDER|total|won|spent  OR  SELLER|total|done|rev
+
                         if (p.length >= 4) {
                             boolean isSeller = p[0].equals("SELLER");
                             lblStat1Value.setText(p[1]);
@@ -202,13 +182,10 @@ public class ProfileController implements Initializable {
                         }
                     }
                 });
-            } catch (Exception e) { /* ignore */ }
+            } catch (Exception e) {  }
         }).start();
     }
 
-    // ════════════════════════════════════════════
-    // LOAD BALANCE
-    // ════════════════════════════════════════════
     private void loadBalance(String username) {
         new Thread(() -> {
             try (java.net.Socket socket = com.uet.auction.client.ServerConfig.connect();
@@ -225,19 +202,16 @@ public class ProfileController implements Initializable {
                         } catch (Exception ignored) { lblBalanceValue.setText(bal); }
                     });
                 }
-            } catch (Exception e) { /* ignore */ }
+            } catch (Exception e) {  }
         }).start();
     }
 
-    // ════════════════════════════════════════════
-    // LOAD AVATAR
-    // ════════════════════════════════════════════
     private void loadAvatar(String username) {
         UIHelper.loadAvatarAsync(username, imgAvatar, null, this::setDefaultAvatar);
     }
 
     private void setDefaultAvatar() {
-        // Hiển thị chữ cái đầu của username làm placeholder
+
         String initial = UserSession.currentUser.isEmpty() ? "?" :
                          String.valueOf(UserSession.currentUser.charAt(0)).toUpperCase();
         javafx.scene.canvas.Canvas canvas = new javafx.scene.canvas.Canvas(110, 110);
@@ -254,9 +228,6 @@ public class ProfileController implements Initializable {
         imgAvatar.setImage(wimg);
     }
 
-    // ════════════════════════════════════════════
-    // LOAD ACTIVITY (recent bids or products)
-    // ════════════════════════════════════════════
     private void loadActivity(String username, String role) {
         new Thread(() -> {
             try (java.net.Socket socket = com.uet.auction.client.ServerConfig.connect();
@@ -289,13 +260,13 @@ public class ProfileController implements Initializable {
                     if (lblActivitySub != null)
                         lblActivitySub.setText(count + " gần đây");
                 });
-            } catch (Exception e) { /* ignore */ }
+            } catch (Exception e) {  }
         }).start();
     }
 
     private HBox buildSellerActivityRow(String[] info, int idx) {
         if (info.length < 7) return null;
-        // id,name,endTimeMs,startPrice,currentPrice,bidder,status
+
         String bg = idx % 2 == 0 ? "#0a1130" : "#070c24";
         HBox row = new HBox(12);
         row.setAlignment(Pos.CENTER_LEFT);
@@ -331,7 +302,7 @@ public class ProfileController implements Initializable {
 
     private HBox buildBidderActivityRow(String[] info, int idx) {
         if (info.length < 8) return null;
-        // id#name#image#category#details#start_price#end_time#my_bid#highest_bidder#status
+
         String bg = idx % 2 == 0 ? "#0a1130" : "#070c24";
         HBox row = new HBox(12);
         row.setAlignment(Pos.CENTER_LEFT);
@@ -366,9 +337,6 @@ public class ProfileController implements Initializable {
         return row;
     }
 
-    // ════════════════════════════════════════════
-    // EDIT MODE TOGGLE
-    // ════════════════════════════════════════════
     @FXML
     void handleEditToggle(ActionEvent event) {
         editMode = !editMode;
@@ -400,13 +368,10 @@ public class ProfileController implements Initializable {
     void handleCancelEdit(ActionEvent event) {
         editMode = false;
         setEditMode(false);
-        // Reload dữ liệu gốc
+
         loadProfile(UserSession.currentUser);
     }
 
-    // ════════════════════════════════════════════
-    // SAVE PROFILE
-    // ════════════════════════════════════════════
     @FXML
     void handleSaveProfile(ActionEvent event) {
         String fullName = txtFullName.getText().trim();
@@ -437,9 +402,6 @@ public class ProfileController implements Initializable {
         }).start();
     }
 
-    // ════════════════════════════════════════════
-    // CHANGE AVATAR
-    // ════════════════════════════════════════════
     @FXML
     void handleChangeAvatar() { openAvatarPicker(); }
 
@@ -451,7 +413,6 @@ public class ProfileController implements Initializable {
         java.io.File file = fc.showOpenDialog(rootStackPane.getScene().getWindow());
         if (file == null) return;
 
-        // backgroundLoading=false → load ĐỒNG BỘ, đảm bảo width/height sẵn sàng ngay
         Image preview = new Image(file.toURI().toString(), false);
         if (preview.isError()) {
             showToast(false, "✕ Không thể đọc file ảnh!");
@@ -464,26 +425,21 @@ public class ProfileController implements Initializable {
         showCropPopup(file, preview);
     }
 
-    // ════════════════════════════════════════════════════════════
-    // CROP POPUP — kéo để di chuyển, cuộn/nút để thu phóng
-    // ════════════════════════════════════════════════════════════
     private void showCropPopup(java.io.File originalFile, Image original) {
-        final int  CANVAS  = 420;          // kích thước canvas vuông
-        final int  RADIUS  = 165;          // bán kính khung tròn
-        final double CX    = CANVAS / 2.0; // tâm X
-        final double CY    = CANVAS / 2.0; // tâm Y
+        final int  CANVAS  = 420;
+        final int  RADIUS  = 165;
+        final double CX    = CANVAS / 2.0;
+        final double CY    = CANVAS / 2.0;
         final double IW    = original.getWidth();
         final double IH    = original.getHeight();
 
-        // Tỉ lệ ban đầu: ảnh vừa đủ phủ khung tròn
         double initScale = Math.max(RADIUS * 2.0 / IW, RADIUS * 2.0 / IH);
         double[] st = {
             initScale,
-            CX - IW * initScale / 2.0,   // imgX
-            CY - IH * initScale / 2.0    // imgY
+            CX - IW * initScale / 2.0,
+            CY - IH * initScale / 2.0
         };
 
-        // ── Canvas ──────────────────────────────────────────────
         javafx.scene.canvas.Canvas canvas =
                 new javafx.scene.canvas.Canvas(CANVAS, CANVAS);
         canvas.setStyle("-fx-cursor: move;");
@@ -492,30 +448,25 @@ public class ProfileController implements Initializable {
             var gc = canvas.getGraphicsContext2D();
             double s = st[0], ix = st[1], iy = st[2];
 
-            // Nền tối
             gc.setFill(javafx.scene.paint.Color.web("#0d0d0d"));
             gc.fillRect(0, 0, CANVAS, CANVAS);
 
-            // Vẽ ảnh theo offset/scale hiện tại
             gc.drawImage(original, ix, iy, IW * s, IH * s);
 
-            // Lớp mờ che phần ngoài khung tròn (EVEN_ODD cut-out)
             gc.setFill(javafx.scene.paint.Color.color(0, 0, 0, 0.65));
             gc.setFillRule(javafx.scene.shape.FillRule.EVEN_ODD);
-            // gc.arc(x, y, w, h, ...) — x,y là góc trên-trái bounding box, không phải tâm
+
             gc.beginPath();
             gc.rect(0, 0, CANVAS, CANVAS);
             gc.arc(CX - RADIUS, CY - RADIUS, RADIUS * 2, RADIUS * 2, 0, 360);
             gc.closePath();
             gc.fill();
 
-            // Đường viền khung tròn (trắng)
             gc.setStroke(javafx.scene.paint.Color.WHITE);
             gc.setLineWidth(2.5);
             gc.setLineDashes();
             gc.strokeOval(CX - RADIUS, CY - RADIUS, RADIUS * 2, RADIUS * 2);
 
-            // Lưới 3×3 bên trong khung (mờ nhẹ)
             gc.setStroke(javafx.scene.paint.Color.color(1, 1, 1, 0.22));
             gc.setLineWidth(1);
             double step = RADIUS * 2 / 3.0;
@@ -528,8 +479,7 @@ public class ProfileController implements Initializable {
         };
         redraw.run();
 
-        // ── Mouse drag ─────────────────────────────────────────
-        double[] drag = new double[4]; // [pressX, pressY, imgX0, imgY0]
+        double[] drag = new double[4];
         canvas.setOnMousePressed(e -> {
             drag[0] = e.getX(); drag[1] = e.getY();
             drag[2] = st[1];    drag[3] = st[2];
@@ -540,7 +490,6 @@ public class ProfileController implements Initializable {
             redraw.run();
         });
 
-        // ── Scroll zoom (tâm = giữa khung) ────────────────────
         canvas.setOnScroll(e -> {
             double factor = e.getDeltaY() > 0 ? 1.08 : 0.93;
             double ns = Math.max(0.25, Math.min(st[0] * factor, 12));
@@ -550,14 +499,12 @@ public class ProfileController implements Initializable {
             redraw.run();
         });
 
-        // ── Popup VBox ─────────────────────────────────────────
         VBox popup = new VBox(0);
         popup.setMaxSize(480, javafx.scene.layout.Region.USE_PREF_SIZE);
         popup.setStyle("-fx-background-color: #1a1a2e; -fx-border-color: black;" +
                        "-fx-border-width: 3px;" +
                        "-fx-effect: dropshadow(one-pass-box,black,0,1.0,10,10);");
 
-        // Header
         VBox header = new VBox(4);
         header.setAlignment(Pos.CENTER);
         header.setStyle("-fx-background-color: #D00000;" +
@@ -568,12 +515,10 @@ public class ProfileController implements Initializable {
         lblHint.setStyle("-fx-text-fill: rgba(255,255,255,0.65); -fx-font-size: 10px;");
         header.getChildren().addAll(lblTitle, lblHint);
 
-        // Canvas wrapper
         HBox canvasWrap = new HBox(canvas);
         canvasWrap.setAlignment(Pos.CENTER);
         canvasWrap.setStyle("-fx-background-color: #0d0d0d;");
 
-        // Zoom controls
         HBox zoomBar = new HBox(10);
         zoomBar.setAlignment(Pos.CENTER);
         zoomBar.setStyle("-fx-background-color: #0d1228;" +
@@ -595,7 +540,6 @@ public class ProfileController implements Initializable {
 
         zoomBar.getChildren().addAll(lblZoomTitle, btnZoomOut, btnZoomIn, btnReset);
 
-        // Zoom handlers
         Runnable zoomIn  = () -> { double ns = Math.min(st[0] * 1.15, 12);
             st[1] = CX - (CX - st[1]) * (ns / st[0]);
             st[2] = CY - (CY - st[2]) * (ns / st[0]); st[0] = ns; redraw.run(); };
@@ -610,7 +554,6 @@ public class ProfileController implements Initializable {
         btnZoomOut.setOnAction(ev -> zoomOut.run());
         btnReset.setOnAction(ev   -> reset.run());
 
-        // Footer
         HBox footer = new HBox(14);
         footer.setAlignment(Pos.CENTER);
         footer.setStyle("-fx-background-color: #070c24;" +
@@ -641,7 +584,7 @@ public class ProfileController implements Initializable {
 
         btnConfirm.setOnAction(ev -> {
             rootStackPane.getChildren().remove(dimmer);
-            // Tính vùng crop trong tọa độ ảnh gốc
+
             double s = st[0], ix = st[1], iy = st[2];
             double cropX  = (CX - RADIUS - ix) / s;
             double cropY  = (CY - RADIUS - iy) / s;
@@ -654,19 +597,15 @@ public class ProfileController implements Initializable {
         });
     }
 
-    // ════════════════════════════════════════════════════════════
-    // CROP & UPLOAD — dùng AWT ImageIO (không cần JavaFX-Swing)
-    // ════════════════════════════════════════════════════════════
     private void performCropAndUpload(java.io.File file,
                                       double cropX, double cropY, double cropSize) {
         new Thread(() -> {
             try {
-                // 1. Đọc ảnh gốc bằng AWT
+
                 java.awt.image.BufferedImage src =
                         javax.imageio.ImageIO.read(file);
                 if (src == null) throw new IOException("Không đọc được file ảnh");
 
-                // 2. Crop thành hình vuông
                 int cx  = (int) Math.max(0, cropX);
                 int cy  = (int) Math.max(0, cropY);
                 int csz = (int) Math.min(cropSize,
@@ -675,7 +614,6 @@ public class ProfileController implements Initializable {
 
                 java.awt.image.BufferedImage cropped = src.getSubimage(cx, cy, csz, csz);
 
-                // 3. Scale xuống 200×200 (chất lượng cao)
                 java.awt.image.BufferedImage scaled =
                         new java.awt.image.BufferedImage(200, 200,
                                 java.awt.image.BufferedImage.TYPE_INT_RGB);
@@ -687,16 +625,13 @@ public class ProfileController implements Initializable {
                 g2.drawImage(cropped, 0, 0, 200, 200, null);
                 g2.dispose();
 
-                // 4. Encode thành JPEG bytes
                 java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
                 javax.imageio.ImageIO.write(scaled, "jpg", baos);
                 byte[] bytes = baos.toByteArray();
 
-                // 5. Preview ảnh đã crop
                 Image preview = new Image(new java.io.ByteArrayInputStream(bytes));
                 Platform.runLater(() -> imgAvatar.setImage(preview));
 
-                // 6. Upload base64 lên server
                 String b64 = java.util.Base64.getEncoder().encodeToString(bytes);
                 try (java.net.Socket socket = com.uet.auction.client.ServerConfig.connect();
                      PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
@@ -713,12 +648,9 @@ public class ProfileController implements Initializable {
         }).start();
     }
 
-    // ════════════════════════════════════════════
-    // BACK BUTTON
-    // ════════════════════════════════════════════
     @FXML
     void handleBack(ActionEvent event) {
-        // Chế độ overlay — chỉ xóa node khỏi StackPane cha, không chuyển scene
+
         if (onCloseCallback != null) {
             onCloseCallback.run();
             return;
@@ -746,11 +678,6 @@ public class ProfileController implements Initializable {
         } catch (Exception e) { e.printStackTrace(); }
     }
 
-    // ════════════════════════════════════════════
-    // TOAST
-    // ════════════════════════════════════════════
-    // NOTIFICATION POPUP — thành công / thất bại
-    // ════════════════════════════════════════════
     private void showToast(boolean success, String message) {
         UIHelper.showNotificationPopup(rootStackPane, success, message);
     }

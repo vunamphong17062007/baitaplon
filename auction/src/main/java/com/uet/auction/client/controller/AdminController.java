@@ -27,38 +27,31 @@ import java.util.ResourceBundle;
 
 public class AdminController extends BaseController {
 
-    // === ROOT ===
     @FXML private StackPane adminRootStackPane;
 
-    // === PANELS ===
     @FXML private VBox panelOverview;
     @FXML private VBox panelAuctions;
     @FXML private VBox panelPayments;
     @FXML private HBox panelChat;
 
-    // === NAV BUTTONS ===
     @FXML private Button btnNavOverview;
     @FXML private Button btnNavAuctions;
     @FXML private Button btnNavPayments;
     @FXML private Button btnNavChat;
 
-    // === RIGHT PANEL ===
     @FXML private VBox rightUserDetailPanel;
 
-    // === OVERVIEW PANEL ===
     @FXML private VBox vboxUserList;
     @FXML private Label lblStatUsers;
     @FXML private Label lblStatRevenue;
     @FXML private Label lblStatPending;
 
-    // === USER DETAIL RIGHT PANEL ===
     @FXML private Label lblDetailId;
     @FXML private Label lblDetailUsername;
     @FXML private Label lblDetailEmail;
     @FXML private Label lblDetailRole;
     @FXML private Label lblDetailBalance;
 
-    // === AUCTIONS PANEL ===
     @FXML private Label lblCatVehicle;
     @FXML private Label lblCatElectronics;
     @FXML private Label lblCatArt;
@@ -71,21 +64,17 @@ public class AdminController extends BaseController {
     @FXML private Button btnCatArt;
     @FXML private Button btnCatAntique;
 
-    // === PAYMENTS PANEL ===
     @FXML private VBox vboxDepositRequests;
     @FXML private VBox vboxWithdrawRequests;
     @FXML private Label lblPendingDepositCount;
     @FXML private Label lblPendingWithdrawCount;
 
-    // === PENDING PRODUCTS ===
     @FXML private VBox vboxPendingProducts;
     @FXML private Label lblPendingProductCount;
 
-    // === ENDING PRODUCTS ===
     @FXML private VBox vboxEndingProducts;
     @FXML private Label lblEndingProductCount;
 
-    // === CHAT PANEL ===
     @FXML private VBox vboxChatUserList;
     @FXML private VBox vboxAdminChatMessages;
     @FXML private javafx.scene.control.ScrollPane chatScrollPane;
@@ -130,7 +119,6 @@ public class AdminController extends BaseController {
         if (chatAdminTimer   != null) chatAdminTimer.stop();
     }
 
-    /** Admin dùng ProfilePage.fxml (full info, read-only) thay vì PublicProfilePage */
     @Override
     protected void openPublicProfile(String targetUsername) {
         if (targetUsername == null || targetUsername.isEmpty()) return;
@@ -144,9 +132,6 @@ public class AdminController extends BaseController {
         } catch (Exception e) { e.printStackTrace(); }
     }
 
-    // ==========================================
-    // PANEL NAVIGATION
-    // ==========================================
     @FXML void handleNavOverview(ActionEvent event) {
         activePanel = "OVERVIEW";
         showPanel(panelOverview);
@@ -176,7 +161,7 @@ public class AdminController extends BaseController {
 
     @FXML void handleNavChat(ActionEvent event) {
         activePanel = "CHAT";
-        // hide VBox panels
+
         for (VBox p : new VBox[]{panelOverview, panelAuctions, panelPayments}) {
             if (p != null) { p.setVisible(false); p.setManaged(false); }
         }
@@ -214,14 +199,6 @@ public class AdminController extends BaseController {
         }
     }
 
-    // ============================================================
-    // TRANG CÁ NHÂN CÔNG KHAI (admin xem full info)
-    // ============================================================
-    // openPublicProfile() đã được override ở trên với ProfilePage.fxml
-
-    // ==========================================
-    // SYSTEM REVENUE
-    // ==========================================
     private void loadSystemRevenue() {
         ServerTask.run("GET_SYSTEM_REVENUE", response -> {
             if (response.startsWith("SUCCESS;") && lblStatRevenue != null) {
@@ -232,9 +209,6 @@ public class AdminController extends BaseController {
         });
     }
 
-    // ==========================================
-    // LOAD USERS (OVERVIEW)
-    // ==========================================
     private void loadAllUsers() {
         if (vboxUserList != null && vboxUserList.getChildren().size() == 1)
             vboxUserList.getChildren().add(UIHelper.createLoadingNode());
@@ -352,9 +326,6 @@ public class AdminController extends BaseController {
         }
     }
 
-    // ==========================================
-    // PENDING PRODUCTS (AUCTIONS PANEL)
-    // ==========================================
     private void loadPendingProducts() {
         ServerTask.run("GET_PENDING_PRODUCTS", response -> {
             if (vboxPendingProducts == null) return;
@@ -381,7 +352,6 @@ public class AdminController extends BaseController {
         });
     }
 
-    // id, name, category, startPrice, seller, specificDetails
     private HBox createPendingRow(String id, String name, String category, String startPrice,
                                    String seller, String specificDetails) {
         HBox row = new HBox(10);
@@ -438,7 +408,7 @@ public class AdminController extends BaseController {
         String d1 = parts.length > 0 ? parts[0] : "---";
         String d2 = parts.length > 1 ? parts[1] : "---";
 
-        String[] labels = CategoryUtils.getDetailLabels(category); // delegate CategoryUtils
+        String[] labels = CategoryUtils.getDetailLabels(category);
 
         VBox popup = new VBox(0);
         popup.setMaxSize(480, javafx.scene.layout.Region.USE_PREF_SIZE);
@@ -491,9 +461,6 @@ public class AdminController extends BaseController {
         }
     }
 
-    // ==========================================
-    // ENDING PRODUCTS (AUCTIONS PANEL)
-    // ==========================================
     private void loadEndingProducts() {
         ServerTask.run("GET_ENDING_PRODUCTS", response -> {
             if (vboxEndingProducts == null) return;
@@ -520,7 +487,6 @@ public class AdminController extends BaseController {
         });
     }
 
-    // id, name, category, currentPrice, seller, highestBidder
     private HBox createEndingRow(String id, String name, String category,
                                   String currentPrice, String seller, String highestBidder) {
         HBox row = new HBox(10);
@@ -602,9 +568,6 @@ public class AdminController extends BaseController {
         ServerTask.run("REJECT_END_REQUEST;" + id, r -> loadEndingProducts());
     }
 
-    // ==========================================
-    // CATEGORY DATA (AUCTIONS PANEL)
-    // ==========================================
     @FXML void handleFilterCatAll(ActionEvent event) {
         activeCatFilter = "";
         setCatNavActive(btnCatAll);
@@ -740,7 +703,7 @@ public class AdminController extends BaseController {
         String d2 = parts.length > 1 ? parts[1] : "---";
 
         String[] labels;
-        labels = CategoryUtils.getDetailLabels(category); // delegate CategoryUtils
+        labels = CategoryUtils.getDetailLabels(category);
 
         VBox popup = new VBox(0);
         popup.setMaxSize(480, Region.USE_PREF_SIZE);
@@ -783,16 +746,12 @@ public class AdminController extends BaseController {
         adminRootStackPane.getChildren().add(dimmer);
     }
 
-    // ==========================================
-    // XÓA SẢN PHẨM (ADMIN)
-    // ==========================================
     private void showDeleteConfirm(String id, String name, HBox row) {
         VBox popup = new VBox(0);
         popup.setMaxSize(460, Region.USE_PREF_SIZE);
         popup.setStyle("-fx-background-color: #1a0a0a; -fx-border-color: black; -fx-border-width: 3px;" +
                        "-fx-effect: dropshadow(one-pass-box,black,0,1.0,8,8);");
 
-        // Header đỏ
         VBox header = new VBox(8);
         header.setAlignment(Pos.CENTER);
         header.setStyle("-fx-background-color: #D00000; -fx-border-color: black; -fx-border-width: 0 0 3px 0; -fx-padding: 25px;");
@@ -802,7 +761,6 @@ public class AdminController extends BaseController {
         lblTitle.setStyle("-fx-text-fill: white; -fx-font-size: 18px; -fx-font-weight: 900;");
         header.getChildren().addAll(lblIcon, lblTitle);
 
-        // Body
         VBox body = new VBox(14);
         body.setAlignment(Pos.CENTER);
         body.setStyle("-fx-padding: 28px 30px;");
@@ -838,7 +796,6 @@ public class AdminController extends BaseController {
         btnRow.getChildren().addAll(btnConfirm, btnCancel);
         body.getChildren().addAll(lblProduct, lblWarn, btnRow);
 
-        // Bottom bar
         javafx.scene.layout.Region bottomBar = new javafx.scene.layout.Region();
         bottomBar.setPrefHeight(7);
         bottomBar.setStyle("-fx-background-color: linear-gradient(to right, black, #D00000, black);");
@@ -869,9 +826,6 @@ public class AdminController extends BaseController {
         });
     }
 
-    // ==========================================
-    // PENDING REQUESTS (PAYMENTS PANEL)
-    // ==========================================
     private void loadPendingRequests() {
         ServerTask.run("GET_ALL_USERS", response -> {
             if (!response.startsWith("SUCCESS;")) return;
@@ -941,9 +895,6 @@ public class AdminController extends BaseController {
         return row;
     }
 
-    // ==========================================
-    // DELETE USER
-    // ==========================================
     @FXML void handleDeleteSelectedUser(ActionEvent event) {
         if (selectedUsername.isEmpty()) {
             showAlert(Alert.AlertType.WARNING, "Chưa chọn", "Nhấn nút XEM ở danh sách để chọn người dùng trước!");
@@ -978,9 +929,6 @@ public class AdminController extends BaseController {
         }
     }
 
-    // ==========================================
-    // FINANCE PROCESSING
-    // ==========================================
     private void handleProcessFinance(String endpoint, String reqId, String action, String message) {
         Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
         confirm.setTitle("Xác nhận Giao dịch");
@@ -997,9 +945,6 @@ public class AdminController extends BaseController {
         }
     }
 
-    // ==========================================
-    // AUCTION RESULT OVERLAY
-    // ==========================================
     public void showAuctionResult(boolean success, String productName, long price, String extra) {
         try {
             FXMLLoader loader = new FXMLLoader(
@@ -1051,9 +996,6 @@ public class AdminController extends BaseController {
         }
     }
 
-    // ==========================================
-    // CHAT ADMIN
-    // ==========================================
     private void loadChatUserList() {
         ServerTask.run("GET_CHAT_USERS", response -> {
             if (vboxChatUserList == null) return;
@@ -1083,11 +1025,9 @@ public class AdminController extends BaseController {
                       "; -fx-border-color: #1a1a2e; -fx-border-width: 0 0 2px 0; -fx-cursor: hand;");
         card.setPadding(new javafx.geometry.Insets(14, 16, 14, 16));
 
-        // Row: avatar + info
         HBox row = new HBox(13);
         row.setAlignment(Pos.CENTER_LEFT);
 
-        // ── Avatar tròn ────────────────────────────────
         javafx.scene.layout.StackPane avatarPane = new javafx.scene.layout.StackPane();
         avatarPane.setPrefSize(50, 50);
         avatarPane.setMinSize(50, 50);
@@ -1110,11 +1050,9 @@ public class AdminController extends BaseController {
 
         UIHelper.loadAvatarAsync(username, iv, lblInitial, null);
 
-        // ── Thông tin user ─────────────────────────────
         VBox info = new VBox(5);
         HBox.setHgrow(info, Priority.ALWAYS);
 
-        // Tên + badge role trên cùng 1 dòng
         HBox nameLine = new HBox(8);
         nameLine.setAlignment(Pos.CENTER_LEFT);
         Label lblName = new Label(username);
@@ -1128,7 +1066,6 @@ public class AdminController extends BaseController {
                               "-fx-padding: 2 8; -fx-background-radius: 10;");
         nameLine.getChildren().addAll(lblName, lblRoleBadge);
 
-        // Preview tin nhắn cuối
         if (!lastMsg.isEmpty()) {
             Label lblPreview = new Label(lastMsg);
             lblPreview.setStyle("-fx-text-fill: " + (selected ? "rgba(255,255,255,0.8)" : "#555") +
@@ -1142,7 +1079,6 @@ public class AdminController extends BaseController {
         row.getChildren().addAll(avatarPane, info);
         card.getChildren().add(row);
 
-        // Click handler
         card.setOnMouseClicked(ev -> {
             currentChatUser = username;
             if (lblChatWithUser != null)
@@ -1151,7 +1087,6 @@ public class AdminController extends BaseController {
             loadAdminMessages(username);
         });
 
-        // Hover effect
         String normalBg = selected ? "#D00000" : "#0d1228";
         String hoverBg  = selected ? "#b00000" : "#151c35";
         card.setOnMouseEntered(ev -> card.setStyle(
@@ -1209,18 +1144,12 @@ public class AdminController extends BaseController {
     @FXML void handleAdminQuick4(ActionEvent e) { setAdminChatInput("Vui lòng liên hệ lại sau ít phút."); }
     @FXML void handleAdminQuick5(ActionEvent e) { setAdminChatInput("Yêu cầu của bạn đã được duyệt thành công."); }
 
-    // ==========================================
-    // LOGOUT
-    // ==========================================
     @FXML void handleLogout(ActionEvent event) {
-        doLogout((Node) event.getSource()); // delegate BaseController
+        doLogout((Node) event.getSource());
     }
 
-    // ==========================================
-    // UTILITIES
-    // ==========================================
     private String formatPrice(String priceStr) {
-        return UIHelper.formatPrice(priceStr); // delegate sang UIHelper
+        return UIHelper.formatPrice(priceStr);
     }
 
     private void showAlert(Alert.AlertType type, String title, String content) {

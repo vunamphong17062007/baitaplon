@@ -30,7 +30,6 @@ public class ChatDAO {
         } catch (Exception e) { e.printStackTrace(); return false; }
     }
 
-    // Lấy toàn bộ tin nhắn giữa user và ADMIN, định dạng: sender|message|time;...
     public String getMessagesForUser(String username) {
         StringBuilder sb = new StringBuilder();
         String sql = "SELECT sender_username, message, sent_at FROM chat_messages " +
@@ -54,8 +53,6 @@ public class ChatDAO {
         return sb.toString();
     }
 
-    // Admin: danh sách user đã nhắn tin, sắp xếp theo tin nhắn mới nhất
-    // Format mỗi entry: username|role|lastMessage
     public String getChatUserList() {
         StringBuilder sb = new StringBuilder();
         String sql = "SELECT t.chat_user, COALESCE(u.role,'BIDDER') as role, " +
@@ -77,7 +74,7 @@ public class ChatDAO {
                 String role     = rs.getString("role");
                 String lastMsg  = rs.getString("last_msg");
                 if (lastMsg == null) lastMsg = "";
-                // Truncate last message for preview
+
                 lastMsg = lastMsg.replace("|","~").replace(";",",");
                 if (lastMsg.length() > 30) lastMsg = lastMsg.substring(0, 27) + "...";
                 sb.append(username).append("|")
