@@ -362,13 +362,19 @@ public class ProductDAO {
                         return "FAIL;Đã có người trả giá cao hơn bạn trong tíc tắc!";
                     }
 
+                    // Nếu cùng user bid lại, họ sẽ được hoàn tiền bid cũ → chỉ cần đủ phần chênh lệch
+                    boolean isSelfRebid = previousBidder != null
+                            && !previousBidder.equals("CHƯA CÓ")
+                            && previousBidder.equals(bidderUsername);
+                    long requiredBalance = isSelfRebid ? (bidAmount - currentDbPrice) : bidAmount;
+
                     String checkWalletSql = "SELECT balance FROM users WHERE username = ? FOR UPDATE";
                     try (PreparedStatement stmtWallet = conn.prepareStatement(checkWalletSql)) {
                         stmtWallet.setString(1, bidderUsername);
                         try (ResultSet rsWallet = stmtWallet.executeQuery()) {
                         if (rsWallet.next()) {
                             long myBalance = rsWallet.getLong("balance");
-                            if (myBalance < bidAmount) {
+                            if (myBalance < requiredBalance) {
                                 conn.rollback();
                                 return "FAIL;Số dư của bạn không đủ để đặt mức giá này!";
                             }

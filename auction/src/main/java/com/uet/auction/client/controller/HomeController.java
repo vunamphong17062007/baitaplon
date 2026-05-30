@@ -664,7 +664,9 @@ public class HomeController extends BaseController {
         // Hiện tab lịch sử và reset về TẤT CẢ
         if (hboxHistoryTabs != null) { hboxHistoryTabs.setVisible(true); hboxHistoryTabs.setManaged(true); }
         historyFilter = "ALL";
+        categoryFilter = "ALL";
         resetHistTabStyles();
+        setCatFilterActive(btnCatFilterAll);
         if (lblHistAll != null) {
             lblHistAll.getStyleClass().remove("tab-inactive");
             if (!lblHistAll.getStyleClass().contains("tab-active")) lblHistAll.getStyleClass().add("tab-active");
@@ -694,12 +696,7 @@ public class HomeController extends BaseController {
     private void applyHistoryFilter(String data) {
         vboxAuctionList.getChildren().clear();
         if (data.isEmpty()) {
-            Label lbl = new Label("Bạn chưa tham gia phiên đấu giá nào.");
-            lbl.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 13px; -fx-font-style: italic;");
-            VBox empty = new VBox(lbl);
-            empty.setAlignment(Pos.CENTER);
-            empty.setStyle("-fx-padding: 50px;");
-            vboxAuctionList.getChildren().add(empty);
+            vboxAuctionList.getChildren().add(makeEmptyState("Bạn chưa tham gia phiên đấu giá nào."));
             return;
         }
         int count = 0;
@@ -707,35 +704,44 @@ public class HomeController extends BaseController {
             if (itemStr.trim().isEmpty()) continue;
             String[] p = itemStr.split("#", -1);
             if (p.length < 10) continue;
-            String status = p[9];
+            String status    = p[9];
             String topBidder = p[8];
+            String cat       = p[3].toUpperCase();
             boolean include;
+            // Lọc theo trạng thái
             switch (historyFilter) {
                 case "ACTIVE": include = !status.equals("COMPLETED"); break;
                 case "WON":    include = status.equals("COMPLETED") && topBidder.equals(UserSession.currentUser); break;
                 case "LOST":   include = status.equals("COMPLETED") && !topBidder.equals(UserSession.currentUser); break;
                 default:       include = true;
             }
+            // Lọc thêm theo danh mục nếu không phải TẤT CẢ
+            if (include && !categoryFilter.equals("ALL")) {
+                if (categoryFilter.equals("OTHER")) {
+                    include = !cat.equals("VEHICLE") && !cat.equals("ELECTRONICS")
+                            && !cat.equals("ART") && !cat.equals("ANTIQUE");
+                } else {
+                    include = cat.equals(categoryFilter);
+                }
+            }
             if (include) {
-                vboxAuctionList.getChildren().add(createHistoryCard(p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8], p[9]));
+                vboxAuctionList.getChildren().add(
+                        createHistoryCard(p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8], p[9]));
                 count++;
             }
         }
-        if (count == 0 && vboxAuctionList.getChildren().isEmpty()) {
-            String msg;
-            switch (historyFilter) {
-                case "ACTIVE": msg = "Bạn không có phiên đấu giá nào đang diễn ra."; break;
-                case "WON":    msg = "Bạn chưa thắng phiên đấu giá nào."; break;
-                case "LOST":   msg = "Không có kết quả nào."; break;
-                default:       msg = "Bạn chưa tham gia phiên đấu giá nào.";
-            }
-            Label lbl = new Label(msg);
-            lbl.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 13px; -fx-font-style: italic;");
-            VBox empty = new VBox(lbl);
-            empty.setAlignment(Pos.CENTER);
-            empty.setStyle("-fx-padding: 50px;");
-            vboxAuctionList.getChildren().add(empty);
+        if (count == 0) {
+            vboxAuctionList.getChildren().add(makeEmptyState("Không có kết quả nào phù hợp."));
         }
+    }
+
+    private VBox makeEmptyState(String msg) {
+        Label lbl = new Label(msg);
+        lbl.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 13px; -fx-font-style: italic;");
+        VBox empty = new VBox(lbl);
+        empty.setAlignment(Pos.CENTER);
+        empty.setStyle("-fx-padding: 50px;");
+        return empty;
     }
 
     private void resetHistTabStyles() {
@@ -1115,34 +1121,43 @@ public class HomeController extends BaseController {
     }
 
     @FXML void handleCatFilterAll(ActionEvent event) {
-        categoryFilter = "ALL"; lastAuctionData = "";
+        categoryFilter = "ALL";
         setCatFilterActive(btnCatFilterAll);
-        loadLiveAuctions();
+        applyCatFilter();
     }
     @FXML void handleCatFilterVehicle(ActionEvent event) {
-        categoryFilter = "VEHICLE"; lastAuctionData = "";
+        categoryFilter = "VEHICLE";
         setCatFilterActive(btnCatFilterVehicle);
-        loadLiveAuctions();
+        applyCatFilter();
     }
     @FXML void handleCatFilterElec(ActionEvent event) {
-        categoryFilter = "ELECTRONICS"; lastAuctionData = "";
+        categoryFilter = "ELECTRONICS";
         setCatFilterActive(btnCatFilterElec);
-        loadLiveAuctions();
+        applyCatFilter();
     }
     @FXML void handleCatFilterArt(ActionEvent event) {
-        categoryFilter = "ART"; lastAuctionData = "";
+        categoryFilter = "ART";
         setCatFilterActive(btnCatFilterArt);
-        loadLiveAuctions();
+        applyCatFilter();
     }
     @FXML void handleCatFilterAntique(ActionEvent event) {
-        categoryFilter = "ANTIQUE"; lastAuctionData = "";
+        categoryFilter = "ANTIQUE";
         setCatFilterActive(btnCatFilterAntique);
-        loadLiveAuctions();
+        applyCatFilter();
     }
     @FXML void handleCatFilterOther(ActionEvent event) {
-        categoryFilter = "OTHER"; lastAuctionData = "";
+        categoryFilter = "OTHER";
         setCatFilterActive(btnCatFilterOther);
-        loadLiveAuctions();
+        applyCatFilter();
+    }
+
+    private void applyCatFilter() {
+        if (currentScreen.equals("HISTORY")) {
+            applyHistoryFilter(cachedHistoryRawData);
+        } else {
+            lastAuctionData = "";
+            loadLiveAuctions();
+        }
     }
 
     public void showAuctionResult(boolean success, String productName, long price, String extra) {
