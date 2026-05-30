@@ -29,8 +29,10 @@ public class ProductDAO {
         final String bidder;
         final long maxBid;
         final long increment;
-        AutoBidEntry(String bidder, long maxBid, long increment) {
-            this.bidder = bidder; this.maxBid = maxBid; this.increment = increment;
+        final long registeredAt; // Timestamp đăng ký — dùng làm tiebreaker khi maxBid bằng nhau
+        AutoBidEntry(String bidder, long maxBid, long increment, long registeredAt) {
+            this.bidder = bidder; this.maxBid = maxBid;
+            this.increment = increment; this.registeredAt = registeredAt;
         }
     }
 
@@ -41,14 +43,15 @@ public class ProductDAO {
     /** Tạo bảng auto_bids nếu chưa có. */
     private void ensureAutoBidsTable() {
         String sql = "CREATE TABLE IF NOT EXISTS auto_bids (" +
-                     "id INT AUTO_INCREMENT PRIMARY KEY," +
-                     "product_id INT NOT NULL," +
-                     "bidder_username VARCHAR(100) NOT NULL," +
-                     "max_bid BIGINT NOT NULL," +
-                     "increment_amount BIGINT NOT NULL," +
-                     "is_active BOOLEAN DEFAULT TRUE," +
-                     "UNIQUE KEY uk_auto_bid (product_id, bidder_username)" +
-                     ")";
+                "id INT AUTO_INCREMENT PRIMARY KEY," +
+                "product_id INT NOT NULL," +
+                "bidder_username VARCHAR(100) NOT NULL," +
+                "max_bid BIGINT NOT NULL," +
+                "increment_amount BIGINT NOT NULL," +
+                "is_active BOOLEAN DEFAULT TRUE," +
+                "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP," +
+                "UNIQUE KEY uk_auto_bid (product_id, bidder_username)" +
+                ")";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.executeUpdate();
@@ -57,7 +60,7 @@ public class ProductDAO {
 
     public String addProduct(Product product, int durationHours, String imageName) {
         String sql = "INSERT INTO products (name, start_price, current_price, end_time, seller_username, image_path, highest_bidder, category, specific_details, status) " +
-                     "VALUES (?, ?, ?, DATE_ADD(NOW(), INTERVAL ? HOUR), ?, ?, 'CHƯA CÓ', ?, ?, 'PENDING')";
+                "VALUES (?, ?, ?, DATE_ADD(NOW(), INTERVAL ? HOUR), ?, ?, 'CHƯA CÓ', ?, ?, 'PENDING')";
 
         try (Connection conn = DatabaseConnection.getConnection();
 
@@ -108,12 +111,12 @@ public class ProductDAO {
                     if (status == null) status = "ACTIVE";
 
                     result.append(rs.getInt("id")).append(",")
-                          .append(rs.getString("name")).append(",")
-                          .append(endTimeMs).append(",")
-                          .append(rs.getLong("start_price")).append(",")
-                          .append(rs.getLong("current_price")).append(",")
-                          .append(rs.getString("highest_bidder")).append(",")
-                          .append(status).append(";");
+                            .append(rs.getString("name")).append(",")
+                            .append(endTimeMs).append(",")
+                            .append(rs.getLong("start_price")).append(",")
+                            .append(rs.getLong("current_price")).append(",")
+                            .append(rs.getString("highest_bidder")).append(",")
+                            .append(status).append(";");
                 }
             }
         } catch (Exception e) { e.printStackTrace(); }
@@ -125,8 +128,8 @@ public class ProductDAO {
         if (targetRole.equals("SELLER")) {
 
             String sql = "SELECT id, name, current_price, highest_bidder, end_time " +
-                         "FROM products WHERE seller_username=? AND status='COMPLETED' " +
-                         "ORDER BY end_time DESC LIMIT 7";
+                    "FROM products WHERE seller_username=? AND status='COMPLETED' " +
+                    "ORDER BY end_time DESC LIMIT 7";
             try (Connection conn = DatabaseConnection.getConnection();
                  PreparedStatement stmt = conn.prepareStatement(sql)) {
                 stmt.setString(1, targetUsername);
@@ -136,22 +139,22 @@ public class ProductDAO {
                         String winner = rs.getString("highest_bidder");
                         boolean sold = winner != null && !winner.equals("CHƯA CÓ");
                         sb.append(rs.getInt("id")).append("#")
-                          .append(rs.getString("name")).append("#")
-                          .append(rs.getLong("current_price")).append("#")
-                          .append(sold ? winner : "Không có").append("#")
-                          .append(rs.getTimestamp("end_time") != null
-                                  ? sdf.format(rs.getTimestamp("end_time")) : "---")
-                          .append(";");
+                                .append(rs.getString("name")).append("#")
+                                .append(rs.getLong("current_price")).append("#")
+                                .append(sold ? winner : "Không có").append("#")
+                                .append(rs.getTimestamp("end_time") != null
+                                        ? sdf.format(rs.getTimestamp("end_time")) : "---")
+                                .append(";");
                     }
                 }
             } catch (Exception e) { e.printStackTrace(); }
         } else if (targetRole.equals("BIDDER")) {
 
             String sql = "SELECT p.id, p.name, p.highest_bidder, p.status, p.end_time " +
-                         "FROM products p " +
-                         "JOIN bid_history bh ON bh.product_id = p.id " +
-                         "WHERE bh.bidder_username=? " +
-                         "GROUP BY p.id ORDER BY p.end_time DESC LIMIT 20";
+                    "FROM products p " +
+                    "JOIN bid_history bh ON bh.product_id = p.id " +
+                    "WHERE bh.bidder_username=? " +
+                    "GROUP BY p.id ORDER BY p.end_time DESC LIMIT 20";
             try (Connection conn = DatabaseConnection.getConnection();
                  PreparedStatement stmt = conn.prepareStatement(sql)) {
                 stmt.setString(1, targetUsername);
@@ -161,14 +164,14 @@ public class ProductDAO {
                         String winner = rs.getString("highest_bidder");
                         String status = rs.getString("status");
                         boolean won   = winner != null && winner.equals(targetUsername)
-                                        && "COMPLETED".equals(status);
+                                && "COMPLETED".equals(status);
                         String result = "COMPLETED".equals(status) ? (won ? "THẮNG" : "THUA") : "ĐANG";
                         sb.append(rs.getInt("id")).append("#")
-                          .append(rs.getString("name")).append("#")
-                          .append(result).append("#")
-                          .append(rs.getTimestamp("end_time") != null
-                                  ? sdf.format(rs.getTimestamp("end_time")) : "---")
-                          .append(";");
+                                .append(rs.getString("name")).append("#")
+                                .append(result).append("#")
+                                .append(rs.getTimestamp("end_time") != null
+                                        ? sdf.format(rs.getTimestamp("end_time")) : "---")
+                                .append(";");
                     }
                 }
             } catch (Exception e) { e.printStackTrace(); }
@@ -179,7 +182,7 @@ public class ProductDAO {
     public String getPendingProducts() {
         StringBuilder sb = new StringBuilder();
         String sql = "SELECT id, name, category, start_price, seller_username, specific_details " +
-                     "FROM products WHERE status = 'PENDING' ORDER BY id DESC";
+                "FROM products WHERE status = 'PENDING' ORDER BY id DESC";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql);
              ResultSet rs = stmt.executeQuery()) {
@@ -187,11 +190,11 @@ public class ProductDAO {
                 String details = rs.getString("specific_details");
                 if (details == null) details = "";
                 sb.append(rs.getInt("id")).append("#")
-                  .append(rs.getString("name")).append("#")
-                  .append(rs.getString("category")).append("#")
-                  .append(rs.getLong("start_price")).append("#")
-                  .append(rs.getString("seller_username")).append("#")
-                  .append(details).append(";");
+                        .append(rs.getString("name")).append("#")
+                        .append(rs.getString("category")).append("#")
+                        .append(rs.getLong("start_price")).append("#")
+                        .append(rs.getString("seller_username")).append("#")
+                        .append(details).append(";");
             }
         } catch (Exception e) { e.printStackTrace(); }
         return sb.toString();
@@ -199,7 +202,7 @@ public class ProductDAO {
 
     public boolean requestEndAuction(int productId, String seller) {
         String sql = "UPDATE products SET status = 'ENDING_REQUESTED' " +
-                     "WHERE id = ? AND seller_username = ? AND status = 'ACTIVE'";
+                "WHERE id = ? AND seller_username = ? AND status = 'ACTIVE'";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setInt(1, productId);
@@ -211,7 +214,7 @@ public class ProductDAO {
     public String getEndingRequestedProducts() {
         StringBuilder sb = new StringBuilder();
         String sql = "SELECT id, name, category, current_price, seller_username, highest_bidder " +
-                     "FROM products WHERE status = 'ENDING_REQUESTED' ORDER BY id DESC";
+                "FROM products WHERE status = 'ENDING_REQUESTED' ORDER BY id DESC";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql);
              ResultSet rs = stmt.executeQuery()) {
@@ -219,11 +222,11 @@ public class ProductDAO {
                 String winner = rs.getString("highest_bidder");
                 if (winner == null) winner = "CHƯA CÓ";
                 sb.append(rs.getInt("id")).append("#")
-                  .append(rs.getString("name")).append("#")
-                  .append(rs.getString("category")).append("#")
-                  .append(rs.getLong("current_price")).append("#")
-                  .append(rs.getString("seller_username")).append("#")
-                  .append(winner).append(";");
+                        .append(rs.getString("name")).append("#")
+                        .append(rs.getString("category")).append("#")
+                        .append(rs.getLong("current_price")).append("#")
+                        .append(rs.getString("seller_username")).append("#")
+                        .append(winner).append(";");
             }
         } catch (Exception e) { e.printStackTrace(); }
         return sb.toString();
@@ -236,7 +239,7 @@ public class ProductDAO {
             conn.setAutoCommit(false);
 
             String selectSql = "SELECT current_price, seller_username, highest_bidder " +
-                               "FROM products WHERE id = ? AND status = 'ENDING_REQUESTED' FOR UPDATE";
+                    "FROM products WHERE id = ? AND status = 'ENDING_REQUESTED' FOR UPDATE";
             long finalPrice = 0; String seller = null, winner = null;
             try (PreparedStatement stmt = conn.prepareStatement(selectSql)) {
                 stmt.setInt(1, productId);
@@ -288,8 +291,8 @@ public class ProductDAO {
 
     public boolean reviewProduct(int id, boolean approve) {
         String sql = approve
-            ? "UPDATE products SET status = 'ACTIVE' WHERE id = ? AND status = 'PENDING'"
-            : "DELETE FROM products WHERE id = ? AND status = 'PENDING'";
+                ? "UPDATE products SET status = 'ACTIVE' WHERE id = ? AND status = 'PENDING'"
+                : "DELETE FROM products WHERE id = ? AND status = 'PENDING'";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setInt(1, id);
@@ -300,20 +303,20 @@ public class ProductDAO {
     public String getAllActiveProducts() {
         StringBuilder sb = new StringBuilder();
         String sql = "SELECT id, name, current_price, end_time, image_path, category, specific_details, seller_username FROM products WHERE status = 'ACTIVE' AND end_time > NOW() ORDER BY end_time ASC";
-         try (Connection conn = DatabaseConnection.getConnection();
+        try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql);
              ResultSet rs = stmt.executeQuery()) {
             while (rs.next()) {
                 String seller = rs.getString("seller_username");
                 if (seller == null) seller = "";
                 sb.append(rs.getInt("id")).append("#")
-                  .append(rs.getString("name")).append("#")
-                  .append(rs.getLong("current_price")).append("#")
-                  .append(rs.getTimestamp("end_time") != null ? rs.getTimestamp("end_time").toString() : "").append("#")
-                  .append(rs.getString("image_path")).append("#")
-                  .append(rs.getString("category")).append("#")
-                  .append(rs.getString("specific_details")).append("#")
-                  .append(seller).append(";");
+                        .append(rs.getString("name")).append("#")
+                        .append(rs.getLong("current_price")).append("#")
+                        .append(rs.getTimestamp("end_time") != null ? rs.getTimestamp("end_time").toString() : "").append("#")
+                        .append(rs.getString("image_path")).append("#")
+                        .append(rs.getString("category")).append("#")
+                        .append(rs.getString("specific_details")).append("#")
+                        .append(seller).append(";");
             }
         } catch (Exception e) { e.printStackTrace(); }
         return sb.toString();
@@ -393,108 +396,108 @@ public class ProductDAO {
             try (PreparedStatement stmtProd = conn.prepareStatement(selectProductSql)) {
                 stmtProd.setInt(1, productId);
                 try (ResultSet rsProd = stmtProd.executeQuery()) {
-                if (rsProd.next()) {
-                    long currentDbPrice = rsProd.getLong("current_price");
-                    String previousBidder = rsProd.getString("highest_bidder");
-                    String status = rsProd.getString("status");
-                    Timestamp endTime = rsProd.getTimestamp("end_time");
+                    if (rsProd.next()) {
+                        long currentDbPrice = rsProd.getLong("current_price");
+                        String previousBidder = rsProd.getString("highest_bidder");
+                        String status = rsProd.getString("status");
+                        Timestamp endTime = rsProd.getTimestamp("end_time");
 
-                    if (!"ACTIVE".equals(status)) {
-                        conn.rollback();
-                        return "FAIL;Phiên đấu giá này đã kết thúc!";
-                    }
-
-                    if (bidAmount <= currentDbPrice) {
-                        conn.rollback();
-                        return "FAIL;Đã có người trả giá cao hơn bạn trong tíc tắc!";
-                    }
-
-                    // Nếu cùng user bid lại, họ sẽ được hoàn tiền bid cũ → chỉ cần đủ phần chênh lệch
-                    boolean isSelfRebid = previousBidder != null
-                            && !previousBidder.equals("CHƯA CÓ")
-                            && previousBidder.equals(bidderUsername);
-                    long requiredBalance = isSelfRebid ? (bidAmount - currentDbPrice) : bidAmount;
-
-                    String checkWalletSql = "SELECT balance FROM users WHERE username = ? FOR UPDATE";
-                    try (PreparedStatement stmtWallet = conn.prepareStatement(checkWalletSql)) {
-                        stmtWallet.setString(1, bidderUsername);
-                        try (ResultSet rsWallet = stmtWallet.executeQuery()) {
-                        if (rsWallet.next()) {
-                            long myBalance = rsWallet.getLong("balance");
-                            if (myBalance < requiredBalance) {
-                                conn.rollback();
-                                return "FAIL;Số dư của bạn không đủ để đặt mức giá này!";
-                            }
-                        } else {
+                        if (!"ACTIVE".equals(status)) {
                             conn.rollback();
-                            return "FAIL;Lỗi không tìm thấy tài khoản của bạn!";
+                            return "FAIL;Phiên đấu giá này đã kết thúc!";
                         }
+
+                        if (bidAmount <= currentDbPrice) {
+                            conn.rollback();
+                            return "FAIL;Đã có người trả giá cao hơn bạn trong tíc tắc!";
                         }
-                    }
 
-                    String deductSql = "UPDATE users SET balance = balance - ? WHERE username = ?";
-                    try (PreparedStatement stmtDeduct = conn.prepareStatement(deductSql)) {
-                        stmtDeduct.setLong(1, bidAmount);
-                        stmtDeduct.setString(2, bidderUsername);
-                        stmtDeduct.executeUpdate();
-                    }
+                        // Nếu cùng user bid lại, họ sẽ được hoàn tiền bid cũ → chỉ cần đủ phần chênh lệch
+                        boolean isSelfRebid = previousBidder != null
+                                && !previousBidder.equals("CHƯA CÓ")
+                                && previousBidder.equals(bidderUsername);
+                        long requiredBalance = isSelfRebid ? (bidAmount - currentDbPrice) : bidAmount;
 
-                    if (previousBidder != null && !previousBidder.equals("CHƯA CÓ")) {
-                        String refundSql = "UPDATE users SET balance = balance + ? WHERE username = ?";
-                        try (PreparedStatement stmtRefund = conn.prepareStatement(refundSql)) {
-                            stmtRefund.setLong(1, currentDbPrice);
-                            stmtRefund.setString(2, previousBidder);
-                            stmtRefund.executeUpdate();
-                        }
-                    }
-
-                    String updateProdSql = "UPDATE products SET current_price = ?, highest_bidder = ? WHERE id = ?";
-                    try (PreparedStatement stmtUpdateProd = conn.prepareStatement(updateProdSql)) {
-                        stmtUpdateProd.setLong(1, bidAmount);
-                        stmtUpdateProd.setString(2, bidderUsername);
-                        stmtUpdateProd.setInt(3, productId);
-                        stmtUpdateProd.executeUpdate();
-                    }
-
-                    String insertHistorySql = "INSERT INTO bid_history (product_id, bidder_username, bid_amount) VALUES (?, ?, ?)";
-                    try (PreparedStatement stmtHistory = conn.prepareStatement(insertHistorySql)) {
-                        stmtHistory.setInt(1, productId);
-                        stmtHistory.setString(2, bidderUsername);
-                        stmtHistory.setLong(3, bidAmount);
-                        stmtHistory.executeUpdate();
-                    }
-
-                    // ── Anti-sniping: gia hạn 1 phút nếu bid trong 60 giây cuối ──
-                    boolean antiSnipingTriggered = false;
-                    if (endTime != null) {
-                        long secsLeft = (endTime.getTime() - System.currentTimeMillis()) / 1000;
-                        if (secsLeft > 0 && secsLeft < 60) {
-                            Timestamp newEnd = new Timestamp(endTime.getTime() + 60_000);
-                            String extendSql = "UPDATE products SET end_time = ? WHERE id = ?";
-                            try (PreparedStatement stmtExtend = conn.prepareStatement(extendSql)) {
-                                stmtExtend.setTimestamp(1, newEnd);
-                                stmtExtend.setInt(2, productId);
-                                stmtExtend.executeUpdate();
+                        String checkWalletSql = "SELECT balance FROM users WHERE username = ? FOR UPDATE";
+                        try (PreparedStatement stmtWallet = conn.prepareStatement(checkWalletSql)) {
+                            stmtWallet.setString(1, bidderUsername);
+                            try (ResultSet rsWallet = stmtWallet.executeQuery()) {
+                                if (rsWallet.next()) {
+                                    long myBalance = rsWallet.getLong("balance");
+                                    if (myBalance < requiredBalance) {
+                                        conn.rollback();
+                                        return "FAIL;Số dư của bạn không đủ để đặt mức giá này!";
+                                    }
+                                } else {
+                                    conn.rollback();
+                                    return "FAIL;Lỗi không tìm thấy tài khoản của bạn!";
+                                }
                             }
-                            antiSnipingTriggered = true;
                         }
+
+                        String deductSql = "UPDATE users SET balance = balance - ? WHERE username = ?";
+                        try (PreparedStatement stmtDeduct = conn.prepareStatement(deductSql)) {
+                            stmtDeduct.setLong(1, bidAmount);
+                            stmtDeduct.setString(2, bidderUsername);
+                            stmtDeduct.executeUpdate();
+                        }
+
+                        if (previousBidder != null && !previousBidder.equals("CHƯA CÓ")) {
+                            String refundSql = "UPDATE users SET balance = balance + ? WHERE username = ?";
+                            try (PreparedStatement stmtRefund = conn.prepareStatement(refundSql)) {
+                                stmtRefund.setLong(1, currentDbPrice);
+                                stmtRefund.setString(2, previousBidder);
+                                stmtRefund.executeUpdate();
+                            }
+                        }
+
+                        String updateProdSql = "UPDATE products SET current_price = ?, highest_bidder = ? WHERE id = ?";
+                        try (PreparedStatement stmtUpdateProd = conn.prepareStatement(updateProdSql)) {
+                            stmtUpdateProd.setLong(1, bidAmount);
+                            stmtUpdateProd.setString(2, bidderUsername);
+                            stmtUpdateProd.setInt(3, productId);
+                            stmtUpdateProd.executeUpdate();
+                        }
+
+                        String insertHistorySql = "INSERT INTO bid_history (product_id, bidder_username, bid_amount) VALUES (?, ?, ?)";
+                        try (PreparedStatement stmtHistory = conn.prepareStatement(insertHistorySql)) {
+                            stmtHistory.setInt(1, productId);
+                            stmtHistory.setString(2, bidderUsername);
+                            stmtHistory.setLong(3, bidAmount);
+                            stmtHistory.executeUpdate();
+                        }
+
+                        // ── Anti-sniping: gia hạn 1 phút nếu bid trong 60 giây cuối ──
+                        boolean antiSnipingTriggered = false;
+                        if (endTime != null) {
+                            long secsLeft = (endTime.getTime() - System.currentTimeMillis()) / 1000;
+                            if (secsLeft > 0 && secsLeft < 60) {
+                                Timestamp newEnd = new Timestamp(endTime.getTime() + 60_000);
+                                String extendSql = "UPDATE products SET end_time = ? WHERE id = ?";
+                                try (PreparedStatement stmtExtend = conn.prepareStatement(extendSql)) {
+                                    stmtExtend.setTimestamp(1, newEnd);
+                                    stmtExtend.setInt(2, productId);
+                                    stmtExtend.executeUpdate();
+                                }
+                                antiSnipingTriggered = true;
+                            }
+                        }
+
+                        conn.commit();
+                        result = antiSnipingTriggered
+                                ? "SUCCESS;Đặt giá thành công! Phiên được gia hạn thêm 1 phút (anti-sniping)."
+                                : "SUCCESS;Đặt giá thành công! Đã tạm giữ " + bidAmount + " VNĐ.";
+
+                        // ── Auto-bid: kích hoạt sau khi commit xong ──
+                        final int pid = productId;
+                        final long winPrice = bidAmount;
+                        final String winner = bidderUsername;
+                        new Thread(() -> triggerAutoBids(pid, winPrice, winner)).start();
+
+                    } else {
+                        conn.rollback();
+                        result = "FAIL;Sản phẩm không tồn tại!";
                     }
-
-                    conn.commit();
-                    result = antiSnipingTriggered
-                            ? "SUCCESS;Đặt giá thành công! Phiên được gia hạn thêm 1 phút (anti-sniping)."
-                            : "SUCCESS;Đặt giá thành công! Đã tạm giữ " + bidAmount + " VNĐ.";
-
-                    // ── Auto-bid: kích hoạt sau khi commit xong ──
-                    final int pid = productId;
-                    final long winPrice = bidAmount;
-                    final String winner = bidderUsername;
-                    new Thread(() -> triggerAutoBids(pid, winPrice, winner)).start();
-
-                } else {
-                    conn.rollback();
-                    result = "FAIL;Sản phẩm không tồn tại!";
-                }
                 }
             }
         } catch (Exception e) {
@@ -538,7 +541,7 @@ public class ProductDAO {
     public String getBidHistory(int productId) {
         StringBuilder sb = new StringBuilder();
         String sql = "SELECT bidder_username, bid_amount, bid_time FROM bid_history " +
-                     "WHERE product_id = ? ORDER BY bid_time DESC LIMIT 20";
+                "WHERE product_id = ? ORDER BY bid_time DESC LIMIT 20";
 
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -561,8 +564,8 @@ public class ProductDAO {
     public String getSellerHistory(String username) {
         StringBuilder sb = new StringBuilder();
         String sql = "SELECT id, name, current_price, highest_bidder, end_time " +
-                     "FROM products WHERE seller_username = ? AND status = 'COMPLETED' " +
-                     "ORDER BY end_time DESC";
+                "FROM products WHERE seller_username = ? AND status = 'COMPLETED' " +
+                "ORDER BY end_time DESC";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setString(1, username);
@@ -575,10 +578,10 @@ public class ProductDAO {
                     if (winner == null || winner.equals("CHƯA CÓ")) winner = "Không có";
 
                     sb.append(rs.getInt("id")).append("#")
-                      .append(rs.getString("name")).append("#")
-                      .append(rs.getLong("current_price")).append("#")
-                      .append(winner).append("#")
-                      .append(endTime).append(";");
+                            .append(rs.getString("name")).append("#")
+                            .append(rs.getLong("current_price")).append("#")
+                            .append(winner).append("#")
+                            .append(endTime).append(";");
                 }
             }
         } catch (Exception e) { e.printStackTrace(); }
@@ -589,12 +592,12 @@ public class ProductDAO {
         StringBuilder sb = new StringBuilder();
 
         String sql = "SELECT p.id, p.name, p.image_path, p.category, p.specific_details, p.start_price, " +
-                     "p.end_time, p.highest_bidder, p.status, MAX(b.bid_amount) as my_highest_bid " +
-                     "FROM products p " +
-                     "JOIN bid_history b ON p.id = b.product_id " +
-                     "WHERE b.bidder_username = ? " +
-                     "GROUP BY p.id " +
-                     "ORDER BY p.end_time DESC";
+                "p.end_time, p.highest_bidder, p.status, MAX(b.bid_amount) as my_highest_bid " +
+                "FROM products p " +
+                "JOIN bid_history b ON p.id = b.product_id " +
+                "WHERE b.bidder_username = ? " +
+                "GROUP BY p.id " +
+                "ORDER BY p.end_time DESC";
 
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -612,15 +615,15 @@ public class ProductDAO {
                     if (status == null) status = "ACTIVE";
 
                     sb.append(rs.getInt("id")).append("#")
-                      .append(rs.getString("name")).append("#")
-                      .append(rs.getString("image_path")).append("#")
-                      .append(rs.getString("category")).append("#")
-                      .append(rs.getString("specific_details")).append("#")
-                      .append(rs.getLong("start_price")).append("#")
-                      .append(endTime).append("#")
-                      .append(rs.getLong("my_highest_bid")).append("#")
-                      .append(rs.getString("highest_bidder")).append("#")
-                      .append(status).append(";");
+                            .append(rs.getString("name")).append("#")
+                            .append(rs.getString("image_path")).append("#")
+                            .append(rs.getString("category")).append("#")
+                            .append(rs.getString("specific_details")).append("#")
+                            .append(rs.getLong("start_price")).append("#")
+                            .append(endTime).append("#")
+                            .append(rs.getLong("my_highest_bid")).append("#")
+                            .append(rs.getString("highest_bidder")).append("#")
+                            .append(status).append(";");
                 }
             }
         } catch (Exception e) { e.printStackTrace(); }
@@ -672,7 +675,7 @@ public class ProductDAO {
 
             // Upsert vào auto_bids
             String upsertSql = "INSERT INTO auto_bids (product_id, bidder_username, max_bid, increment_amount, is_active) " +
-                               "VALUES (?,?,?,?,TRUE) ON DUPLICATE KEY UPDATE max_bid=?, increment_amount=?, is_active=TRUE";
+                    "VALUES (?,?,?,?,TRUE) ON DUPLICATE KEY UPDATE max_bid=?, increment_amount=?, is_active=TRUE";
             try (PreparedStatement ps = conn.prepareStatement(upsertSql)) {
                 ps.setInt(1, productId); ps.setString(2, username);
                 ps.setLong(3, maxBid);   ps.setLong(4, increment);
@@ -704,7 +707,7 @@ public class ProductDAO {
     /** Trả về thông tin auto-bid hiện tại của user cho sản phẩm (hoặc NONE). */
     public String getAutoBid(int productId, String username) {
         String sql = "SELECT max_bid, increment_amount FROM auto_bids " +
-                     "WHERE product_id = ? AND bidder_username = ? AND is_active = TRUE";
+                "WHERE product_id = ? AND bidder_username = ? AND is_active = TRUE";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, productId); ps.setString(2, username);
@@ -730,21 +733,21 @@ public class ProductDAO {
         String winner = currentWinner;
 
         try {
-        for (int round = 0; round < MAX_ROUNDS; round++) {
-            if (!processSingleAutoBidRound(productId, price, winner)) break;
-            // Đọc lại giá mới nhất từ DB để vòng tiếp theo chính xác
-            try (Connection c = DatabaseConnection.getConnection()) {
-                if (c == null) break;
-                try (PreparedStatement ps = c.prepareStatement(
-                        "SELECT current_price, highest_bidder FROM products WHERE id = ?")) {
-                    ps.setInt(1, productId);
-                    ResultSet rs = ps.executeQuery();
-                    if (!rs.next()) break;
-                    price  = rs.getLong("current_price");
-                    winner = rs.getString("highest_bidder");
-                }
-            } catch (Exception e) { break; }
-        }
+            for (int round = 0; round < MAX_ROUNDS; round++) {
+                if (!processSingleAutoBidRound(productId, price, winner)) break;
+                // Đọc lại giá mới nhất từ DB để vòng tiếp theo chính xác
+                try (Connection c = DatabaseConnection.getConnection()) {
+                    if (c == null) break;
+                    try (PreparedStatement ps = c.prepareStatement(
+                            "SELECT current_price, highest_bidder FROM products WHERE id = ?")) {
+                        ps.setInt(1, productId);
+                        ResultSet rs = ps.executeQuery();
+                        if (!rs.next()) break;
+                        price  = rs.getLong("current_price");
+                        winner = rs.getString("highest_bidder");
+                    }
+                } catch (Exception e) { break; }
+            }
         } finally {
             autoBidLock.remove(productId);
         }
@@ -770,21 +773,24 @@ public class ProductDAO {
             // Lấy tất cả auto-bid còn active, trừ người đang thắng
             List<AutoBidEntry> entries = new ArrayList<>();
             try (PreparedStatement ps = conn.prepareStatement(
-                    "SELECT bidder_username, max_bid, increment_amount FROM auto_bids " +
-                    "WHERE product_id = ? AND is_active = TRUE AND bidder_username != ?")) {
+                    "SELECT bidder_username, max_bid, increment_amount, " +
+                            "UNIX_TIMESTAMP(created_at) AS reg_ts FROM auto_bids " +
+                            "WHERE product_id = ? AND is_active = TRUE AND bidder_username != ?")) {
                 ps.setInt(1, productId); ps.setString(2, latestWinner);
                 ResultSet rs = ps.executeQuery();
                 while (rs.next())
                     entries.add(new AutoBidEntry(
                             rs.getString("bidder_username"),
                             rs.getLong("max_bid"),
-                            rs.getLong("increment_amount")));
+                            rs.getLong("increment_amount"),
+                            rs.getLong("reg_ts")));
             }
             if (entries.isEmpty()) { conn.rollback(); return false; }
 
-            // PriorityQueue: ưu tiên maxBid cao nhất
+            // PriorityQueue: ưu tiên maxBid cao nhất; bằng nhau → ai đăng ký TRƯỚC thắng
             PriorityQueue<AutoBidEntry> pq = new PriorityQueue<>(
-                    Comparator.comparingLong((AutoBidEntry e) -> e.maxBid).reversed());
+                    Comparator.comparingLong((AutoBidEntry e) -> e.maxBid).reversed()
+                            .thenComparingLong(e -> e.registeredAt));
             pq.addAll(entries);
 
             AutoBidEntry best = pq.poll();

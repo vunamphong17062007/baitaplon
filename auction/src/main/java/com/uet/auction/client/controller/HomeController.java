@@ -157,7 +157,7 @@ public class HomeController extends BaseController {
                     long s = d.getSeconds();
                     long h = s / 3600, m = (s % 3600) / 60, sec = s % 60;
                     lblTimeLeft.setText(h > 0 ? String.format("%02d:%02d:%02d", h, m, sec)
-                                              : String.format("%02d:%02d", m, sec));
+                            : String.format("%02d:%02d", m, sec));
                     lblTimeLeft.setStyle(h == 0
                             ? "-fx-text-fill: #ffb703; -fx-font-size: 20px; -fx-font-weight: 900;"
                             : "-fx-text-fill: white; -fx-font-size: 20px; -fx-font-weight: 900;");
@@ -568,7 +568,7 @@ public class HomeController extends BaseController {
         // ── Header ──────────────────────────────────────────────────────
         VBox header = new VBox(6);
         header.setStyle("-fx-background-color: #0d1228; -fx-border-color: black; " +
-                        "-fx-border-width: 0 0 3px 0; -fx-padding: 24px 30px;");
+                "-fx-border-width: 0 0 3px 0; -fx-padding: 24px 30px;");
         javafx.scene.control.Label lblIcon = new javafx.scene.control.Label("🤖");
         lblIcon.setStyle("-fx-font-size: 32px;");
         javafx.scene.control.Label lblTitle = new javafx.scene.control.Label("CÀI ĐẶT AUTO-BID");
@@ -588,14 +588,14 @@ public class HomeController extends BaseController {
         javafx.scene.control.TextField txtMax = new javafx.scene.control.TextField();
         txtMax.setPromptText("Ví dụ: 5000000");
         txtMax.setStyle("-fx-background-color: #151a32; -fx-text-fill: white; -fx-border-color: #333; " +
-                        "-fx-border-width: 2px; -fx-font-size: 22px; -fx-font-weight: 900; -fx-padding: 14px;");
+                "-fx-border-width: 2px; -fx-font-size: 22px; -fx-font-weight: 900; -fx-padding: 14px;");
 
         // Bước giá
         javafx.scene.control.Label lblIncrTitle = new javafx.scene.control.Label("BƯỚC GIÁ MỖI LẦN AUTO-BID (VNĐ)");
         lblIncrTitle.setStyle("-fx-text-fill: #b8b6d0; -fx-font-size: 11px; -fx-font-weight: 900;");
         javafx.scene.control.TextField txtIncr = new javafx.scene.control.TextField("100000");
         txtIncr.setStyle("-fx-background-color: #151a32; -fx-text-fill: white; -fx-border-color: #333; " +
-                         "-fx-border-width: 2px; -fx-font-size: 22px; -fx-font-weight: 900; -fx-padding: 14px;");
+                "-fx-border-width: 2px; -fx-font-size: 22px; -fx-font-weight: 900; -fx-padding: 14px;");
 
         // Quick-select bước giá
         HBox quickBtns = new HBox(10);
@@ -603,7 +603,7 @@ public class HomeController extends BaseController {
             javafx.scene.control.Button b = new javafx.scene.control.Button(
                     v >= 1_000_000 ? "+1M" : "+" + (v / 1000) + "K");
             b.setStyle("-fx-background-color: #1a1a2e; -fx-text-fill: white; -fx-border-color: #444; " +
-                       "-fx-border-width: 2px; -fx-cursor: hand; -fx-font-size: 13px; -fx-padding: 8 18;");
+                    "-fx-border-width: 2px; -fx-cursor: hand; -fx-font-size: 13px; -fx-padding: 8 18;");
             final long val = v;
             b.setOnAction(e -> txtIncr.setText(String.valueOf(val)));
             quickBtns.getChildren().add(b);
@@ -617,10 +617,10 @@ public class HomeController extends BaseController {
         // Ghi chú
         HBox info = new HBox(10);
         info.setStyle("-fx-background-color: rgba(26,42,94,0.6); -fx-border-color: #1a2a5e; " +
-                      "-fx-border-width: 0 0 0 4px; -fx-padding: 12px;");
+                "-fx-border-width: 0 0 0 4px; -fx-padding: 12px;");
         javafx.scene.control.Label lblInfo = new javafx.scene.control.Label(
                 "ℹ  Khi có người bid cao hơn, hệ thống tự tăng thêm một bước giá.\n" +
-                "   Dừng khi đạt giá tối đa hoặc bạn đang thắng.");
+                        "   Dừng khi đạt giá tối đa hoặc bạn đang thắng.");
         lblInfo.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 11px;");
         lblInfo.setWrapText(true);
         HBox.setHgrow(lblInfo, Priority.ALWAYS);
@@ -631,15 +631,15 @@ public class HomeController extends BaseController {
         // ── Footer ───────────────────────────────────────────────────────
         HBox footer = new HBox(12);
         footer.setStyle("-fx-background-color: #0d1228; -fx-border-color: black; " +
-                        "-fx-border-width: 3px 0 0 0; -fx-padding: 18px 30px;");
+                "-fx-border-width: 3px 0 0 0; -fx-padding: 18px 30px;");
         javafx.scene.control.Button btnConfirm = new javafx.scene.control.Button("✔  BẬT AUTO-BID");
         btnConfirm.setStyle("-fx-background-color: #D00000; -fx-text-fill: white; -fx-font-weight: 900; " +
-                            "-fx-border-color: black; -fx-border-width: 3px; " +
-                            "-fx-font-size: 14px; -fx-padding: 14 30; -fx-cursor: hand;");
+                "-fx-border-color: black; -fx-border-width: 3px; " +
+                "-fx-font-size: 14px; -fx-padding: 14 30; -fx-cursor: hand;");
         javafx.scene.control.Button btnCancel = new javafx.scene.control.Button("✕  HỦY");
         btnCancel.setStyle("-fx-background-color: #1a1a2e; -fx-text-fill: white; -fx-font-weight: 900; " +
-                           "-fx-border-color: black; -fx-border-width: 3px; " +
-                           "-fx-font-size: 14px; -fx-padding: 14 30; -fx-cursor: hand;");
+                "-fx-border-color: black; -fx-border-width: 3px; " +
+                "-fx-font-size: 14px; -fx-padding: 14 30; -fx-cursor: hand;");
         HBox.setHgrow(btnConfirm, Priority.ALWAYS);
         btnConfirm.setMaxWidth(Double.MAX_VALUE);
         footer.getChildren().addAll(btnConfirm, btnCancel);
@@ -649,7 +649,7 @@ public class HomeController extends BaseController {
         popup.setMaxWidth(560);
         popup.setMinWidth(480);
         popup.setStyle("-fx-background-color: #070c24; -fx-border-color: black; -fx-border-width: 3px; " +
-                       "-fx-effect: dropshadow(one-pass-box,black,0,1.0,12,12);");
+                "-fx-effect: dropshadow(one-pass-box,black,0,1.0,12,12);");
         popup.getChildren().addAll(header, body, footer);
 
         StackPane dimmer = UIHelper.createDimmer(popup, 0.85);
@@ -682,7 +682,7 @@ public class HomeController extends BaseController {
 
                 rootStackPane.getChildren().remove(dimmer);
                 ServerTask.run("SET_AUTO_BID;" + selectedProductId + ";" + UserSession.currentUser +
-                               ";" + maxBid + ";" + incr, res -> {
+                        ";" + maxBid + ";" + incr, res -> {
                     boolean ok = res.startsWith("SUCCESS");
                     UIHelper.showNotificationPopup(rootStackPane, ok,
                             com.uet.auction.client.ServerConfig.payload(res));
@@ -729,8 +729,8 @@ public class HomeController extends BaseController {
                 String maxStr = String.format("%,d", Long.parseLong(p[1])).replace(",", ".");
                 btnAutoBid.setText("🤖 AUTO-BID: " + maxStr + "đ  [TẮT]");
                 btnAutoBid.setStyle("-fx-background-color: #1a2a5e; -fx-text-fill: #60a5fa; " +
-                                    "-fx-font-weight: 900; -fx-font-size: 11px; -fx-padding: 10px; -fx-cursor: hand;" +
-                                    "-fx-border-color: #1a2a5e; -fx-border-width: 2px;");
+                        "-fx-font-weight: 900; -fx-font-size: 11px; -fx-padding: 10px; -fx-cursor: hand;" +
+                        "-fx-border-color: #1a2a5e; -fx-border-width: 2px;");
             }
         });
     }
@@ -988,9 +988,9 @@ public class HomeController extends BaseController {
         historyFilter = filter;
         resetHistTabStyles();
         Label active = filter.equals("WON") ? lblHistWon
-                     : filter.equals("LOST") ? lblHistLost
-                     : filter.equals("ACTIVE") ? lblHistActive
-                     : lblHistAll;
+                : filter.equals("LOST") ? lblHistLost
+                : filter.equals("ACTIVE") ? lblHistActive
+                : lblHistAll;
         if (active != null) {
             active.getStyleClass().remove("tab-inactive");
             if (!active.getStyleClass().contains("tab-active")) active.getStyleClass().add("tab-active");
