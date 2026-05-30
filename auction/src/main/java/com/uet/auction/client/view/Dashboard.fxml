@@ -202,8 +202,8 @@
                   
                   <VBox style="-fx-background-color: #232941; -fx-border-color: black; -fx-border-width: 3px; -fx-padding: 20px;" styleClass="kinetic-shadow" fx:id="vboxBidActionArea">
                      <Label text="NÂNG MỨC ĐẤU GIÁ (VNĐ)" alignment="CENTER" maxWidth="Infinity" style="-fx-text-fill: white; -fx-font-size: 10px; -fx-font-weight: 900; -fx-margin-bottom: 15px;" />
-                     
-                     <HBox spacing="10.0" style="-fx-margin-bottom: 15px;"> 
+
+                     <HBox spacing="10.0" style="-fx-margin-bottom: 15px;">
                         <Button onAction="#add100K" text="+100K" styleClass="neo-btn-dark" HBox.hgrow="ALWAYS" maxWidth="Infinity" />
                         <Button onAction="#add500K" text="+500K" styleClass="neo-btn-dark" HBox.hgrow="ALWAYS" maxWidth="Infinity" />
                         <Button onAction="#add1M" text="+1M" styleClass="neo-btn-dark" HBox.hgrow="ALWAYS" maxWidth="Infinity" />
@@ -215,8 +215,12 @@
                      </StackPane>
 
                      <Button onAction="#handlePlaceBid" text="ĐẶT GIÁ NGAY" styleClass="neo-btn-red" style="-fx-font-size: 20px; -fx-padding: 15px;" maxWidth="Infinity" />
-                     
-                     <Label text="Giao dịch đấu giá có hiệu lực pháp lý và không thể hoàn tác." alignment="CENTER" maxWidth="Infinity" style="-fx-text-fill: white; -fx-opacity: 0.4; -fx-font-size: 9px; -fx-font-weight: bold; -fx-font-style: italic; -fx-padding: 15 0 0 0;" />
+
+                     <!-- Auto-bid button -->
+                     <Button fx:id="btnAutoBid" onAction="#handleAutoBid" text="🤖 BẬT AUTO-BID" styleClass="neo-btn-dark"
+                             style="-fx-font-size: 12px; -fx-padding: 10px; -fx-cursor: hand;" maxWidth="Infinity" />
+
+                     <Label text="Giao dịch đấu giá có hiệu lực pháp lý và không thể hoàn tác." alignment="CENTER" maxWidth="Infinity" style="-fx-text-fill: white; -fx-opacity: 0.4; -fx-font-size: 9px; -fx-font-weight: bold; -fx-font-style: italic; -fx-padding: 10 0 0 0;" />
                   </VBox>
                </children>
             </VBox>

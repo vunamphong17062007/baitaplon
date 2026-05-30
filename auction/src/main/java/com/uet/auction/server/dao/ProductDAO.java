@@ -6,8 +6,44 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.PriorityQueue;
 
 public class ProductDAO {
+
+    /** Dữ liệu auto-bid của một người dùng trên một sản phẩm. */
+    private static class AutoBidEntry {
+        final String bidder;
+        final long maxBid;
+        final long increment;
+        AutoBidEntry(String bidder, long maxBid, long increment) {
+            this.bidder = bidder; this.maxBid = maxBid; this.increment = increment;
+        }
+    }
+
+    public ProductDAO() {
+        ensureAutoBidsTable();
+    }
+
+    /** Tạo bảng auto_bids nếu chưa có. */
+    private void ensureAutoBidsTable() {
+        String sql = "CREATE TABLE IF NOT EXISTS auto_bids (" +
+                     "id INT AUTO_INCREMENT PRIMARY KEY," +
+                     "product_id INT NOT NULL," +
+                     "bidder_username VARCHAR(100) NOT NULL," +
+                     "max_bid BIGINT NOT NULL," +
+                     "increment_amount BIGINT NOT NULL," +
+                     "is_active BOOLEAN DEFAULT TRUE," +
+                     "UNIQUE KEY uk_auto_bid (product_id, bidder_username)" +
+                     ")";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.executeUpdate();
+        } catch (Exception e) { e.printStackTrace(); }
+    }
 
     public String addProduct(Product product, int durationHours, String imageName) {
         String sql = "INSERT INTO products (name, start_price, current_price, end_time, seller_username, image_path, highest_bidder, category, specific_details, status) " +
@@ -343,7 +379,7 @@ public class ProductDAO {
             conn = DatabaseConnection.getConnection();
             conn.setAutoCommit(false);
 
-            String selectProductSql = "SELECT current_price, highest_bidder, status FROM products WHERE id = ? FOR UPDATE";
+            String selectProductSql = "SELECT current_price, highest_bidder, status, end_time FROM products WHERE id = ? FOR UPDATE";
             try (PreparedStatement stmtProd = conn.prepareStatement(selectProductSql)) {
                 stmtProd.setInt(1, productId);
                 try (ResultSet rsProd = stmtProd.executeQuery()) {
@@ -351,6 +387,7 @@ public class ProductDAO {
                     long currentDbPrice = rsProd.getLong("current_price");
                     String previousBidder = rsProd.getString("highest_bidder");
                     String status = rsProd.getString("status");
+                    Timestamp endTime = rsProd.getTimestamp("end_time");
 
                     if (!"ACTIVE".equals(status)) {
                         conn.rollback();
@@ -417,8 +454,32 @@ public class ProductDAO {
                         stmtHistory.executeUpdate();
                     }
 
+                    // ── Anti-sniping: gia hạn 1 phút nếu bid trong 60 giây cuối ──
+                    boolean antiSnipingTriggered = false;
+                    if (endTime != null) {
+                        long secsLeft = (endTime.getTime() - System.currentTimeMillis()) / 1000;
+                        if (secsLeft > 0 && secsLeft < 60) {
+                            Timestamp newEnd = new Timestamp(endTime.getTime() + 60_000);
+                            String extendSql = "UPDATE products SET end_time = ? WHERE id = ?";
+                            try (PreparedStatement stmtExtend = conn.prepareStatement(extendSql)) {
+                                stmtExtend.setTimestamp(1, newEnd);
+                                stmtExtend.setInt(2, productId);
+                                stmtExtend.executeUpdate();
+                            }
+                            antiSnipingTriggered = true;
+                        }
+                    }
+
                     conn.commit();
-                    result = "SUCCESS;Đặt giá thành công! Đã tạm giữ " + bidAmount + " VNĐ.";
+                    result = antiSnipingTriggered
+                            ? "SUCCESS;Đặt giá thành công! Phiên được gia hạn thêm 1 phút (anti-sniping)."
+                            : "SUCCESS;Đặt giá thành công! Đã tạm giữ " + bidAmount + " VNĐ.";
+
+                    // ── Auto-bid: kích hoạt sau khi commit xong ──
+                    final int pid = productId;
+                    final long winPrice = bidAmount;
+                    final String winner = bidderUsername;
+                    new Thread(() -> triggerAutoBids(pid, winPrice, winner)).start();
 
                 } else {
                     conn.rollback();
@@ -554,5 +615,214 @@ public class ProductDAO {
             }
         } catch (Exception e) { e.printStackTrace(); }
         return sb.toString();
+    }
+
+    // ════════════════════════════════════════════════════════════
+    //  AUTO-BID
+    // ════════════════════════════════════════════════════════════
+
+    /**
+     * Đặt hoặc cập nhật auto-bid cho người dùng trên một sản phẩm.
+     * Trừ khoản cọc ban đầu (= maxBid) khỏi số dư ngay khi đặt.
+     */
+    public String setAutoBid(int productId, String username, long maxBid, long increment) {
+        if (maxBid <= 0 || increment <= 0)
+            return "FAIL;maxBid và increment phải lớn hơn 0.";
+
+        try (Connection conn = DatabaseConnection.getConnection()) {
+            if (conn == null) return "FAIL;Lỗi kết nối CSDL.";
+            conn.setAutoCommit(false);
+
+            // Kiểm tra sản phẩm còn hoạt động
+            String checkSql = "SELECT current_price, status FROM products WHERE id = ? FOR UPDATE";
+            long currentPrice;
+            try (PreparedStatement ps = conn.prepareStatement(checkSql)) {
+                ps.setInt(1, productId);
+                ResultSet rs = ps.executeQuery();
+                if (!rs.next()) { conn.rollback(); return "FAIL;Sản phẩm không tồn tại."; }
+                if (!"ACTIVE".equals(rs.getString("status"))) { conn.rollback(); return "FAIL;Phiên đã kết thúc."; }
+                currentPrice = rs.getLong("current_price");
+            }
+            if (maxBid <= currentPrice) {
+                conn.rollback();
+                return "FAIL;maxBid phải cao hơn giá hiện tại (" + currentPrice + " VNĐ).";
+            }
+
+            // Kiểm tra số dư
+            String balSql = "SELECT balance FROM users WHERE username = ? FOR UPDATE";
+            try (PreparedStatement ps = conn.prepareStatement(balSql)) {
+                ps.setString(1, username);
+                ResultSet rs = ps.executeQuery();
+                if (!rs.next()) { conn.rollback(); return "FAIL;Không tìm thấy tài khoản."; }
+                if (rs.getLong("balance") < maxBid) {
+                    conn.rollback();
+                    return "FAIL;Số dư không đủ để đặt auto-bid (cần " + maxBid + " VNĐ cọc).";
+                }
+            }
+
+            // Upsert vào auto_bids
+            String upsertSql = "INSERT INTO auto_bids (product_id, bidder_username, max_bid, increment_amount, is_active) " +
+                               "VALUES (?,?,?,?,TRUE) ON DUPLICATE KEY UPDATE max_bid=?, increment_amount=?, is_active=TRUE";
+            try (PreparedStatement ps = conn.prepareStatement(upsertSql)) {
+                ps.setInt(1, productId); ps.setString(2, username);
+                ps.setLong(3, maxBid);   ps.setLong(4, increment);
+                ps.setLong(5, maxBid);   ps.setLong(6, increment);
+                ps.executeUpdate();
+            }
+
+            conn.commit();
+            // Kích hoạt ngay nếu giá hiện tại cần outbid
+            new Thread(() -> triggerAutoBids(productId, currentPrice, "")).start();
+            return "SUCCESS;Đã đặt auto-bid! Hệ thống sẽ tự động đặt giá đến " + maxBid + " VNĐ.";
+        } catch (Exception e) {
+            e.printStackTrace();
+            return "FAIL;Lỗi hệ thống: " + e.getMessage();
+        }
+    }
+
+    /** Hủy auto-bid của người dùng. */
+    public String cancelAutoBid(int productId, String username) {
+        String sql = "UPDATE auto_bids SET is_active = FALSE WHERE product_id = ? AND bidder_username = ?";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, productId); ps.setString(2, username);
+            int rows = ps.executeUpdate();
+            return rows > 0 ? "SUCCESS;Đã hủy auto-bid." : "FAIL;Không tìm thấy auto-bid.";
+        } catch (Exception e) { return "FAIL;" + e.getMessage(); }
+    }
+
+    /** Trả về thông tin auto-bid hiện tại của user cho sản phẩm (hoặc NONE). */
+    public String getAutoBid(int productId, String username) {
+        String sql = "SELECT max_bid, increment_amount FROM auto_bids " +
+                     "WHERE product_id = ? AND bidder_username = ? AND is_active = TRUE";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, productId); ps.setString(2, username);
+            ResultSet rs = ps.executeQuery();
+            if (rs.next())
+                return "SUCCESS;" + rs.getLong("max_bid") + ";" + rs.getLong("increment_amount");
+            return "SUCCESS;NONE";
+        } catch (Exception e) { return "FAIL;" + e.getMessage(); }
+    }
+
+    /**
+     * Kích hoạt auto-bid sau khi có lệnh bid thành công.
+     * Dùng PriorityQueue (maxBid giảm dần) để chọn người auto-bid ưu tiên cao nhất.
+     */
+    private void triggerAutoBids(int productId, long currentPrice, String currentWinner) {
+        try (Connection conn = DatabaseConnection.getConnection()) {
+            if (conn == null) return;
+            conn.setAutoCommit(false);
+
+            // Lấy giá & trạng thái sản phẩm mới nhất (lock để tránh race condition)
+            String prodSql = "SELECT current_price, highest_bidder, status, end_time FROM products WHERE id = ? FOR UPDATE";
+            long latestPrice; String latestWinner; Timestamp endTime;
+            try (PreparedStatement ps = conn.prepareStatement(prodSql)) {
+                ps.setInt(1, productId);
+                ResultSet rs = ps.executeQuery();
+                if (!rs.next() || !"ACTIVE".equals(rs.getString("status"))) { conn.rollback(); return; }
+                latestPrice  = rs.getLong("current_price");
+                latestWinner = rs.getString("highest_bidder");
+                endTime      = rs.getTimestamp("end_time");
+            }
+
+            // Lấy tất cả auto-bid còn active, trừ người đang thắng
+            String abSql = "SELECT bidder_username, max_bid, increment_amount FROM auto_bids " +
+                           "WHERE product_id = ? AND is_active = TRUE AND bidder_username != ?";
+            List<AutoBidEntry> entries = new ArrayList<>();
+            try (PreparedStatement ps = conn.prepareStatement(abSql)) {
+                ps.setInt(1, productId); ps.setString(2, latestWinner);
+                ResultSet rs = ps.executeQuery();
+                while (rs.next())
+                    entries.add(new AutoBidEntry(
+                            rs.getString("bidder_username"),
+                            rs.getLong("max_bid"),
+                            rs.getLong("increment_amount")));
+            }
+            if (entries.isEmpty()) { conn.rollback(); return; }
+
+            // PriorityQueue: ưu tiên maxBid cao nhất
+            PriorityQueue<AutoBidEntry> pq = new PriorityQueue<>(
+                    Comparator.comparingLong((AutoBidEntry e) -> e.maxBid).reversed());
+            pq.addAll(entries);
+
+            AutoBidEntry best = pq.poll();
+            if (best == null || best.maxBid <= latestPrice) { conn.rollback(); return; }
+
+            long autoBidAmount = latestPrice + best.increment;
+            if (autoBidAmount > best.maxBid) autoBidAmount = best.maxBid;
+            if (autoBidAmount <= latestPrice) { conn.rollback(); return; }
+
+            // Kiểm tra số dư của auto-bidder
+            String balSql = "SELECT balance FROM users WHERE username = ? FOR UPDATE";
+            long balance;
+            try (PreparedStatement ps = conn.prepareStatement(balSql)) {
+                ps.setString(1, best.bidder);
+                ResultSet rs = ps.executeQuery();
+                if (!rs.next()) { conn.rollback(); return; }
+                balance = rs.getLong("balance");
+            }
+
+            // Tính số tiền thực sự cần trừ (nếu đang là highest bidder thì chỉ trừ phần tăng thêm)
+            boolean isSelfRebid = best.bidder.equals(latestWinner);
+            long required = isSelfRebid ? (autoBidAmount - latestPrice) : autoBidAmount;
+            if (balance < required) {
+                // Không đủ tiền → hủy auto-bid
+                String disableSql = "UPDATE auto_bids SET is_active = FALSE WHERE product_id = ? AND bidder_username = ?";
+                try (PreparedStatement ps = conn.prepareStatement(disableSql)) {
+                    ps.setInt(1, productId); ps.setString(2, best.bidder); ps.executeUpdate();
+                }
+                conn.commit(); return;
+            }
+
+            // Trừ tiền auto-bidder
+            try (PreparedStatement ps = conn.prepareStatement(
+                    "UPDATE users SET balance = balance - ? WHERE username = ?")) {
+                ps.setLong(1, autoBidAmount); ps.setString(2, best.bidder); ps.executeUpdate();
+            }
+
+            // Hoàn tiền người đang thắng (latestWinner)
+            if (latestWinner != null && !latestWinner.equals("CHƯA CÓ")) {
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "UPDATE users SET balance = balance + ? WHERE username = ?")) {
+                    ps.setLong(1, latestPrice); ps.setString(2, latestWinner); ps.executeUpdate();
+                }
+            }
+
+            // Cập nhật giá sản phẩm
+            try (PreparedStatement ps = conn.prepareStatement(
+                    "UPDATE products SET current_price = ?, highest_bidder = ? WHERE id = ?")) {
+                ps.setLong(1, autoBidAmount); ps.setString(2, best.bidder); ps.setInt(3, productId);
+                ps.executeUpdate();
+            }
+
+            // Ghi lịch sử
+            try (PreparedStatement ps = conn.prepareStatement(
+                    "INSERT INTO bid_history (product_id, bidder_username, bid_amount) VALUES (?,?,?)")) {
+                ps.setInt(1, productId); ps.setString(2, best.bidder); ps.setLong(3, autoBidAmount);
+                ps.executeUpdate();
+            }
+
+            // Anti-sniping cho auto-bid
+            if (endTime != null) {
+                long secsLeft = (endTime.getTime() - System.currentTimeMillis()) / 1000;
+                if (secsLeft > 0 && secsLeft < 60) {
+                    Timestamp newEnd = new Timestamp(endTime.getTime() + 60_000);
+                    try (PreparedStatement ps = conn.prepareStatement(
+                            "UPDATE products SET end_time = ? WHERE id = ?")) {
+                        ps.setTimestamp(1, newEnd); ps.setInt(2, productId); ps.executeUpdate();
+                    }
+                }
+            }
+
+            conn.commit();
+            System.out.println("[AUTO-BID] " + best.bidder + " tự động bid " + autoBidAmount + " VNĐ cho sản phẩm #" + productId);
+
+            // Đệ quy: nếu còn auto-bidder khác có thể outbid → kích hoạt tiếp
+            final long nextPrice = autoBidAmount;
+            final String nextWinner = best.bidder;
+            new Thread(() -> triggerAutoBids(productId, nextPrice, nextWinner)).start();
+
+        } catch (Exception e) { e.printStackTrace(); }
     }
 }

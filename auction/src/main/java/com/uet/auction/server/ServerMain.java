@@ -348,12 +348,36 @@ public class ServerMain {
                         String[] parts = request.split(";");
                         if (parts.length >= 2) {
                             String username = parts[1];
-
                             String historyData = productDAO.getParticipatedAuctions(username);
                             out.println("SUCCESS;" + historyData);
                         } else {
                             out.println("FAIL;Thiếu dữ liệu user");
                         }
+                    }
+
+                    // ── Auto-bid ──────────────────────────────────────────────
+                    else if (request.startsWith("SET_AUTO_BID")) {
+                        // SET_AUTO_BID;productId;username;maxBid;increment
+                        String[] p = request.split(";");
+                        if (p.length == 5) {
+                            out.println(productDAO.setAutoBid(
+                                    Integer.parseInt(p[1]), p[2],
+                                    Long.parseLong(p[3]), Long.parseLong(p[4])));
+                        } else out.println("FAIL;Thiếu tham số.");
+                    }
+                    else if (request.startsWith("CANCEL_AUTO_BID")) {
+                        // CANCEL_AUTO_BID;productId;username
+                        String[] p = request.split(";");
+                        if (p.length == 3)
+                            out.println(productDAO.cancelAutoBid(Integer.parseInt(p[1]), p[2]));
+                        else out.println("FAIL;Thiếu tham số.");
+                    }
+                    else if (request.startsWith("GET_AUTO_BID")) {
+                        // GET_AUTO_BID;productId;username
+                        String[] p = request.split(";");
+                        if (p.length == 3)
+                            out.println(productDAO.getAutoBid(Integer.parseInt(p[1]), p[2]));
+                        else out.println("FAIL;Thiếu tham số.");
                     }
                 }
                 clientSocket.close();
