@@ -168,8 +168,8 @@ public class SellerController extends BaseController {
             String specificDetails = d1 + "|" + d2;
 
             try (Socket socket = com.uet.auction.client.ServerConfig.connect();
-                    PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
-                    BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
+                 PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
+                 BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
                 out.println("ADD_PRODUCT;" + categoryCode + ";" + name + ";" + startPrice + ";" + hours + ";"
                         + UserSession.currentUser + ";" + imageName + ";" + specificDetails);
@@ -181,9 +181,9 @@ public class SellerController extends BaseController {
 
                     if (selectedImageFile != null) {
                         try (Socket imgSocket = com.uet.auction.client.ServerConfig.connect();
-                                PrintWriter imgOut = new PrintWriter(imgSocket.getOutputStream(), true);
-                                BufferedReader imgIn = new BufferedReader(
-                                        new InputStreamReader(imgSocket.getInputStream()))) {
+                             PrintWriter imgOut = new PrintWriter(imgSocket.getOutputStream(), true);
+                             BufferedReader imgIn = new BufferedReader(
+                                     new InputStreamReader(imgSocket.getInputStream()))) {
 
                             byte[] fileBytes = java.nio.file.Files.readAllBytes(selectedImageFile.toPath());
                             String base64Image = java.util.Base64.getEncoder().encodeToString(fileBytes);
@@ -259,7 +259,7 @@ public class SellerController extends BaseController {
     }
 
     private HBox createItemRow(String id, String name, String endTimeMsStr, String startPrice, String currentPrice,
-            String bidder, String status) {
+                               String bidder, String status) {
 
         HBox row = new HBox(10.0);
         row.setStyle(
@@ -267,7 +267,7 @@ public class SellerController extends BaseController {
         row.setAlignment(Pos.CENTER_LEFT);
 
         Label lblId = new Label("#" + id);
-        lblId.setPrefWidth(50);
+        lblId.setPrefWidth(55);
         lblId.setStyle("-fx-text-fill: #D00000; -fx-font-weight: bold;");
 
         Label lblName = new Label(name);
@@ -276,32 +276,22 @@ public class SellerController extends BaseController {
         lblName.setStyle("-fx-text-fill: white; -fx-font-weight: bold;");
 
         Label lblTime = new Label("--:--:--");
-        lblTime.setPrefWidth(80);
+        lblTime.setPrefWidth(110);
         lblTime.setAlignment(Pos.CENTER);
         lblTime.setStyle("-fx-text-fill: #eab308; -fx-font-weight: bold; -fx-font-size: 11px;");
 
-        Label lblStart = new Label(startPrice + "đ");
-        lblStart.setPrefWidth(100);
-        lblStart.setAlignment(Pos.CENTER_RIGHT);
-        lblStart.setStyle("-fx-text-fill: #aaa;");
-
-        Label lblCurrent = new Label(currentPrice + "đ");
-        lblCurrent.setPrefWidth(100);
-        lblCurrent.setAlignment(Pos.CENTER_RIGHT);
-        lblCurrent.setStyle("-fx-text-fill: #4ade80; -fx-font-weight: bold;");
-
         String bidderDisplay = bidder.equals("CHƯA CÓ") ? "---" : bidder;
         Label lblBidder = new Label(bidderDisplay);
-        lblBidder.setPrefWidth(90);
+        lblBidder.setPrefWidth(120);
         lblBidder.setAlignment(Pos.CENTER);
         lblBidder.setStyle("-fx-text-fill: #ffb4a8; -fx-font-weight: bold;" +
-                           (!bidder.equals("CHƯA CÓ") ? " -fx-cursor: hand;" : ""));
+                (!bidder.equals("CHƯA CÓ") ? " -fx-cursor: hand;" : ""));
         if (!bidder.equals("CHƯA CÓ")) {
             lblBidder.setOnMouseClicked(e -> openPublicProfile(bidder));
         }
 
         Label lblStatus = new Label();
-        lblStatus.setPrefWidth(90);
+        lblStatus.setPrefWidth(120);
         lblStatus.setAlignment(Pos.CENTER);
 
         if (status.equals("PENDING")) {
@@ -350,7 +340,7 @@ public class SellerController extends BaseController {
 
         HBox actionBox = new HBox(5);
         actionBox.setAlignment(Pos.CENTER);
-        actionBox.setPrefWidth(175);
+        actionBox.setPrefWidth(200);
 
         Button btnView = new Button("XEM");
         btnView.setStyle("-fx-background-color: white; -fx-text-fill: black; -fx-font-weight: 900; -fx-font-size: 9px; -fx-cursor: hand;");
@@ -364,7 +354,7 @@ public class SellerController extends BaseController {
             actionBox.getChildren().add(btnEnd);
         }
 
-        row.getChildren().addAll(lblId, lblName, lblTime, lblStart, lblCurrent, lblBidder, lblStatus, actionBox);
+        row.getChildren().addAll(lblId, lblName, lblTime, lblBidder, lblStatus, actionBox);
         return row;
     }
 
@@ -384,7 +374,7 @@ public class SellerController extends BaseController {
     private String[] getCategoryDetailLabels(String code) { return CategoryUtils.getDetailLabels(code); }
 
     private void buildProductDetailPopup(String id, String name, String categoryCode, String specificDetails,
-                                          String startPrice, String currentPrice) {
+                                         String startPrice, String currentPrice) {
         String[] detailParts = specificDetails.split("\\|", -1);
         String detail1 = (detailParts.length > 0 && !detailParts[0].isEmpty()) ? detailParts[0] : "---";
         String detail2 = (detailParts.length > 1 && !detailParts[1].isEmpty()) ? detailParts[1] : "---";
@@ -398,15 +388,15 @@ public class SellerController extends BaseController {
         popup.setMaxWidth(520);
         popup.setMaxHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
         popup.setStyle(
-            "-fx-background-color: #0a1130;" +
-            "-fx-border-color: black; -fx-border-width: 3px;" +
-            "-fx-effect: dropshadow(one-pass-box, black, 0, 1.0, 8, 8);");
+                "-fx-background-color: #0a1130;" +
+                        "-fx-border-color: black; -fx-border-width: 3px;" +
+                        "-fx-effect: dropshadow(one-pass-box, black, 0, 1.0, 8, 8);");
 
         VBox header = new VBox(6);
         header.setStyle(
-            "-fx-background-color: #D00000;" +
-            "-fx-border-color: black; -fx-border-width: 0 0 3px 0;" +
-            "-fx-padding: 22px 28px;");
+                "-fx-background-color: #D00000;" +
+                        "-fx-border-color: black; -fx-border-width: 0 0 3px 0;" +
+                        "-fx-padding: 22px 28px;");
         Label lblTag = new Label("THÔNG TIN SẢN PHẨM");
         lblTag.setStyle("-fx-text-fill: rgba(255,255,255,0.7); -fx-font-size: 10px; -fx-font-weight: 900;");
         Label lblId = new Label("MÃ SẢN PHẨM  #" + id);
@@ -415,27 +405,27 @@ public class SellerController extends BaseController {
 
         VBox body = new VBox(0);
         body.getChildren().addAll(
-            UIHelper.createInfoRow("TÊN SẢN PHẨM",    name,             "#0d1228", "white"),
-            UIHelper.createInfoRow("LOẠI SẢN PHẨM",   categoryDisplay,  "#0a1130", "#ffb4a8"),
-            UIHelper.createInfoRow(detailLabels[0],    detail1,          "#0d1228", "#b8b6d0"),
-            UIHelper.createInfoRow(detailLabels[1],    detail2,          "#0a1130", "#b8b6d0"),
-            UIHelper.createInfoRow("GIÁ KHỞI ĐIỂM",   startFormatted,   "#0d1228", "#8c8c8c"),
-            UIHelper.createInfoRow("GIÁ HIỆN TẠI",    currentFormatted, "#0a1130", "#4ade80")
+                UIHelper.createInfoRow("TÊN SẢN PHẨM",    name,             "#0d1228", "white"),
+                UIHelper.createInfoRow("LOẠI SẢN PHẨM",   categoryDisplay,  "#0a1130", "#ffb4a8"),
+                UIHelper.createInfoRow(detailLabels[0],    detail1,          "#0d1228", "#b8b6d0"),
+                UIHelper.createInfoRow(detailLabels[1],    detail2,          "#0a1130", "#b8b6d0"),
+                UIHelper.createInfoRow("GIÁ KHỞI ĐIỂM",   startFormatted,   "#0d1228", "#8c8c8c"),
+                UIHelper.createInfoRow("GIÁ HIỆN TẠI",    currentFormatted, "#0a1130", "#4ade80")
         );
 
         HBox footer = new HBox();
         footer.setAlignment(Pos.CENTER_RIGHT);
         footer.setStyle(
-            "-fx-background-color: #070c24;" +
-            "-fx-border-color: black; -fx-border-width: 3px 0 0 0;" +
-            "-fx-padding: 18px 28px;");
+                "-fx-background-color: #070c24;" +
+                        "-fx-border-color: black; -fx-border-width: 3px 0 0 0;" +
+                        "-fx-padding: 18px 28px;");
         Button btnClose = new Button("ĐÓNG");
         btnClose.setStyle(
-            "-fx-background-color: #D00000; -fx-text-fill: white;" +
-            "-fx-font-weight: 900; -fx-font-size: 12px;" +
-            "-fx-border-color: black; -fx-border-width: 3px;" +
-            "-fx-padding: 10px 40px; -fx-cursor: hand;" +
-            "-fx-effect: dropshadow(one-pass-box, black, 0, 1.0, 3, 3);");
+                "-fx-background-color: #D00000; -fx-text-fill: white;" +
+                        "-fx-font-weight: 900; -fx-font-size: 12px;" +
+                        "-fx-border-color: black; -fx-border-width: 3px;" +
+                        "-fx-padding: 10px 40px; -fx-cursor: hand;" +
+                        "-fx-effect: dropshadow(one-pass-box, black, 0, 1.0, 3, 3);");
         footer.getChildren().add(btnClose);
 
         popup.getChildren().addAll(header, body, footer);
@@ -467,7 +457,7 @@ public class SellerController extends BaseController {
             if (profileRoot instanceof javafx.scene.layout.Region r) {
                 r.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
                 r.setPrefSize(javafx.scene.layout.Region.USE_COMPUTED_SIZE,
-                              javafx.scene.layout.Region.USE_COMPUTED_SIZE);
+                        javafx.scene.layout.Region.USE_COMPUTED_SIZE);
             }
             rootStackPane.getChildren().add(profileRoot);
 
@@ -490,7 +480,7 @@ public class SellerController extends BaseController {
         VBox popup = new VBox(0);
         popup.setMaxSize(440, javafx.scene.layout.Region.USE_PREF_SIZE);
         popup.setStyle("-fx-background-color: #1a1a2e; -fx-border-color: black; -fx-border-width: 3px;" +
-                       "-fx-effect: dropshadow(one-pass-box,black,0,1.0,8,8);");
+                "-fx-effect: dropshadow(one-pass-box,black,0,1.0,8,8);");
 
         VBox header = new VBox(8);
         header.setAlignment(Pos.CENTER);
@@ -515,12 +505,12 @@ public class SellerController extends BaseController {
         btnRow.setAlignment(Pos.CENTER);
         Button btnConfirm = new Button("📤  GỬI YÊU CẦU");
         btnConfirm.setStyle("-fx-background-color: #fb923c; -fx-text-fill: white; -fx-font-weight: 900;" +
-                            "-fx-font-size: 12px; -fx-border-color: black; -fx-border-width: 3px;" +
-                            "-fx-padding: 10 22; -fx-cursor: hand;");
+                "-fx-font-size: 12px; -fx-border-color: black; -fx-border-width: 3px;" +
+                "-fx-padding: 10 22; -fx-cursor: hand;");
         Button btnCancel = new Button("✕  HỦY");
         btnCancel.setStyle("-fx-background-color: #232941; -fx-text-fill: white; -fx-font-weight: 900;" +
-                           "-fx-font-size: 12px; -fx-border-color: black; -fx-border-width: 3px;" +
-                           "-fx-padding: 10 22; -fx-cursor: hand;");
+                "-fx-font-size: 12px; -fx-border-color: black; -fx-border-width: 3px;" +
+                "-fx-padding: 10 22; -fx-cursor: hand;");
         btnRow.getChildren().addAll(btnConfirm, btnCancel);
         body.getChildren().addAll(lblName, lblInfo, btnRow);
 
@@ -546,8 +536,8 @@ public class SellerController extends BaseController {
         ServerTask.run("REQUEST_END_AUCTION;" + id + ";" + UserSession.currentUser, response -> {
             boolean ok = response.startsWith("SUCCESS");
             UIHelper.showNotificationPopup(rootStackPane, ok,
-                ok ? com.uet.auction.client.ServerConfig.payload(response)
-                   : (response.isEmpty() ? "Không thể kết nối máy chủ." : "Không thể gửi yêu cầu."));
+                    ok ? com.uet.auction.client.ServerConfig.payload(response)
+                            : (response.isEmpty() ? "Không thể kết nối máy chủ." : "Không thể gửi yêu cầu."));
             if (ok) { lastItemsData = ""; loadMyItems(); }
         });
     }
@@ -772,7 +762,7 @@ public class SellerController extends BaseController {
         lblWinner.setPrefWidth(120);
         lblWinner.setAlignment(Pos.CENTER);
         lblWinner.setStyle("-fx-text-fill: #ffb4a8; -fx-font-weight: bold;" +
-                           (isSuccess ? " -fx-cursor: hand;" : ""));
+                (isSuccess ? " -fx-cursor: hand;" : ""));
         if (isSuccess) {
             final String w = winnerName;
             lblWinner.setOnMouseClicked(e -> openPublicProfile(w));
@@ -791,7 +781,7 @@ public class SellerController extends BaseController {
         Button btnDetail = new Button("XEM LỊCH SỬ");
         btnDetail.setPrefWidth(110);
         btnDetail.setStyle("-fx-background-color: white; -fx-text-fill: black; -fx-font-weight: 900;" +
-                           "-fx-font-size: 9px; -fx-cursor: hand; -fx-padding: 5 8;");
+                "-fx-font-size: 9px; -fx-cursor: hand; -fx-padding: 5 8;");
         btnDetail.setOnAction(e -> showBidHistoryPopup(info[0], info[1]));
 
         row.getChildren().addAll(lblStt, lblName, lblPrice, lblWinner, lblStatus, lblDate, btnDetail);
@@ -800,106 +790,106 @@ public class SellerController extends BaseController {
 
     private void showBidHistoryPopup(String productId, String productName) {
         ServerTask.run("GET_BID_HISTORY;" + productId, response -> {
-                    VBox popup = new VBox(0);
-                    popup.setMaxSize(560, 520);
-                    popup.setStyle("-fx-background-color: #1a1a2e; -fx-border-color: black; -fx-border-width: 3px;" +
-                                   "-fx-effect: dropshadow(one-pass-box,black,0,1.0,8,8);");
+            VBox popup = new VBox(0);
+            popup.setMaxSize(560, 520);
+            popup.setStyle("-fx-background-color: #1a1a2e; -fx-border-color: black; -fx-border-width: 3px;" +
+                    "-fx-effect: dropshadow(one-pass-box,black,0,1.0,8,8);");
 
-                    VBox header = new VBox(5);
-                    header.setStyle("-fx-background-color: #D00000; -fx-border-color: black; -fx-border-width: 0 0 3px 0; -fx-padding: 18px 22px;");
-                    Label lblTag = new Label("LỊCH SỬ ĐẶT GIÁ");
-                    lblTag.setStyle("-fx-text-fill: rgba(255,255,255,0.7); -fx-font-size: 10px; -fx-font-weight: 900;");
-                    Label lblTitle = new Label(productName.toUpperCase());
-                    lblTitle.setStyle("-fx-text-fill: white; -fx-font-size: 16px; -fx-font-weight: 900;");
-                    lblTitle.setWrapText(true);
-                    Label lblId = new Label("MÃ SẢN PHẨM: #" + productId);
-                    lblId.setStyle("-fx-text-fill: rgba(255,255,255,0.6); -fx-font-size: 10px;");
-                    header.getChildren().addAll(lblTag, lblTitle, lblId);
+            VBox header = new VBox(5);
+            header.setStyle("-fx-background-color: #D00000; -fx-border-color: black; -fx-border-width: 0 0 3px 0; -fx-padding: 18px 22px;");
+            Label lblTag = new Label("LỊCH SỬ ĐẶT GIÁ");
+            lblTag.setStyle("-fx-text-fill: rgba(255,255,255,0.7); -fx-font-size: 10px; -fx-font-weight: 900;");
+            Label lblTitle = new Label(productName.toUpperCase());
+            lblTitle.setStyle("-fx-text-fill: white; -fx-font-size: 16px; -fx-font-weight: 900;");
+            lblTitle.setWrapText(true);
+            Label lblId = new Label("MÃ SẢN PHẨM: #" + productId);
+            lblId.setStyle("-fx-text-fill: rgba(255,255,255,0.6); -fx-font-size: 10px;");
+            header.getChildren().addAll(lblTag, lblTitle, lblId);
 
-                    HBox colHeader = new HBox();
-                    colHeader.setStyle("-fx-background-color: #0d1228; -fx-border-color: #333; -fx-border-width: 0 0 2px 0; -fx-padding: 10px 18px;");
-                    Label cTime   = new Label("THỜI GIAN");      cTime.setPrefWidth(160);  cTime.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 10px; -fx-font-weight: 900;");
-                    Label cBidder = new Label("NGƯỜI ĐẶT");      cBidder.setPrefWidth(160); HBox.setHgrow(cBidder, javafx.scene.layout.Priority.ALWAYS); cBidder.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 10px; -fx-font-weight: 900;");
-                    Label cPrice  = new Label("GIÁ ĐẶT");        cPrice.setPrefWidth(130);  cPrice.setAlignment(javafx.geometry.Pos.CENTER_RIGHT); cPrice.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 10px; -fx-font-weight: 900;");
-                    colHeader.getChildren().addAll(cTime, cBidder, cPrice);
+            HBox colHeader = new HBox();
+            colHeader.setStyle("-fx-background-color: #0d1228; -fx-border-color: #333; -fx-border-width: 0 0 2px 0; -fx-padding: 10px 18px;");
+            Label cTime   = new Label("THỜI GIAN");      cTime.setPrefWidth(160);  cTime.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 10px; -fx-font-weight: 900;");
+            Label cBidder = new Label("NGƯỜI ĐẶT");      cBidder.setPrefWidth(160); HBox.setHgrow(cBidder, javafx.scene.layout.Priority.ALWAYS); cBidder.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 10px; -fx-font-weight: 900;");
+            Label cPrice  = new Label("GIÁ ĐẶT");        cPrice.setPrefWidth(130);  cPrice.setAlignment(javafx.geometry.Pos.CENTER_RIGHT); cPrice.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 10px; -fx-font-weight: 900;");
+            colHeader.getChildren().addAll(cTime, cBidder, cPrice);
 
-                    VBox bidList = new VBox(0);
-                    if (response != null && response.startsWith("SUCCESS;")) {
-                        String data = response.length() > 8 ? response.substring(8) : "";
-                        if (data.isEmpty()) {
-                            Label empty = new Label("Chưa có lượt đặt giá nào.");
-                            empty.setStyle("-fx-text-fill: #888; -fx-font-size: 12px; -fx-padding: 20px; -fx-font-style: italic;");
-                            bidList.getChildren().add(empty);
-                        } else {
-                            String[] bids = data.split(";");
-                            int idx = 0;
-                            for (String bid : bids) {
-                                if (bid.trim().isEmpty()) continue;
-                                String[] parts = bid.split(",");
-                                if (parts.length < 3) continue;
-                                String bidder = parts[0];
-                                String price  = parts[1];
-                                String time   = parts[2];
+            VBox bidList = new VBox(0);
+            if (response != null && response.startsWith("SUCCESS;")) {
+                String data = response.length() > 8 ? response.substring(8) : "";
+                if (data.isEmpty()) {
+                    Label empty = new Label("Chưa có lượt đặt giá nào.");
+                    empty.setStyle("-fx-text-fill: #888; -fx-font-size: 12px; -fx-padding: 20px; -fx-font-style: italic;");
+                    bidList.getChildren().add(empty);
+                } else {
+                    String[] bids = data.split(";");
+                    int idx = 0;
+                    for (String bid : bids) {
+                        if (bid.trim().isEmpty()) continue;
+                        String[] parts = bid.split(",");
+                        if (parts.length < 3) continue;
+                        String bidder = parts[0];
+                        String price  = parts[1];
+                        String time   = parts[2];
 
-                                String rowBg = (idx % 2 == 0) ? "#0a1130" : "#070c24";
-                                HBox bidRow = new HBox();
-                                bidRow.setStyle("-fx-background-color: " + rowBg +
-                                               "; -fx-border-color: #1a1a2e; -fx-border-width: 0 0 1px 0; -fx-padding: 10px 18px;");
-                                bidRow.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+                        String rowBg = (idx % 2 == 0) ? "#0a1130" : "#070c24";
+                        HBox bidRow = new HBox();
+                        bidRow.setStyle("-fx-background-color: " + rowBg +
+                                "; -fx-border-color: #1a1a2e; -fx-border-width: 0 0 1px 0; -fx-padding: 10px 18px;");
+                        bidRow.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
 
-                                String[] timeParts = time.split(" ");
-                                VBox timeBox = new VBox(1);
-                                timeBox.setPrefWidth(160);
-                                Label lblTime = new Label(timeParts[0]);
-                                lblTime.setStyle("-fx-text-fill: #b8b6d0; -fx-font-size: 12px; -fx-font-weight: bold;");
-                                Label lblDate = new Label(timeParts.length > 1 ? timeParts[1] : "");
-                                lblDate.setStyle("-fx-text-fill: #555; -fx-font-size: 10px;");
-                                timeBox.getChildren().addAll(lblTime, lblDate);
+                        String[] timeParts = time.split(" ");
+                        VBox timeBox = new VBox(1);
+                        timeBox.setPrefWidth(160);
+                        Label lblTime = new Label(timeParts[0]);
+                        lblTime.setStyle("-fx-text-fill: #b8b6d0; -fx-font-size: 12px; -fx-font-weight: bold;");
+                        Label lblDate = new Label(timeParts.length > 1 ? timeParts[1] : "");
+                        lblDate.setStyle("-fx-text-fill: #555; -fx-font-size: 10px;");
+                        timeBox.getChildren().addAll(lblTime, lblDate);
 
-                                Label lblBidder = new Label(bidder);
-                                lblBidder.setPrefWidth(160);
-                                HBox.setHgrow(lblBidder, javafx.scene.layout.Priority.ALWAYS);
-                                lblBidder.setStyle("-fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 12px; -fx-cursor: hand;");
-                                final String bd = bidder;
-                                lblBidder.setOnMouseClicked(ev -> openPublicProfile(bd));
+                        Label lblBidder = new Label(bidder);
+                        lblBidder.setPrefWidth(160);
+                        HBox.setHgrow(lblBidder, javafx.scene.layout.Priority.ALWAYS);
+                        lblBidder.setStyle("-fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 12px; -fx-cursor: hand;");
+                        final String bd = bidder;
+                        lblBidder.setOnMouseClicked(ev -> openPublicProfile(bd));
 
-                                String priceFormatted;
-                                try { priceFormatted = String.format("%,d đ", Long.parseLong(price)).replace(",", "."); }
-                                catch (Exception ex) { priceFormatted = price + " đ"; }
-                                Label lblPrice = new Label(priceFormatted);
-                                lblPrice.setPrefWidth(130);
-                                lblPrice.setAlignment(javafx.geometry.Pos.CENTER_RIGHT);
-                                lblPrice.setStyle("-fx-text-fill: #4ade80; -fx-font-weight: 900; -fx-font-size: 13px;");
+                        String priceFormatted;
+                        try { priceFormatted = String.format("%,d đ", Long.parseLong(price)).replace(",", "."); }
+                        catch (Exception ex) { priceFormatted = price + " đ"; }
+                        Label lblPrice = new Label(priceFormatted);
+                        lblPrice.setPrefWidth(130);
+                        lblPrice.setAlignment(javafx.geometry.Pos.CENTER_RIGHT);
+                        lblPrice.setStyle("-fx-text-fill: #4ade80; -fx-font-weight: 900; -fx-font-size: 13px;");
 
-                                bidRow.getChildren().addAll(timeBox, lblBidder, lblPrice);
-                                bidList.getChildren().add(bidRow);
-                                idx++;
-                            }
-                        }
+                        bidRow.getChildren().addAll(timeBox, lblBidder, lblPrice);
+                        bidList.getChildren().add(bidRow);
+                        idx++;
                     }
+                }
+            }
 
-                    ScrollPane scroll = new ScrollPane(bidList);
-                    scroll.setFitToWidth(true);
-                    scroll.setStyle("-fx-background: transparent; -fx-background-color: transparent;");
-                    VBox.setVgrow(scroll, javafx.scene.layout.Priority.ALWAYS);
+            ScrollPane scroll = new ScrollPane(bidList);
+            scroll.setFitToWidth(true);
+            scroll.setStyle("-fx-background: transparent; -fx-background-color: transparent;");
+            VBox.setVgrow(scroll, javafx.scene.layout.Priority.ALWAYS);
 
-                    HBox footer = new HBox();
-                    footer.setAlignment(javafx.geometry.Pos.CENTER);
-                    footer.setStyle("-fx-background-color: #070c24; -fx-border-color: black; -fx-border-width: 3px 0 0 0; -fx-padding: 14px;");
-                    Button btnClose = new Button("✔  ĐÓNG");
-                    btnClose.setStyle("-fx-background-color: #D00000; -fx-text-fill: white; -fx-font-weight: 900;" +
-                                      "-fx-font-size: 13px; -fx-border-color: black; -fx-border-width: 3px;" +
-                                      "-fx-padding: 10 40; -fx-cursor: hand;");
-                    footer.getChildren().add(btnClose);
+            HBox footer = new HBox();
+            footer.setAlignment(javafx.geometry.Pos.CENTER);
+            footer.setStyle("-fx-background-color: #070c24; -fx-border-color: black; -fx-border-width: 3px 0 0 0; -fx-padding: 14px;");
+            Button btnClose = new Button("✔  ĐÓNG");
+            btnClose.setStyle("-fx-background-color: #D00000; -fx-text-fill: white; -fx-font-weight: 900;" +
+                    "-fx-font-size: 13px; -fx-border-color: black; -fx-border-width: 3px;" +
+                    "-fx-padding: 10 40; -fx-cursor: hand;");
+            footer.getChildren().add(btnClose);
 
-                    popup.getChildren().addAll(header, colHeader, scroll, footer);
+            popup.getChildren().addAll(header, colHeader, scroll, footer);
 
-                    StackPane dimmer = new StackPane(popup);
-                    dimmer.setAlignment(javafx.geometry.Pos.CENTER);
-                    dimmer.setStyle("-fx-background-color: rgba(0,0,0,0.82);");
-                    btnClose.setOnAction(ev -> rootStackPane.getChildren().remove(dimmer));
-                    dimmer.setOnMouseClicked(ev -> { if (ev.getTarget() == dimmer) rootStackPane.getChildren().remove(dimmer); });
-                    rootStackPane.getChildren().add(dimmer);
+            StackPane dimmer = new StackPane(popup);
+            dimmer.setAlignment(javafx.geometry.Pos.CENTER);
+            dimmer.setStyle("-fx-background-color: rgba(0,0,0,0.82);");
+            btnClose.setOnAction(ev -> rootStackPane.getChildren().remove(dimmer));
+            dimmer.setOnMouseClicked(ev -> { if (ev.getTarget() == dimmer) rootStackPane.getChildren().remove(dimmer); });
+            rootStackPane.getChildren().add(dimmer);
         });
     }
 
@@ -1077,7 +1067,7 @@ public class SellerController extends BaseController {
         lblWinner.setPrefWidth(115);
         lblWinner.setAlignment(Pos.CENTER);
         lblWinner.setStyle("-fx-text-fill: #ffb4a8; -fx-font-weight: bold; -fx-font-size: 11px;" +
-                           (!topWinner.equals("---") ? " -fx-cursor: hand;" : ""));
+                (!topWinner.equals("---") ? " -fx-cursor: hand;" : ""));
         if (!topWinner.equals("---")) {
             final String tw = topWinner;
             lblWinner.setOnMouseClicked(e -> openPublicProfile(tw));
