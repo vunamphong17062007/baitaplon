@@ -25,7 +25,7 @@ public class ServerConfig {
             } catch (Exception ignored2) {  }
         }
 
-        IP      = props.getProperty("server.ip",      "192.168.0.143");
+        IP      = props.getProperty("server.ip",      "192.168.1.101");
         PORT    = Integer.parseInt(props.getProperty("server.port",    "8080"));
         TIMEOUT = Integer.parseInt(props.getProperty("server.timeout", "5000"));
     }

@@ -18,7 +18,8 @@
       "Bash(Get-ChildItem -Recurse -Path \"C:\\\\Users\\\\ADMIN\\\\OneDrive\\\\Desktop\\\\Final\\\\baitaplon\\\\auction\\\\src\\\\main\\\\java\" -Filter \"*.java\")",
       "Bash(Sort-Object FullName)",
       "PowerShell(Get-ChildItem -Path \"c:\\\\Users\\\\ThinkPad\\\\IdeaProjects\\\\baitaplon12\\\\auction\" -Force | Select-Object Name, @{Name=\"Type\";Expression={if\\($_.PSIsContainer\\){\"Dir\"}else{\"File\"}}} | Format-Table -AutoSize)",
-      "PowerShell(Get-ChildItem -Path \"c:\\\\Users\\\\ThinkPad\\\\IdeaProjects\\\\baitaplon12\\\\auction\\\\src\" -Recurse -Directory | Select-Object FullName | ForEach-Object {$_.FullName.Replace\\(\"c:\\\\Users\\\\ThinkPad\\\\IdeaProjects\\\\baitaplon12\\\\auction\\\\\", \"\"\\)})"
+      "PowerShell(Get-ChildItem -Path \"c:\\\\Users\\\\ThinkPad\\\\IdeaProjects\\\\baitaplon12\\\\auction\\\\src\" -Recurse -Directory | Select-Object FullName | ForEach-Object {$_.FullName.Replace\\(\"c:\\\\Users\\\\ThinkPad\\\\IdeaProjects\\\\baitaplon12\\\\auction\\\\\", \"\"\\)})",
+      "PowerShell($mvn = \"C:\\\\Program Files\\\\JetBrains\\\\IntelliJ IDEA 2025.3.3\\\\plugins\\\\maven\\\\lib\\\\maven3\\\\bin\\\\mvn.cmd\"; Set-Location \"c:\\\\Users\\\\ThinkPad\\\\IdeaProjects\\\\baitaplon12\\\\auction\"; & $mvn compile 2>&1 | Select-Object -Last 25)"
     ]
   }
 }

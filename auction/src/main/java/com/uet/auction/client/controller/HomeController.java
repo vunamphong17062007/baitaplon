@@ -823,8 +823,8 @@ public class HomeController extends BaseController {
 
     private void showHistoryDetailsOnRightPanel(String id, String name, String cat, String details, String myBid,
                                                 String endTime) {
-        if (vboxRightPanel != null)
-            vboxRightPanel.setVisible(true);
+        if (vboxRightPanel != null) { vboxRightPanel.setVisible(true); vboxRightPanel.setManaged(true); }
+        if (hboxHistoryBackBtn != null) { hboxHistoryBackBtn.setVisible(true); hboxHistoryBackBtn.setManaged(true); }
 
         if (lblRightPanelTitle != null)
             lblRightPanelTitle.setText("LỊCH SỬ ĐẶT GIÁ CHI TIẾT");
