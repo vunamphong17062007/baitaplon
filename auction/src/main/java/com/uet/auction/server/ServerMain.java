@@ -11,6 +11,8 @@ import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import com.uet.auction.server.dao.UserDAO;
 import com.uet.auction.server.dao.ProductDAO;
@@ -33,12 +35,16 @@ public class ServerMain {
             }
         }).start();
 
+        // Thread pool: tối đa 200 thread xử lý request đồng thời thay vì tạo mới mỗi lần
+        ExecutorService pool = Executors.newFixedThreadPool(200);
+
         try (ServerSocket serverSocket = new ServerSocket(port)) {
             System.out.println("=== SERVER ĐẤU GIÁ ĐANG CHẠY TẠI PORT " + port + " ===");
+            System.out.println("=== THREAD POOL: 200 threads ===");
 
             while (true) {
                 Socket clientSocket = serverSocket.accept();
-                new Thread(() -> {
+                pool.submit(() -> {
                     try {
                         BufferedReader in = new BufferedReader(new InputStreamReader(clientSocket.getInputStream()));
                         PrintWriter out = new PrintWriter(clientSocket.getOutputStream(), true);
@@ -379,7 +385,7 @@ public class ServerMain {
                 }
                 clientSocket.close();
         } catch (Exception e) { e.printStackTrace(); }
-    }).start();
+        });
 }
         } catch (Exception e) { e.printStackTrace(); }
     }
