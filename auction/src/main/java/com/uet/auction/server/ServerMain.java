@@ -357,26 +357,23 @@ public class ServerMain {
 
                     // ── Auto-bid ──────────────────────────────────────────────
                     else if (request.startsWith("SET_AUTO_BID")) {
-                        // SET_AUTO_BID;productId;username;maxBid;increment
                         String[] p = request.split(";");
                         if (p.length == 5) {
                             out.println(productDAO.setAutoBid(
-                                    Integer.parseInt(p[1]), p[2],
-                                    Long.parseLong(p[3]), Long.parseLong(p[4])));
+                                    Integer.parseInt(p[1].trim()), p[2].trim(),
+                                    Long.parseLong(p[3].trim()), Long.parseLong(p[4].trim())));
                         } else out.println("FAIL;Thiếu tham số.");
                     }
                     else if (request.startsWith("CANCEL_AUTO_BID")) {
-                        // CANCEL_AUTO_BID;productId;username
                         String[] p = request.split(";");
                         if (p.length == 3)
-                            out.println(productDAO.cancelAutoBid(Integer.parseInt(p[1]), p[2]));
+                            out.println(productDAO.cancelAutoBid(Integer.parseInt(p[1].trim()), p[2].trim()));
                         else out.println("FAIL;Thiếu tham số.");
                     }
                     else if (request.startsWith("GET_AUTO_BID")) {
-                        // GET_AUTO_BID;productId;username
                         String[] p = request.split(";");
                         if (p.length == 3)
-                            out.println(productDAO.getAutoBid(Integer.parseInt(p[1]), p[2]));
+                            out.println(productDAO.getAutoBid(Integer.parseInt(p[1].trim()), p[2].trim()));
                         else out.println("FAIL;Thiếu tham số.");
                     }
                 }

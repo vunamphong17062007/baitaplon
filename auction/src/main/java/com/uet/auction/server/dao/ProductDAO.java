@@ -710,27 +710,50 @@ public class ProductDAO {
      * Dùng PriorityQueue (maxBid giảm dần) để chọn người auto-bid ưu tiên cao nhất.
      */
     private void triggerAutoBids(int productId, long currentPrice, String currentWinner) {
+        // Tối đa 20 vòng để tránh vòng lặp vô tận khi nhiều auto-bidder tranh nhau
+        final int MAX_ROUNDS = 20;
+        long price  = currentPrice;
+        String winner = currentWinner;
+
+        for (int round = 0; round < MAX_ROUNDS; round++) {
+            if (!processSingleAutoBidRound(productId, price, winner)) break;
+            // Đọc lại giá mới nhất từ DB để vòng tiếp theo chính xác
+            try (Connection c = DatabaseConnection.getConnection()) {
+                if (c == null) break;
+                try (PreparedStatement ps = c.prepareStatement(
+                        "SELECT current_price, highest_bidder FROM products WHERE id = ?")) {
+                    ps.setInt(1, productId);
+                    ResultSet rs = ps.executeQuery();
+                    if (!rs.next()) break;
+                    price  = rs.getLong("current_price");
+                    winner = rs.getString("highest_bidder");
+                }
+            } catch (Exception e) { break; }
+        }
+    }
+
+    private boolean processSingleAutoBidRound(int productId, long currentPrice, String currentWinner) {
         try (Connection conn = DatabaseConnection.getConnection()) {
-            if (conn == null) return;
+            if (conn == null) return false;
             conn.setAutoCommit(false);
 
-            // Lấy giá & trạng thái sản phẩm mới nhất (lock để tránh race condition)
+            // Lấy giá & trạng thái sản phẩm mới nhất
             String prodSql = "SELECT current_price, highest_bidder, status, end_time FROM products WHERE id = ? FOR UPDATE";
             long latestPrice; String latestWinner; Timestamp endTime;
             try (PreparedStatement ps = conn.prepareStatement(prodSql)) {
                 ps.setInt(1, productId);
                 ResultSet rs = ps.executeQuery();
-                if (!rs.next() || !"ACTIVE".equals(rs.getString("status"))) { conn.rollback(); return; }
+                if (!rs.next() || !"ACTIVE".equals(rs.getString("status"))) { conn.rollback(); return false; }
                 latestPrice  = rs.getLong("current_price");
                 latestWinner = rs.getString("highest_bidder");
                 endTime      = rs.getTimestamp("end_time");
             }
 
             // Lấy tất cả auto-bid còn active, trừ người đang thắng
-            String abSql = "SELECT bidder_username, max_bid, increment_amount FROM auto_bids " +
-                           "WHERE product_id = ? AND is_active = TRUE AND bidder_username != ?";
             List<AutoBidEntry> entries = new ArrayList<>();
-            try (PreparedStatement ps = conn.prepareStatement(abSql)) {
+            try (PreparedStatement ps = conn.prepareStatement(
+                    "SELECT bidder_username, max_bid, increment_amount FROM auto_bids " +
+                    "WHERE product_id = ? AND is_active = TRUE AND bidder_username != ?")) {
                 ps.setInt(1, productId); ps.setString(2, latestWinner);
                 ResultSet rs = ps.executeQuery();
                 while (rs.next())
@@ -739,7 +762,7 @@ public class ProductDAO {
                             rs.getLong("max_bid"),
                             rs.getLong("increment_amount")));
             }
-            if (entries.isEmpty()) { conn.rollback(); return; }
+            if (entries.isEmpty()) { conn.rollback(); return false; }
 
             // PriorityQueue: ưu tiên maxBid cao nhất
             PriorityQueue<AutoBidEntry> pq = new PriorityQueue<>(
@@ -747,32 +770,30 @@ public class ProductDAO {
             pq.addAll(entries);
 
             AutoBidEntry best = pq.poll();
-            if (best == null || best.maxBid <= latestPrice) { conn.rollback(); return; }
+            if (best == null || best.maxBid <= latestPrice) { conn.rollback(); return false; }
 
             long autoBidAmount = latestPrice + best.increment;
             if (autoBidAmount > best.maxBid) autoBidAmount = best.maxBid;
-            if (autoBidAmount <= latestPrice) { conn.rollback(); return; }
+            if (autoBidAmount <= latestPrice) { conn.rollback(); return false; }
 
-            // Kiểm tra số dư của auto-bidder
-            String balSql = "SELECT balance FROM users WHERE username = ? FOR UPDATE";
+            // Kiểm tra số dư
             long balance;
-            try (PreparedStatement ps = conn.prepareStatement(balSql)) {
+            try (PreparedStatement ps = conn.prepareStatement(
+                    "SELECT balance FROM users WHERE username = ? FOR UPDATE")) {
                 ps.setString(1, best.bidder);
                 ResultSet rs = ps.executeQuery();
-                if (!rs.next()) { conn.rollback(); return; }
+                if (!rs.next()) { conn.rollback(); return false; }
                 balance = rs.getLong("balance");
             }
 
-            // Tính số tiền thực sự cần trừ (nếu đang là highest bidder thì chỉ trừ phần tăng thêm)
             boolean isSelfRebid = best.bidder.equals(latestWinner);
             long required = isSelfRebid ? (autoBidAmount - latestPrice) : autoBidAmount;
             if (balance < required) {
-                // Không đủ tiền → hủy auto-bid
-                String disableSql = "UPDATE auto_bids SET is_active = FALSE WHERE product_id = ? AND bidder_username = ?";
-                try (PreparedStatement ps = conn.prepareStatement(disableSql)) {
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "UPDATE auto_bids SET is_active = FALSE WHERE product_id = ? AND bidder_username = ?")) {
                     ps.setInt(1, productId); ps.setString(2, best.bidder); ps.executeUpdate();
                 }
-                conn.commit(); return;
+                conn.commit(); return false;
             }
 
             // Trừ tiền auto-bidder
@@ -781,7 +802,7 @@ public class ProductDAO {
                 ps.setLong(1, autoBidAmount); ps.setString(2, best.bidder); ps.executeUpdate();
             }
 
-            // Hoàn tiền người đang thắng (latestWinner)
+            // Hoàn tiền người đang giữ cao nhất
             if (latestWinner != null && !latestWinner.equals("CHƯA CÓ")) {
                 try (PreparedStatement ps = conn.prepareStatement(
                         "UPDATE users SET balance = balance + ? WHERE username = ?")) {
@@ -817,12 +838,8 @@ public class ProductDAO {
 
             conn.commit();
             System.out.println("[AUTO-BID] " + best.bidder + " tự động bid " + autoBidAmount + " VNĐ cho sản phẩm #" + productId);
+            return true;
 
-            // Đệ quy: nếu còn auto-bidder khác có thể outbid → kích hoạt tiếp
-            final long nextPrice = autoBidAmount;
-            final String nextWinner = best.bidder;
-            new Thread(() -> triggerAutoBids(productId, nextPrice, nextWinner)).start();
-
-        } catch (Exception e) { e.printStackTrace(); }
+        } catch (Exception e) { e.printStackTrace(); return false; }
     }
 }

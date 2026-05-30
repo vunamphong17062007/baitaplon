@@ -92,6 +92,8 @@ public class HomeController extends BaseController {
     @FXML private HBox hboxHistoryTabs;
     @FXML private HBox hboxHistoryBackBtn;
     @FXML private Button btnAutoBid;
+    @FXML private Label lblTimeLeft;
+    private Timeline rightPanelCountdown;
     @FXML private Label lblHistAll;
     @FXML private Label lblHistActive;
     @FXML private Label lblHistWon;
@@ -132,9 +134,38 @@ public class HomeController extends BaseController {
 
     @Override
     protected void stopAllTimers() {
-        if (balanceTimer    != null) balanceTimer.stop();
-        if (auctionTimer    != null) auctionTimer.stop();
-        if (chatRefreshTimer!= null) chatRefreshTimer.stop();
+        if (balanceTimer         != null) balanceTimer.stop();
+        if (auctionTimer         != null) auctionTimer.stop();
+        if (chatRefreshTimer     != null) chatRefreshTimer.stop();
+        if (rightPanelCountdown  != null) rightPanelCountdown.stop();
+    }
+
+    private void startRightPanelCountdown(String endTimeStr) {
+        if (rightPanelCountdown != null) rightPanelCountdown.stop();
+        if (lblTimeLeft == null) return;
+        try {
+            String clean = endTimeStr.contains(".") ? endTimeStr.substring(0, endTimeStr.indexOf(".")) : endTimeStr;
+            java.time.LocalDateTime endTime = java.time.LocalDateTime.parse(clean,
+                    java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+            rightPanelCountdown = new Timeline(new KeyFrame(Duration.seconds(1), e -> {
+                java.time.Duration d = java.time.Duration.between(java.time.LocalDateTime.now(), endTime);
+                if (d.isNegative() || d.isZero()) {
+                    lblTimeLeft.setText("ĐÃ KẾT THÚC");
+                    lblTimeLeft.setStyle("-fx-text-fill: #ff4d4d; -fx-font-size: 18px; -fx-font-weight: 900;");
+                    rightPanelCountdown.stop();
+                } else {
+                    long s = d.getSeconds();
+                    long h = s / 3600, m = (s % 3600) / 60, sec = s % 60;
+                    lblTimeLeft.setText(h > 0 ? String.format("%02d:%02d:%02d", h, m, sec)
+                                              : String.format("%02d:%02d", m, sec));
+                    lblTimeLeft.setStyle(h == 0
+                            ? "-fx-text-fill: #ffb703; -fx-font-size: 20px; -fx-font-weight: 900;"
+                            : "-fx-text-fill: white; -fx-font-size: 20px; -fx-font-weight: 900;");
+                }
+            }));
+            rightPanelCountdown.setCycleCount(Timeline.INDEFINITE);
+            rightPanelCountdown.play();
+        } catch (Exception ignored) {}
     }
 
     private void loadLiveAuctions() {
@@ -232,6 +263,7 @@ public class HomeController extends BaseController {
             }
             loadBidHistory(id);
             loadAutoBidStatus(id);
+            startRightPanelCountdown(time);
         });
 
         StackPane imageContainer = new StackPane();
@@ -1080,6 +1112,7 @@ public class HomeController extends BaseController {
             lblMainTitle.setText("SÀN ĐẤU GIÁ TRỰC TUYẾN");
         if (hboxHistoryTabs != null) { hboxHistoryTabs.setVisible(false); hboxHistoryTabs.setManaged(false); }
         if (hboxHistoryBackBtn != null) { hboxHistoryBackBtn.setVisible(false); hboxHistoryBackBtn.setManaged(false); }
+        cachedHistoryRawData = "";
         if (hboxTabs != null) {
             hboxTabs.setVisible(true);
             hboxTabs.setManaged(true);
