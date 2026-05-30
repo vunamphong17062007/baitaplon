@@ -565,96 +565,132 @@ public class HomeController extends BaseController {
     }
 
     private void openAutoBidSetupPopup() {
-        VBox popup = new VBox(0);
-        popup.setMaxWidth(440);
-        popup.setStyle("-fx-background-color: #0a1130; -fx-border-color: black; -fx-border-width: 3px;" +
-                       "-fx-effect: dropshadow(one-pass-box,black,0,1.0,8,8);");
+        // ── Header ──────────────────────────────────────────────────────
+        VBox header = new VBox(6);
+        header.setStyle("-fx-background-color: #0d1228; -fx-border-color: black; " +
+                        "-fx-border-width: 0 0 3px 0; -fx-padding: 24px 30px;");
+        javafx.scene.control.Label lblIcon = new javafx.scene.control.Label("🤖");
+        lblIcon.setStyle("-fx-font-size: 32px;");
+        javafx.scene.control.Label lblTitle = new javafx.scene.control.Label("CÀI ĐẶT AUTO-BID");
+        lblTitle.setStyle("-fx-text-fill: white; -fx-font-size: 22px; -fx-font-weight: 900;");
+        javafx.scene.control.Label lblSub = new javafx.scene.control.Label(
+                "Hệ thống tự động đặt giá thay bạn đến mức tối đa");
+        lblSub.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 12px;");
+        header.getChildren().addAll(lblIcon, lblTitle, lblSub);
 
-        // Header
-        VBox header = new VBox(4);
-        header.setStyle("-fx-background-color: #1a2a5e; -fx-border-color: black; -fx-border-width: 0 0 3px 0; -fx-padding: 18px 22px;");
-        javafx.scene.control.Label lblTitle = new javafx.scene.control.Label("🤖  CÀI ĐẶT AUTO-BID");
-        lblTitle.setStyle("-fx-text-fill: white; -fx-font-size: 16px; -fx-font-weight: 900;");
-        javafx.scene.control.Label lblSub = new javafx.scene.control.Label("Hệ thống tự động đặt giá thay bạn đến mức tối đa");
-        lblSub.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 11px;");
-        header.getChildren().addAll(lblTitle, lblSub);
+        // ── Body ─────────────────────────────────────────────────────────
+        VBox body = new VBox(18);
+        body.setStyle("-fx-padding: 30px; -fx-background-color: #070c24;");
 
-        // Body
-        VBox body = new VBox(16);
-        body.setStyle("-fx-padding: 22px;");
-
-        javafx.scene.control.Label lblMax = new javafx.scene.control.Label("GIÁ TỐI ĐA (VNĐ)");
-        lblMax.setStyle("-fx-text-fill: #b8b6d0; -fx-font-size: 10px; -fx-font-weight: 900;");
+        // Giá tối đa
+        javafx.scene.control.Label lblMaxTitle = new javafx.scene.control.Label("GIÁ TỐI ĐA (VNĐ)");
+        lblMaxTitle.setStyle("-fx-text-fill: #b8b6d0; -fx-font-size: 11px; -fx-font-weight: 900;");
         javafx.scene.control.TextField txtMax = new javafx.scene.control.TextField();
-        txtMax.setPromptText("Ví dụ: 500000");
+        txtMax.setPromptText("Ví dụ: 5000000");
         txtMax.setStyle("-fx-background-color: #151a32; -fx-text-fill: white; -fx-border-color: #333; " +
-                        "-fx-border-width: 2px; -fx-font-size: 16px; -fx-padding: 10px;");
+                        "-fx-border-width: 2px; -fx-font-size: 22px; -fx-font-weight: 900; -fx-padding: 14px;");
 
-        javafx.scene.control.Label lblIncr = new javafx.scene.control.Label("BƯỚC GIÁ MỖI LẦN AUTO-BID (VNĐ)");
-        lblIncr.setStyle("-fx-text-fill: #b8b6d0; -fx-font-size: 10px; -fx-font-weight: 900;");
-        javafx.scene.control.TextField txtIncr = new javafx.scene.control.TextField(String.valueOf(100000));
+        // Bước giá
+        javafx.scene.control.Label lblIncrTitle = new javafx.scene.control.Label("BƯỚC GIÁ MỖI LẦN AUTO-BID (VNĐ)");
+        lblIncrTitle.setStyle("-fx-text-fill: #b8b6d0; -fx-font-size: 11px; -fx-font-weight: 900;");
+        javafx.scene.control.TextField txtIncr = new javafx.scene.control.TextField("100000");
         txtIncr.setStyle("-fx-background-color: #151a32; -fx-text-fill: white; -fx-border-color: #333; " +
-                         "-fx-border-width: 2px; -fx-font-size: 16px; -fx-padding: 10px;");
+                         "-fx-border-width: 2px; -fx-font-size: 22px; -fx-font-weight: 900; -fx-padding: 14px;");
 
-        // Quick-select buttons cho bước giá
-        HBox quickBtns = new HBox(8);
-        for (long v : new long[]{50_000, 100_000, 500_000}) {
-            javafx.scene.control.Button b = new javafx.scene.control.Button("+" + (v/1000) + "K");
-            b.setStyle("-fx-background-color: #1e2a4a; -fx-text-fill: #b8b6d0; -fx-border-color: #333; " +
-                       "-fx-border-width: 2px; -fx-cursor: hand; -fx-padding: 5 12;");
+        // Quick-select bước giá
+        HBox quickBtns = new HBox(10);
+        for (long v : new long[]{50_000, 100_000, 500_000, 1_000_000}) {
+            javafx.scene.control.Button b = new javafx.scene.control.Button(
+                    v >= 1_000_000 ? "+1M" : "+" + (v / 1000) + "K");
+            b.setStyle("-fx-background-color: #1a1a2e; -fx-text-fill: white; -fx-border-color: #444; " +
+                       "-fx-border-width: 2px; -fx-cursor: hand; -fx-font-size: 13px; -fx-padding: 8 18;");
             final long val = v;
             b.setOnAction(e -> txtIncr.setText(String.valueOf(val)));
             quickBtns.getChildren().add(b);
         }
 
+        // Label lỗi (ẩn mặc định)
+        javafx.scene.control.Label lblError = new javafx.scene.control.Label();
+        lblError.setStyle("-fx-text-fill: #D00000; -fx-font-size: 11px; -fx-font-weight: bold;");
+        lblError.setVisible(false);
+
+        // Ghi chú
         HBox info = new HBox(10);
-        info.setStyle("-fx-background-color: rgba(26,42,94,0.5); -fx-border-color: #1a2a5e; " +
-                      "-fx-border-width: 0 0 0 3px; -fx-padding: 10px;");
+        info.setStyle("-fx-background-color: rgba(26,42,94,0.6); -fx-border-color: #1a2a5e; " +
+                      "-fx-border-width: 0 0 0 4px; -fx-padding: 12px;");
         javafx.scene.control.Label lblInfo = new javafx.scene.control.Label(
-                "ℹ  Khi có người bid cao hơn, hệ thống tự tăng giá thêm một bước.\n" +
-                "   Dừng khi đạt giá tối đa hoặc bạn thắng.");
-        lblInfo.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 10px;");
+                "ℹ  Khi có người bid cao hơn, hệ thống tự tăng thêm một bước giá.\n" +
+                "   Dừng khi đạt giá tối đa hoặc bạn đang thắng.");
+        lblInfo.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 11px;");
         lblInfo.setWrapText(true);
+        HBox.setHgrow(lblInfo, Priority.ALWAYS);
         info.getChildren().add(lblInfo);
 
-        body.getChildren().addAll(lblMax, txtMax, lblIncr, txtIncr, quickBtns, info);
+        body.getChildren().addAll(lblMaxTitle, txtMax, lblIncrTitle, txtIncr, quickBtns, lblError, info);
 
-        // Footer
+        // ── Footer ───────────────────────────────────────────────────────
         HBox footer = new HBox(12);
-        footer.setStyle("-fx-background-color: #070c24; -fx-border-color: black; -fx-border-width: 3px 0 0 0; -fx-padding: 14px 22px;");
+        footer.setStyle("-fx-background-color: #0d1228; -fx-border-color: black; " +
+                        "-fx-border-width: 3px 0 0 0; -fx-padding: 18px 30px;");
         javafx.scene.control.Button btnConfirm = new javafx.scene.control.Button("✔  BẬT AUTO-BID");
-        btnConfirm.setStyle("-fx-background-color: #1a2a5e; -fx-text-fill: white; -fx-font-weight: 900; " +
-                            "-fx-border-color: black; -fx-border-width: 3px; -fx-padding: 10 24; -fx-cursor: hand;");
+        btnConfirm.setStyle("-fx-background-color: #D00000; -fx-text-fill: white; -fx-font-weight: 900; " +
+                            "-fx-border-color: black; -fx-border-width: 3px; " +
+                            "-fx-font-size: 14px; -fx-padding: 14 30; -fx-cursor: hand;");
         javafx.scene.control.Button btnCancel = new javafx.scene.control.Button("✕  HỦY");
         btnCancel.setStyle("-fx-background-color: #1a1a2e; -fx-text-fill: white; -fx-font-weight: 900; " +
-                           "-fx-border-color: black; -fx-border-width: 3px; -fx-padding: 10 24; -fx-cursor: hand;");
-        HBox.setHgrow(btnConfirm, javafx.scene.layout.Priority.ALWAYS);
+                           "-fx-border-color: black; -fx-border-width: 3px; " +
+                           "-fx-font-size: 14px; -fx-padding: 14 30; -fx-cursor: hand;");
+        HBox.setHgrow(btnConfirm, Priority.ALWAYS);
         btnConfirm.setMaxWidth(Double.MAX_VALUE);
         footer.getChildren().addAll(btnConfirm, btnCancel);
 
+        // ── Popup tổng ────────────────────────────────────────────────────
+        VBox popup = new VBox(0);
+        popup.setMaxWidth(560);
+        popup.setMinWidth(480);
+        popup.setStyle("-fx-background-color: #070c24; -fx-border-color: black; -fx-border-width: 3px; " +
+                       "-fx-effect: dropshadow(one-pass-box,black,0,1.0,12,12);");
         popup.getChildren().addAll(header, body, footer);
-        StackPane dimmer = UIHelper.createDimmer(popup, 0.82);
+
+        StackPane dimmer = UIHelper.createDimmer(popup, 0.85);
         rootStackPane.getChildren().add(dimmer);
         dimmer.setOnMouseClicked(e -> { if (e.getTarget() == dimmer) rootStackPane.getChildren().remove(dimmer); });
 
         btnCancel.setOnAction(e -> rootStackPane.getChildren().remove(dimmer));
+
         btnConfirm.setOnAction(e -> {
+            lblError.setVisible(false);
             try {
                 long maxBid = Long.parseLong(txtMax.getText().trim());
                 long incr   = Long.parseLong(txtIncr.getText().trim());
+
+                // ── Validation client-side ──────────────────────────────
+                if (maxBid <= 0 || incr <= 0) {
+                    lblError.setText("⚠  Giá tối đa và bước giá phải lớn hơn 0.");
+                    lblError.setVisible(true); return;
+                }
+                if (maxBid <= incr) {
+                    lblError.setText("⚠  Giá tối đa phải lớn hơn bước giá (" +
+                            String.format("%,d", incr).replace(",", ".") + " VNĐ).");
+                    lblError.setVisible(true); return;
+                }
+                if (maxBid <= selectedProductCurrentPrice) {
+                    lblError.setText("⚠  Giá tối đa phải cao hơn giá hiện tại (" +
+                            String.format("%,d", selectedProductCurrentPrice).replace(",", ".") + " VNĐ).");
+                    lblError.setVisible(true); return;
+                }
+
                 rootStackPane.getChildren().remove(dimmer);
                 ServerTask.run("SET_AUTO_BID;" + selectedProductId + ";" + UserSession.currentUser +
                                ";" + maxBid + ";" + incr, res -> {
                     boolean ok = res.startsWith("SUCCESS");
                     UIHelper.showNotificationPopup(rootStackPane, ok,
                             com.uet.auction.client.ServerConfig.payload(res));
-                    if (ok) {
-                        loadAutoBidStatus(selectedProductId);
-                        loadBalance();
-                    }
+                    if (ok) { loadAutoBidStatus(selectedProductId); loadBalance(); }
                 });
             } catch (NumberFormatException ex) {
-                txtMax.setStyle(txtMax.getStyle() + "-fx-border-color: #D00000;");
+                lblError.setText("⚠  Vui lòng nhập số hợp lệ.");
+                lblError.setVisible(true);
             }
         });
     }

@@ -23,7 +23,12 @@
       "PowerShell(Get-Process -Id 27024 -ErrorAction SilentlyContinue)",
       "PowerShell($tcp = New-Object System.Net.Sockets.TcpClient; try { $tcp.Connect\\(\"127.0.0.1\", 8080\\); Write-Host \"Port 8080: KET NOI THANH CONG - Server dang chay!\" } catch { Write-Host \"Port 8080: Khong ket noi duoc\" } finally { $tcp.Close\\(\\) })",
       "PowerShell($mvn = \"C:\\\\Program Files\\\\JetBrains\\\\IntelliJ IDEA 2025.3.3\\\\plugins\\\\maven\\\\lib\\\\maven3\\\\bin\\\\mvn.cmd\"; Set-Location \"c:\\\\Users\\\\ThinkPad\\\\IdeaProjects\\\\baitaplon12\\\\auction\"; & $mvn compile 2>&1 | Select-Object -Last 10)",
-      "PowerShell($mvn = \"C:\\\\Program Files\\\\JetBrains\\\\IntelliJ IDEA 2025.3.3\\\\plugins\\\\maven\\\\lib\\\\maven3\\\\bin\\\\mvn.cmd\"; Set-Location \"c:\\\\Users\\\\ThinkPad\\\\IdeaProjects\\\\baitaplon12\\\\auction\"; & $mvn clean compile 2>&1 | Select-Object -Last 12)"
+      "PowerShell($mvn = \"C:\\\\Program Files\\\\JetBrains\\\\IntelliJ IDEA 2025.3.3\\\\plugins\\\\maven\\\\lib\\\\maven3\\\\bin\\\\mvn.cmd\"; Set-Location \"c:\\\\Users\\\\ThinkPad\\\\IdeaProjects\\\\baitaplon12\\\\auction\"; & $mvn clean compile 2>&1 | Select-Object -Last 12)",
+      "PowerShell(Get-Process -Id 34152 -ErrorAction SilentlyContinue)",
+      "PowerShell(mysql -u root -p1234567890 biddingxxx_db -e \"SELECT username, role FROM users ORDER BY id;\" 2>&1)",
+      "PowerShell(& \"C:\\\\Program Files\\\\MySQL\\\\MySQL Server 9.7\\\\bin\\\\mysql.exe\" -u root -p1234567890 biddingxxx_db -e \"SELECT username, role FROM users ORDER BY id;\" 2>&1)",
+      "PowerShell(& \"C:\\\\Program Files\\\\MySQL\\\\MySQL Server 9.7\\\\bin\\\\mysql.exe\" -u root -p1234567890 --get-server-public-key biddingxxx_db -e \"SELECT username, role FROM users;\" 2>&1)",
+      "PowerShell(& \"C:\\\\Program Files\\\\MySQL\\\\MySQL Server 9.7\\\\bin\\\\mysql.exe\" -u root --password=\"\" biddingxxx_db -e \"SELECT username, role FROM users;\" 2>&1)"
     ]
   }
 }

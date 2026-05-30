@@ -11,8 +11,18 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.PriorityQueue;
+import java.util.Set;
+import java.util.Collections;
+import java.util.HashSet;
 
 public class ProductDAO {
+
+    /**
+     * Semaphore theo productId: chỉ một luồng auto-bid chạy cho mỗi sản phẩm tại một thời điểm.
+     * Ngăn race condition khi nhiều bid thủ công đến gần nhau cùng trigger auto-bid.
+     */
+    private static final Set<Integer> autoBidLock =
+            Collections.synchronizedSet(new HashSet<>());
 
     /** Dữ liệu auto-bid của một người dùng trên một sản phẩm. */
     private static class AutoBidEntry {
@@ -708,13 +718,18 @@ public class ProductDAO {
     /**
      * Kích hoạt auto-bid sau khi có lệnh bid thành công.
      * Dùng PriorityQueue (maxBid giảm dần) để chọn người auto-bid ưu tiên cao nhất.
+     * Semaphore (autoBidLock) đảm bảo chỉ 1 luồng xử lý auto-bid cho mỗi sản phẩm.
      */
     private void triggerAutoBids(int productId, long currentPrice, String currentWinner) {
-        // Tối đa 20 vòng để tránh vòng lặp vô tận khi nhiều auto-bidder tranh nhau
+        // Nếu đang có luồng khác xử lý auto-bid cho sản phẩm này → bỏ qua
+        // (luồng đó sẽ tự lặp qua các round tiếp theo)
+        if (!autoBidLock.add(productId)) return;
+
         final int MAX_ROUNDS = 20;
         long price  = currentPrice;
         String winner = currentWinner;
 
+        try {
         for (int round = 0; round < MAX_ROUNDS; round++) {
             if (!processSingleAutoBidRound(productId, price, winner)) break;
             // Đọc lại giá mới nhất từ DB để vòng tiếp theo chính xác
@@ -729,6 +744,9 @@ public class ProductDAO {
                     winner = rs.getString("highest_bidder");
                 }
             } catch (Exception e) { break; }
+        }
+        } finally {
+            autoBidLock.remove(productId);
         }
     }
 
@@ -809,6 +827,16 @@ public class ProductDAO {
                     ps.setLong(1, latestPrice); ps.setString(2, latestWinner); ps.executeUpdate();
                 }
             }
+
+            // Safety net: kiểm tra autoBidAmount > MAX bid từng có (tránh race condition stale read)
+            long maxEverBid;
+            try (PreparedStatement ps = conn.prepareStatement(
+                    "SELECT COALESCE(MAX(bid_amount), 0) FROM bid_history WHERE product_id = ?")) {
+                ps.setInt(1, productId);
+                ResultSet rsMax = ps.executeQuery();
+                maxEverBid = rsMax.next() ? rsMax.getLong(1) : 0;
+            }
+            if (autoBidAmount <= maxEverBid) { conn.rollback(); return false; }
 
             // Cập nhật giá sản phẩm
             try (PreparedStatement ps = conn.prepareStatement(
