@@ -386,10 +386,9 @@ public class ProductDAO {
                         stmtDeduct.executeUpdate();
                     }
 
-                    if (previousBidder != null && !previousBidder.equals("CHƯA CÓ") && !previousBidder.equals(bidderUsername)) {
+                    if (previousBidder != null && !previousBidder.equals("CHƯA CÓ")) {
                         String refundSql = "UPDATE users SET balance = balance + ? WHERE username = ?";
                         try (PreparedStatement stmtRefund = conn.prepareStatement(refundSql)) {
-
                             stmtRefund.setLong(1, currentDbPrice);
                             stmtRefund.setString(2, previousBidder);
                             stmtRefund.executeUpdate();

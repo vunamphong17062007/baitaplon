@@ -76,10 +76,20 @@
                   <HBox fx:id="hboxTabs">
                      <HBox>
                         <Label fx:id="lblActiveCount" onMouseClicked="#handleShowAll" text="ĐANG DIỄN RA (0)" styleClass="tab-active" style="-fx-padding: 10 20; -fx-cursor: hand;" />
-                        
+
                         <Label fx:id="lblEndingSoon" onMouseClicked="#handleShowEndingSoon" text="SẮP KẾT THÚC" styleClass="tab-inactive" style="-fx-padding: 10 20; -fx-margin-left: -3px; -fx-cursor: hand;" />
-                        
+
                         <Label fx:id="lblSaved" onMouseClicked="#handleShowSaved" text="ĐÃ LƯU" styleClass="tab-inactive" style="-fx-padding: 10 20; -fx-margin-left: -3px; -fx-cursor: hand;" />
+                     </HBox>
+                  </HBox>
+
+                  <!-- Tab lịch sử đấu giá (ẩn mặc định, hiện khi vào màn HISTORY) -->
+                  <HBox fx:id="hboxHistoryTabs" visible="false" managed="false">
+                     <HBox>
+                        <Label fx:id="lblHistAll" onMouseClicked="#handleHistAll" text="TẤT CẢ" styleClass="tab-active" style="-fx-padding: 10 20; -fx-cursor: hand;" />
+                        <Label fx:id="lblHistActive" onMouseClicked="#handleHistActive" text="ĐANG DIỄN RA" styleClass="tab-inactive" style="-fx-padding: 10 20; -fx-cursor: hand;" />
+                        <Label fx:id="lblHistWon" onMouseClicked="#handleHistWon" text="ĐÃ THẮNG" styleClass="tab-inactive" style="-fx-padding: 10 20; -fx-cursor: hand;" />
+                        <Label fx:id="lblHistLost" onMouseClicked="#handleHistLost" text="ĐÃ THUA" styleClass="tab-inactive" style="-fx-padding: 10 20; -fx-cursor: hand;" />
                      </HBox>
                   </HBox>
                   <Region prefHeight="15.0" />
@@ -146,6 +156,11 @@
          <right>
             <VBox fx:id="vboxRightPanel" prefWidth="380.0" styleClass="bg-sidebar" style="-fx-border-color: black; -fx-border-width: 0 0 0 3px; -fx-padding: 25px;" BorderPane.alignment="CENTER">
                <children>
+
+                  <!-- Nút quay lại - chỉ hiện khi xem chi tiết lịch sử -->
+                  <HBox fx:id="hboxHistoryBackBtn" visible="false" managed="false" style="-fx-padding: 0 0 12 0;">
+                     <Button text="← QUAY LẠI LỊCH SỬ" onAction="#handleHistoryDetailBack" styleClass="neo-btn-dark" style="-fx-font-size: 11px; -fx-padding: 6 15; -fx-cursor: hand;" />
+                  </HBox>
 
                   <Label text="BẢNG ĐIỀU KHIỂN ĐẶT GIÁ" fx:id="lblRightPanelTitle" style="-fx-text-fill: white; -fx-font-size: 20px; -fx-font-weight: 900;" />
                   

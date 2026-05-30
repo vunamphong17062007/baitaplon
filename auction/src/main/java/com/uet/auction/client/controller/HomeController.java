@@ -89,6 +89,13 @@ public class HomeController extends BaseController {
     @FXML private Button btnCatFilterAntique;
     @FXML private Button btnCatFilterOther;
 
+    @FXML private HBox hboxHistoryTabs;
+    @FXML private HBox hboxHistoryBackBtn;
+    @FXML private Label lblHistAll;
+    @FXML private Label lblHistActive;
+    @FXML private Label lblHistWon;
+    @FXML private Label lblHistLost;
+
     private int selectedProductId = -1;
     private String currentScreen = "HOME";
     private long selectedProductCurrentPrice = 0;
@@ -99,6 +106,8 @@ public class HomeController extends BaseController {
     private Timeline chatRefreshTimer;
     private String currentFilter = "ALL";
     private String categoryFilter = "ALL";
+    private String historyFilter = "ALL";
+    private String cachedHistoryRawData = "";
     private java.util.Set<Integer> savedProductIds = new java.util.HashSet<>();
 
     @Override
@@ -160,6 +169,18 @@ public class HomeController extends BaseController {
                         remainingMs = endTime.getTime() - System.currentTimeMillis();
                     } catch (Exception e) {}
                     if (remainingMs > 0) activeCount++;
+                    // Cập nhật giá right panel nếu sản phẩm đang được chọn thay đổi giá
+                    if (id == selectedProductId) {
+                        long newPrice = Long.parseLong(p[2]);
+                        if (newPrice != selectedProductCurrentPrice) {
+                            selectedProductCurrentPrice = newPrice;
+                            if (lblCurrentPrice != null)
+                                lblCurrentPrice.setText(newPrice + " VNĐ");
+                            if (txtBidAmount != null && !txtBidAmount.isFocused())
+                                txtBidAmount.setText(String.valueOf(newPrice + 100000));
+                            loadBidHistory(id);
+                        }
+                    }
                     if (currentFilter.equals("ENDING_SOON") && (remainingMs > 900000 || remainingMs <= 0)) continue;
                     if (currentFilter.equals("SAVED") && !savedProductIds.contains(id)) continue;
                     if (!categoryFilter.equals("ALL")) {
@@ -563,12 +584,11 @@ public class HomeController extends BaseController {
 
     private void sendFinanceRequest(String command, String amount) {
         ServerTask.run(command + ";" + UserSession.currentUser + ";" + amount, response -> {
-            Alert alert = new Alert(response.startsWith("SUCCESS") ? Alert.AlertType.INFORMATION : Alert.AlertType.ERROR);
-            alert.setTitle(response.startsWith("SUCCESS") ? "Thành công" : "Lỗi");
-            alert.setHeaderText(null);
-            alert.setContentText(response.isEmpty() ? "Không phản hồi từ Server"
-                    : com.uet.auction.client.ServerConfig.payload(response));
-            alert.showAndWait();
+            boolean ok = response.startsWith("SUCCESS");
+            String msg = response.isEmpty() ? "Không phản hồi từ Server"
+                    : com.uet.auction.client.ServerConfig.payload(response);
+            UIHelper.showNotificationPopup(rootStackPane, ok, msg);
+            if (ok) loadBalance();
         });
     }
 
@@ -638,45 +658,118 @@ public class HomeController extends BaseController {
 
         if (lblMainTitle != null)
             lblMainTitle.setText("LỊCH SỬ PHIÊN ĐẤU GIÁ ĐÃ THAM GIA");
-        if (hboxTabs != null) {
-            hboxTabs.setVisible(false);
-            hboxTabs.setManaged(false);
+        if (hboxTabs != null) { hboxTabs.setVisible(false); hboxTabs.setManaged(false); }
+        if (hboxHistoryBackBtn != null) { hboxHistoryBackBtn.setVisible(false); hboxHistoryBackBtn.setManaged(false); }
+
+        // Hiện tab lịch sử và reset về TẤT CẢ
+        if (hboxHistoryTabs != null) { hboxHistoryTabs.setVisible(true); hboxHistoryTabs.setManaged(true); }
+        historyFilter = "ALL";
+        resetHistTabStyles();
+        if (lblHistAll != null) {
+            lblHistAll.getStyleClass().remove("tab-inactive");
+            if (!lblHistAll.getStyleClass().contains("tab-active")) lblHistAll.getStyleClass().add("tab-active");
         }
 
-        if (vboxRightPanel != null) {
-            vboxRightPanel.setVisible(false);
-            vboxRightPanel.setManaged(false);
-        }
+        if (vboxRightPanel != null) { vboxRightPanel.setVisible(false); vboxRightPanel.setManaged(false); }
 
         loadParticipatedHistory();
     }
 
     private void loadParticipatedHistory() {
-
         if (vboxAuctionList != null) {
             vboxAuctionList.getChildren().clear();
             vboxAuctionList.getChildren().add(UIHelper.createLoadingNode());
         }
         ServerTask.run("GET_PARTICIPATED_AUCTIONS;" + UserSession.currentUser, response -> {
-            vboxAuctionList.getChildren().clear();
-            if (!response.startsWith("SUCCESS;")) return;
-            String data = response.length() > 8 ? response.substring(8) : "";
-            if (data.isEmpty()) {
-                Label lbl = new Label("Bạn chưa tham gia phiên đấu giá nào.");
-                lbl.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 13px; -fx-font-style: italic;");
-                VBox empty = new VBox(lbl);
-                empty.setAlignment(Pos.CENTER);
-                empty.setStyle("-fx-padding: 50px;");
-                vboxAuctionList.getChildren().add(empty);
+            if (!response.startsWith("SUCCESS;")) {
+                vboxAuctionList.getChildren().clear();
                 return;
             }
-            for (String itemStr : data.split(";", -1)) {
-                if (itemStr.trim().isEmpty()) continue;
-                String[] p = itemStr.split("#", -1);
-                if (p.length >= 10)
-                    vboxAuctionList.getChildren().add(createHistoryCard(p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8], p[9]));
-            }
+            String data = response.length() > 8 ? response.substring(8) : "";
+            cachedHistoryRawData = data;
+            applyHistoryFilter(data);
         });
+    }
+
+    private void applyHistoryFilter(String data) {
+        vboxAuctionList.getChildren().clear();
+        if (data.isEmpty()) {
+            Label lbl = new Label("Bạn chưa tham gia phiên đấu giá nào.");
+            lbl.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 13px; -fx-font-style: italic;");
+            VBox empty = new VBox(lbl);
+            empty.setAlignment(Pos.CENTER);
+            empty.setStyle("-fx-padding: 50px;");
+            vboxAuctionList.getChildren().add(empty);
+            return;
+        }
+        int count = 0;
+        for (String itemStr : data.split(";", -1)) {
+            if (itemStr.trim().isEmpty()) continue;
+            String[] p = itemStr.split("#", -1);
+            if (p.length < 10) continue;
+            String status = p[9];
+            String topBidder = p[8];
+            boolean include;
+            switch (historyFilter) {
+                case "ACTIVE": include = !status.equals("COMPLETED"); break;
+                case "WON":    include = status.equals("COMPLETED") && topBidder.equals(UserSession.currentUser); break;
+                case "LOST":   include = status.equals("COMPLETED") && !topBidder.equals(UserSession.currentUser); break;
+                default:       include = true;
+            }
+            if (include) {
+                vboxAuctionList.getChildren().add(createHistoryCard(p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8], p[9]));
+                count++;
+            }
+        }
+        if (count == 0 && vboxAuctionList.getChildren().isEmpty()) {
+            String msg;
+            switch (historyFilter) {
+                case "ACTIVE": msg = "Bạn không có phiên đấu giá nào đang diễn ra."; break;
+                case "WON":    msg = "Bạn chưa thắng phiên đấu giá nào."; break;
+                case "LOST":   msg = "Không có kết quả nào."; break;
+                default:       msg = "Bạn chưa tham gia phiên đấu giá nào.";
+            }
+            Label lbl = new Label(msg);
+            lbl.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 13px; -fx-font-style: italic;");
+            VBox empty = new VBox(lbl);
+            empty.setAlignment(Pos.CENTER);
+            empty.setStyle("-fx-padding: 50px;");
+            vboxAuctionList.getChildren().add(empty);
+        }
+    }
+
+    private void resetHistTabStyles() {
+        Label[] tabs = {lblHistAll, lblHistActive, lblHistWon, lblHistLost};
+        for (Label t : tabs) {
+            if (t == null) continue;
+            t.getStyleClass().remove("tab-active");
+            if (!t.getStyleClass().contains("tab-inactive")) t.getStyleClass().add("tab-inactive");
+        }
+    }
+
+    private void setHistFilter(String filter) {
+        historyFilter = filter;
+        resetHistTabStyles();
+        Label active = filter.equals("WON") ? lblHistWon
+                     : filter.equals("LOST") ? lblHistLost
+                     : filter.equals("ACTIVE") ? lblHistActive
+                     : lblHistAll;
+        if (active != null) {
+            active.getStyleClass().remove("tab-inactive");
+            if (!active.getStyleClass().contains("tab-active")) active.getStyleClass().add("tab-active");
+        }
+        applyHistoryFilter(cachedHistoryRawData);
+    }
+
+    @FXML void handleHistAll(MouseEvent event)    { setHistFilter("ALL"); }
+    @FXML void handleHistActive(MouseEvent event) { setHistFilter("ACTIVE"); }
+    @FXML void handleHistWon(MouseEvent event)    { setHistFilter("WON"); }
+    @FXML void handleHistLost(MouseEvent event)   { setHistFilter("LOST"); }
+
+    @FXML
+    void handleHistoryDetailBack(javafx.event.ActionEvent event) {
+        if (vboxRightPanel != null) { vboxRightPanel.setVisible(false); vboxRightPanel.setManaged(false); }
+        if (hboxHistoryBackBtn != null) { hboxHistoryBackBtn.setVisible(false); hboxHistoryBackBtn.setManaged(false); }
     }
 
     private HBox createHistoryCard(String id, String name, String img, String cat, String details,
@@ -816,6 +909,8 @@ public class HomeController extends BaseController {
         btnMenuHome.setStyle("-fx-background-color: #D00000; -fx-padding: 10; -fx-cursor: hand;");
         if (lblMainTitle != null)
             lblMainTitle.setText("SÀN ĐẤU GIÁ TRỰC TUYẾN");
+        if (hboxHistoryTabs != null) { hboxHistoryTabs.setVisible(false); hboxHistoryTabs.setManaged(false); }
+        if (hboxHistoryBackBtn != null) { hboxHistoryBackBtn.setVisible(false); hboxHistoryBackBtn.setManaged(false); }
         if (hboxTabs != null) {
             hboxTabs.setVisible(true);
             hboxTabs.setManaged(true);
@@ -956,6 +1051,8 @@ public class HomeController extends BaseController {
             btnMenuSupport.setStyle("-fx-background-color: #D00000; -fx-padding: 10; -fx-cursor: hand;");
         if (lblMainTitle != null) lblMainTitle.setText("HỖ TRỢ KHÁCH HÀNG");
         if (hboxTabs != null) { hboxTabs.setVisible(false); hboxTabs.setManaged(false); }
+        if (hboxHistoryTabs != null) { hboxHistoryTabs.setVisible(false); hboxHistoryTabs.setManaged(false); }
+        if (hboxHistoryBackBtn != null) { hboxHistoryBackBtn.setVisible(false); hboxHistoryBackBtn.setManaged(false); }
         if (hboxCatFilters != null) { hboxCatFilters.setVisible(false); hboxCatFilters.setManaged(false); }
         if (scrollAuctionList != null) { scrollAuctionList.setVisible(false); scrollAuctionList.setManaged(false); }
         if (vboxRightPanel != null) { vboxRightPanel.setVisible(false); vboxRightPanel.setManaged(false); }
