@@ -11,16 +11,28 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.PriorityQueue;
+import java.util.Set;
+import java.util.Collections;
+import java.util.HashSet;
 
 public class ProductDAO {
+
+    /**
+     * Semaphore theo productId: chỉ một luồng auto-bid chạy cho mỗi sản phẩm tại một thời điểm.
+     * Ngăn race condition khi nhiều bid thủ công đến gần nhau cùng trigger auto-bid.
+     */
+    private static final Set<Integer> autoBidLock =
+            Collections.synchronizedSet(new HashSet<>());
 
     /** Dữ liệu auto-bid của một người dùng trên một sản phẩm. */
     private static class AutoBidEntry {
         final String bidder;
         final long maxBid;
         final long increment;
-        AutoBidEntry(String bidder, long maxBid, long increment) {
-            this.bidder = bidder; this.maxBid = maxBid; this.increment = increment;
+        final long registeredAt; // Timestamp đăng ký — dùng làm tiebreaker khi maxBid bằng nhau
+        AutoBidEntry(String bidder, long maxBid, long increment, long registeredAt) {
+            this.bidder = bidder; this.maxBid = maxBid;
+            this.increment = increment; this.registeredAt = registeredAt;
         }
     }
 
@@ -28,20 +40,24 @@ public class ProductDAO {
         ensureAutoBidsTable();
     }
 
-    /** Tạo bảng auto_bids nếu chưa có. */
+    /** Tạo bảng auto_bids nếu chưa có, và migrate cột created_at nếu thiếu. */
     private void ensureAutoBidsTable() {
-        String sql = "CREATE TABLE IF NOT EXISTS auto_bids (" +
+        String createSql = "CREATE TABLE IF NOT EXISTS auto_bids (" +
                      "id INT AUTO_INCREMENT PRIMARY KEY," +
                      "product_id INT NOT NULL," +
                      "bidder_username VARCHAR(100) NOT NULL," +
                      "max_bid BIGINT NOT NULL," +
                      "increment_amount BIGINT NOT NULL," +
                      "is_active BOOLEAN DEFAULT TRUE," +
+                     "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP," +
                      "UNIQUE KEY uk_auto_bid (product_id, bidder_username)" +
                      ")";
-        try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.executeUpdate();
+        // Migration: thêm cột created_at nếu bảng đã tồn tại từ trước nhưng chưa có cột này
+        String migrateSql = "ALTER TABLE auto_bids ADD COLUMN IF NOT EXISTS " +
+                            "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP";
+        try (Connection conn = DatabaseConnection.getConnection()) {
+            try (PreparedStatement ps = conn.prepareStatement(createSql))  { ps.executeUpdate(); }
+            try (PreparedStatement ps = conn.prepareStatement(migrateSql)) { ps.executeUpdate(); }
         } catch (Exception e) { e.printStackTrace(); }
     }
 
@@ -708,13 +724,18 @@ public class ProductDAO {
     /**
      * Kích hoạt auto-bid sau khi có lệnh bid thành công.
      * Dùng PriorityQueue (maxBid giảm dần) để chọn người auto-bid ưu tiên cao nhất.
+     * Semaphore (autoBidLock) đảm bảo chỉ 1 luồng xử lý auto-bid cho mỗi sản phẩm.
      */
     private void triggerAutoBids(int productId, long currentPrice, String currentWinner) {
-        // Tối đa 20 vòng để tránh vòng lặp vô tận khi nhiều auto-bidder tranh nhau
+        // Nếu đang có luồng khác xử lý auto-bid cho sản phẩm này → bỏ qua
+        // (luồng đó sẽ tự lặp qua các round tiếp theo)
+        if (!autoBidLock.add(productId)) return;
+
         final int MAX_ROUNDS = 20;
         long price  = currentPrice;
         String winner = currentWinner;
 
+        try {
         for (int round = 0; round < MAX_ROUNDS; round++) {
             if (!processSingleAutoBidRound(productId, price, winner)) break;
             // Đọc lại giá mới nhất từ DB để vòng tiếp theo chính xác
@@ -729,6 +750,9 @@ public class ProductDAO {
                     winner = rs.getString("highest_bidder");
                 }
             } catch (Exception e) { break; }
+        }
+        } finally {
+            autoBidLock.remove(productId);
         }
     }
 
@@ -752,7 +776,8 @@ public class ProductDAO {
             // Lấy tất cả auto-bid còn active, trừ người đang thắng
             List<AutoBidEntry> entries = new ArrayList<>();
             try (PreparedStatement ps = conn.prepareStatement(
-                    "SELECT bidder_username, max_bid, increment_amount FROM auto_bids " +
+                    "SELECT bidder_username, max_bid, increment_amount, " +
+                    "UNIX_TIMESTAMP(created_at) AS reg_ts FROM auto_bids " +
                     "WHERE product_id = ? AND is_active = TRUE AND bidder_username != ?")) {
                 ps.setInt(1, productId); ps.setString(2, latestWinner);
                 ResultSet rs = ps.executeQuery();
@@ -760,13 +785,15 @@ public class ProductDAO {
                     entries.add(new AutoBidEntry(
                             rs.getString("bidder_username"),
                             rs.getLong("max_bid"),
-                            rs.getLong("increment_amount")));
+                            rs.getLong("increment_amount"),
+                            rs.getLong("reg_ts")));
             }
             if (entries.isEmpty()) { conn.rollback(); return false; }
 
-            // PriorityQueue: ưu tiên maxBid cao nhất
+            // PriorityQueue: ưu tiên maxBid cao nhất; bằng nhau → ai đăng ký TRƯỚC thắng
             PriorityQueue<AutoBidEntry> pq = new PriorityQueue<>(
-                    Comparator.comparingLong((AutoBidEntry e) -> e.maxBid).reversed());
+                    Comparator.comparingLong((AutoBidEntry e) -> e.maxBid).reversed()
+                              .thenComparingLong(e -> e.registeredAt));
             pq.addAll(entries);
 
             AutoBidEntry best = pq.poll();
@@ -809,6 +836,16 @@ public class ProductDAO {
                     ps.setLong(1, latestPrice); ps.setString(2, latestWinner); ps.executeUpdate();
                 }
             }
+
+            // Safety net: kiểm tra autoBidAmount > MAX bid từng có (tránh race condition stale read)
+            long maxEverBid;
+            try (PreparedStatement ps = conn.prepareStatement(
+                    "SELECT COALESCE(MAX(bid_amount), 0) FROM bid_history WHERE product_id = ?")) {
+                ps.setInt(1, productId);
+                ResultSet rsMax = ps.executeQuery();
+                maxEverBid = rsMax.next() ? rsMax.getLong(1) : 0;
+            }
+            if (autoBidAmount <= maxEverBid) { conn.rollback(); return false; }
 
             // Cập nhật giá sản phẩm
             try (PreparedStatement ps = conn.prepareStatement(
