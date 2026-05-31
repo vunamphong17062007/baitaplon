@@ -1,38 +1,198 @@
+# BIDDINGXXX — Hệ thống Đấu giá Trực tuyến
 
-## Phân chia công việc
-Core Server & Database - Thông
-●Thư mục phụ trách: server.dao, server.model, server.util.
-●Công việc chính:
-○Thiết kế DB, viết code kết nối database (DatabaseConnection).
-○Tạo các đối tượng dữ liệu (Item, User).
-○Viết các hàm truy vấn thêm/xóa/sửa dữ liệu (ItemDAO, UserDAO).
-○Thiết lập file chạy chính của server (ServerMain).
+## 1. Mô tả bài toán
 
-Giao diện (Front-end Designer) - Thành
-●Thư mục phụ trách: view (các file .fxml và .css).
-●Công việc chính:
-○Thiết kế toàn bộ giao diện người dùng (Login, Dashboard, Admin, Seller...) bằng Scene Builder.
-○Viết file style.css để định dạng màu sắc, font chữ đồng bộ cho app.
-○Ðảm bảo các ID (fx:id) trong FXML được đặt tên chuẩn để người làm Controller dễ gắn kết nối.
+**BIDDINGXXX** là ứng dụng đấu giá trực tuyến theo mô hình **Client–Server** đa luồng, cho phép nhiều người dùng đồng thời tham gia đấu giá các mặt hàng theo thời gian thực thông qua giao thức TCP Socket.
 
-Phía Người dùng & Seller (Client Logic A)- Phong
-●Thư mục phụ trách: Một phần của controller.
-●Công việc chính:
-○HomeController: Hiển thị danh sách sản phẩm.
-○ProductController & SellerController: Xử lý việc đăng bán, xem chi tiết sản phẩm.
-○LoginController & UserSession: Xử lý đăng nhập và lưu phiên làm việc của người dùng.
+**Phạm vi hệ thống:**
+- **Người bán (Seller):** Đăng bán sản phẩm (xe cộ, đồ điện tử, tác phẩm nghệ thuật, đồ cổ, hàng tổng hợp), theo dõi lịch sử bán hàng.
+- **Người mua (Bidder):** Xem danh sách phiên đấu giá, đặt giá thầu, theo dõi trạng thái đấu giá, chat thời gian thực.
+- **Quản trị viên (Admin):** Duyệt sản phẩm, quản lý người dùng, xem thống kê hệ thống.
 
-Quản trị & Ðiều hướng (Client Logic B & Admin) - Sơn
-●Thư mục phụ trách: Phần còn lại của controller, ClientApp, RunClient.
-●Công việc chính:
-○AdminController & AdminDashboard: Các tính năng duyệt bài, quản lý người dùng.
-○DashboardController: Thống kê hoặc trang tổng quan chung.
-○ClientApp: Cấu hình chuyển đổi giữa các màn hình (Scene switching).
-○SettingsController: Các cài đặt cá nhân hoặc hệ thống.
+---
 
-# Sơ đồ Kiến trúc Hệ thống Đấu giá (BIDDINGXXX)
+## 2. Công nghệ sử dụng
 
-Dưới đây là sơ đồ lớp (Class Diagram) thực tế của hệ thống, được thiết kế theo mô hình Client - Server và Data Access Object (DAO):
+| Thành phần | Công nghệ |
+|---|---|
+| Ngôn ngữ | Java 21 |
+| Giao diện | JavaFX 21 + FXML + CSS |
+| Giao tiếp mạng | TCP Socket (đa luồng) |
+| Cơ sở dữ liệu | MySQL 8 |
+| Connection Pool | HikariCP 5.1.0 |
+| Build tool | Apache Maven 3 |
+| Test | JUnit 5 |
+
+**Yêu cầu môi trường:**
+- JDK 21+
+- MySQL Server 8.0+
+- Maven 3.8+
+
+---
+
+## 3. Cấu trúc thư mục
+
+```
+baitaplon12/
+├── README.md
+└── auction/                          # Module Maven chính
+    ├── pom.xml
+    ├── server.properties             # Cấu hình IP/port server
+    └── src/
+        └── main/
+            ├── java/com/uet/auction/
+            │   ├── server/
+            │   │   ├── ServerMain.java           # Điểm khởi động Server
+            │   │   ├── dao/
+            │   │   │   ├── UserDAO.java
+            │   │   │   ├── ProductDAO.java
+            │   │   │   └── ChatDAO.java
+            │   │   ├── model/
+            │   │   │   ├── User.java / Admin.java / Seller.java / Bidder.java
+            │   │   │   └── Product.java / Antique.java / Electronics.java / ...
+            │   │   └── util/
+            │   │       ├── DatabaseConnection.java
+            │   │       └── PasswordUtil.java
+            │   └── client/
+            │       ├── RunClient.java            # Điểm khởi động Client
+            │       ├── ClientApp.java            # Cấu hình JavaFX
+            │       ├── Launcher.java
+            │       ├── ServerConfig.java
+            │       ├── controller/               # Xử lý logic giao diện
+            │       │   ├── LoginController.java
+            │       │   ├── DashboardController.java
+            │       │   ├── HomeController.java
+            │       │   ├── SellerController.java
+            │       │   ├── ProductController.java
+            │       │   ├── AdminController.java
+            │       │   ├── ProfileController.java
+            │       │   └── SettingsController.java
+            │       └── view/                     # Giao diện FXML + CSS
+            │           ├── Login.fxml
+            │           ├── Dashboard.fxml
+            │           ├── Home.fxml
+            │           ├── SellerDashboard.fxml
+            │           ├── AdminDashboard.fxml
+            │           ├── ProductManagement.fxml
+            │           └── style.css
+            └── resources/
+                └── server.properties
+```
+
+---
+
+## 4. Vị trí file `.jar`
+
+Sau khi build, các file JAR nằm tại:
+
+```
+auction/target/
+├── server.jar   ← chạy phía Server
+├── client.jar   ← chạy phía Client (giao diện JavaFX)
+└── launcher.jar ← launcher dự phòng
+```
+
+---
+
+## 5. Hướng dẫn cài đặt và chạy
+
+### Bước 1 — Cài đặt cơ sở dữ liệu
+
+1. Tạo schema MySQL và import file SQL (liên hệ nhóm để lấy script).
+2. Mở file `auction/src/main/resources/server.properties` và điền thông tin kết nối:
+
+```properties
+# Địa chỉ IP của máy chạy Server (127.0.0.1 nếu chạy cùng máy)
+server.ip=127.0.0.1
+server.port=8080
+```
+
+3. Mở `auction/src/main/java/com/uet/auction/server/util/DatabaseConnection.java` và cập nhật URL, username, password MySQL.
+
+### Bước 2 — Build dự án
+
+```bash
+cd auction
+mvn package -DskipTests
+```
+
+### Bước 3 — Chạy Server (chạy TRƯỚC)
+
+```bash
+java -jar target/server.jar
+```
+
+> Server lắng nghe tại cổng **8080**. Cần chạy Server trước khi mở Client.
+
+### Bước 4 — Chạy Client (chạy SAU)
+
+```bash
+java -jar target/client.jar
+```
+
+> Có thể mở nhiều cửa sổ Client để test nhiều người dùng đồng thời.
+
+### Chạy bằng Maven (không cần build JAR)
+
+```bash
+# Terminal 1 — Server
+mvn exec:java@server
+
+# Terminal 2 — Client
+mvn exec:java@client
+```
+
+---
+
+## 6. Danh sách chức năng đã hoàn thành
+
+### Xác thực & Phân quyền
+- [x] Đăng nhập theo vai trò (Admin / Seller / Bidder)
+- [x] Đăng ký tài khoản mới
+- [x] Phân quyền giao diện theo vai trò
+
+### Phía Người mua (Bidder)
+- [x] Xem danh sách phiên đấu giá đang diễn ra theo danh mục
+- [x] Đặt giá thầu theo thời gian thực
+- [x] Tự động đặt giá (auto-bid)
+- [x] Theo dõi lịch sử tham gia đấu giá
+- [x] Chat thời gian thực trong phòng đấu giá
+- [x] Nhận thông báo kết quả đấu giá (popup)
+- [x] Xem hồ sơ công khai người dùng khác
+
+### Phía Người bán (Seller)
+- [x] Đăng sản phẩm đấu giá (xe cộ, điện tử, nghệ thuật, đồ cổ, tổng hợp)
+- [x] Upload ảnh sản phẩm
+- [x] Quản lý số dư / nạp tiền / rút tiền
+- [x] Xem lịch sử bán hàng
+
+### Phía Quản trị viên (Admin)
+- [x] Duyệt / từ chối sản phẩm đăng bán
+- [x] Quản lý người dùng
+- [x] Xem tổng quan hệ thống (thống kê phiên đấu giá, thanh toán)
+- [x] Quyết toán phiên đấu giá hết hạn tự động
+
+### Hệ thống
+- [x] Kiến trúc đa luồng Server xử lý nhiều Client đồng thời
+- [x] Giao tiếp qua TCP Socket với giao thức lệnh tùy chỉnh
+- [x] Connection Pool HikariCP cho cơ sở dữ liệu
+- [x] Mã hóa mật khẩu
+
+---
+
+## 7. Phân chia công việc
+
+| Thành viên | Vai trò | Phạm vi phụ trách |
+|---|---|---|
+| Thông | Core Server & Database | `server.dao`, `server.model`, `server.util`, `ServerMain` |
+| Thành | Giao diện (Front-end) | Tất cả file `.fxml`, `style.css` |
+| Phong | Client Logic A | `HomeController`, `ProductController`, `SellerController`, `LoginController`, `UserSession` |
+| Sơn | Client Logic B & Admin | `AdminController`, `DashboardController`, `ClientApp`, `SettingsController` |
+
+---
+
+## 8. Sơ đồ kiến trúc hệ thống
+
 ```mermaid
 classDiagram
     %% ==========================================
@@ -301,3 +461,10 @@ classDiagram
     UserDAO ..> User : Thực thể hóa từ DB
     ProductDAO ..> Product : Thực thể hóa từ DB
 ```
+
+---
+
+## 9. Báo cáo & Demo
+
+- **Báo cáo PDF:** _(thêm link vào đây)_
+- **Video demo:** _(thêm link vào đây)_
