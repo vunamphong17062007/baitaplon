@@ -17,12 +17,12 @@ import java.util.HashSet;
 
 public class ProductDAO {
 
-    /**
-     * Semaphore theo productId: chỉ một luồng auto-bid chạy cho mỗi sản phẩm tại một thời điểm.
-     * Ngăn race condition khi nhiều bid thủ công đến gần nhau cùng trigger auto-bid.
-     */
+    // Chỉ 1 thread auto-bid chạy cho mỗi sản phẩm tại 1 thời điểm.
     private static final Set<Integer> autoBidLock =
             Collections.synchronizedSet(new HashSet<>());
+    // Đánh dấu trigger mới đến trong khi lock đang bị giữ — thread hiện tại sẽ xử lý sau.
+    private static final Set<Integer> autoBidPending =
+            java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
 
     /** Dữ liệu auto-bid của một người dùng trên một sản phẩm. */
     private static class AutoBidEntry {
@@ -52,12 +52,21 @@ public class ProductDAO {
                      "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP," +
                      "UNIQUE KEY uk_auto_bid (product_id, bidder_username)" +
                      ")";
-        // Migration: thêm cột created_at nếu bảng đã tồn tại từ trước nhưng chưa có cột này
-        String migrateSql = "ALTER TABLE auto_bids ADD COLUMN IF NOT EXISTS " +
-                            "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP";
         try (Connection conn = DatabaseConnection.getConnection()) {
-            try (PreparedStatement ps = conn.prepareStatement(createSql))  { ps.executeUpdate(); }
-            try (PreparedStatement ps = conn.prepareStatement(migrateSql)) { ps.executeUpdate(); }
+            try (PreparedStatement ps = conn.prepareStatement(createSql)) { ps.executeUpdate(); }
+            // Migration: thêm cột created_at nếu bảng cũ chưa có (tương thích MySQL 5.7+)
+            String checkCol = "SELECT COUNT(*) FROM information_schema.COLUMNS " +
+                              "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'auto_bids' " +
+                              "AND COLUMN_NAME = 'created_at'";
+            try (PreparedStatement ps = conn.prepareStatement(checkCol);
+                 ResultSet rs = ps.executeQuery()) {
+                if (rs.next() && rs.getInt(1) == 0) {
+                    try (PreparedStatement add = conn.prepareStatement(
+                            "ALTER TABLE auto_bids ADD COLUMN created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP")) {
+                        add.executeUpdate();
+                    }
+                }
+            }
         } catch (Exception e) { e.printStackTrace(); }
     }
 
@@ -639,7 +648,7 @@ public class ProductDAO {
 
     /**
      * Đặt hoặc cập nhật auto-bid cho người dùng trên một sản phẩm.
-     * Trừ khoản cọc ban đầu (= maxBid) khỏi số dư ngay khi đặt.
+     * Kiểm tra số dư >= maxBid tại thời điểm đặt; trừ tiền thực tế khi auto-bid kích hoạt.
      */
     public String setAutoBid(int productId, String username, long maxBid, long increment) {
         if (maxBid <= 0 || increment <= 0)
@@ -726,33 +735,49 @@ public class ProductDAO {
      * Dùng PriorityQueue (maxBid giảm dần) để chọn người auto-bid ưu tiên cao nhất.
      * Semaphore (autoBidLock) đảm bảo chỉ 1 luồng xử lý auto-bid cho mỗi sản phẩm.
      */
-    private void triggerAutoBids(int productId, long currentPrice, String currentWinner) {
-        // Nếu đang có luồng khác xử lý auto-bid cho sản phẩm này → bỏ qua
-        // (luồng đó sẽ tự lặp qua các round tiếp theo)
-        if (!autoBidLock.add(productId)) return;
+    private void triggerAutoBids(int productId, long ignoredPrice, String ignoredWinner) {
+        autoBidPending.add(productId); // đánh dấu có trigger mới
+        if (!autoBidLock.add(productId)) return; // thread khác đang xử lý, nó sẽ lấy lại pending
 
         final int MAX_ROUNDS = 20;
-        long price  = currentPrice;
-        String winner = currentWinner;
-
         try {
-        for (int round = 0; round < MAX_ROUNDS; round++) {
-            if (!processSingleAutoBidRound(productId, price, winner)) break;
-            // Đọc lại giá mới nhất từ DB để vòng tiếp theo chính xác
-            try (Connection c = DatabaseConnection.getConnection()) {
-                if (c == null) break;
-                try (PreparedStatement ps = c.prepareStatement(
-                        "SELECT current_price, highest_bidder FROM products WHERE id = ?")) {
-                    ps.setInt(1, productId);
-                    ResultSet rs = ps.executeQuery();
-                    if (!rs.next()) break;
-                    price  = rs.getLong("current_price");
-                    winner = rs.getString("highest_bidder");
+            // Mỗi lần lấy pending, đọc lại DB và xử lý các round auto-bid
+            while (autoBidPending.remove(productId)) {
+                long price = 0; String winner = "";
+                try (Connection c = DatabaseConnection.getConnection()) {
+                    if (c == null) break;
+                    try (PreparedStatement ps = c.prepareStatement(
+                            "SELECT current_price, highest_bidder FROM products WHERE id = ?")) {
+                        ps.setInt(1, productId);
+                        ResultSet rs = ps.executeQuery();
+                        if (!rs.next()) break;
+                        price  = rs.getLong("current_price");
+                        winner = rs.getString("highest_bidder");
+                    }
+                } catch (Exception e) { break; }
+
+                for (int round = 0; round < MAX_ROUNDS; round++) {
+                    if (!processSingleAutoBidRound(productId, price, winner)) break;
+                    try (Connection c = DatabaseConnection.getConnection()) {
+                        if (c == null) break;
+                        try (PreparedStatement ps = c.prepareStatement(
+                                "SELECT current_price, highest_bidder FROM products WHERE id = ?")) {
+                            ps.setInt(1, productId);
+                            ResultSet rs = ps.executeQuery();
+                            if (!rs.next()) break;
+                            price  = rs.getLong("current_price");
+                            winner = rs.getString("highest_bidder");
+                        }
+                    } catch (Exception e) { break; }
                 }
-            } catch (Exception e) { break; }
-        }
+            }
         } finally {
             autoBidLock.remove(productId);
+            // Nếu trigger mới đến đúng lúc vừa thoát vòng while (cửa sổ race rất hẹp),
+            // spawn thêm 1 thread để không bỏ sót
+            if (autoBidPending.contains(productId)) {
+                new Thread(() -> triggerAutoBids(productId, 0, "")).start();
+            }
         }
     }
 
@@ -803,7 +828,7 @@ public class ProductDAO {
             if (autoBidAmount > best.maxBid) autoBidAmount = best.maxBid;
             if (autoBidAmount <= latestPrice) { conn.rollback(); return false; }
 
-            // Kiểm tra số dư
+            // Kiểm tra số dư (auto-bidder luôn không phải latestWinner do query loại trừ)
             long balance;
             try (PreparedStatement ps = conn.prepareStatement(
                     "SELECT balance FROM users WHERE username = ? FOR UPDATE")) {
@@ -813,9 +838,7 @@ public class ProductDAO {
                 balance = rs.getLong("balance");
             }
 
-            boolean isSelfRebid = best.bidder.equals(latestWinner);
-            long required = isSelfRebid ? (autoBidAmount - latestPrice) : autoBidAmount;
-            if (balance < required) {
+            if (balance < autoBidAmount) {
                 try (PreparedStatement ps = conn.prepareStatement(
                         "UPDATE auto_bids SET is_active = FALSE WHERE product_id = ? AND bidder_username = ?")) {
                     ps.setInt(1, productId); ps.setString(2, best.bidder); ps.executeUpdate();

@@ -211,6 +211,7 @@ public class HomeController extends BaseController {
                             if (txtBidAmount != null && !txtBidAmount.isFocused())
                                 txtBidAmount.setText(String.valueOf(newPrice + 100000));
                             loadBidHistory(id);
+                            loadAutoBidStatus(id);
                         }
                     }
                     if (currentFilter.equals("ENDING_SOON") && (remainingMs > 900000 || remainingMs <= 0)) continue;
