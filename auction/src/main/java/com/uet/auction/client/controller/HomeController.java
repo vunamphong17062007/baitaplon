@@ -104,6 +104,7 @@ public class HomeController extends BaseController {
     private long selectedProductCurrentPrice = 0;
     private String lastBalanceData = "";
     private String lastAuctionData = "";
+    private long auctionSeq = 0;   // chống stale response ghi đè giá mới hơn
     private Timeline balanceTimer;
     private Timeline auctionTimer;
     private Timeline chatRefreshTimer;
@@ -172,7 +173,9 @@ public class HomeController extends BaseController {
         if (vboxAuctionList != null && vboxAuctionList.getChildren().isEmpty()) {
             vboxAuctionList.getChildren().add(UIHelper.createLoadingNode());
         }
+        final long mySeq = ++auctionSeq;
         ServerTask.run("GET_ALL_AUCTIONS", response -> {
+            if (mySeq != auctionSeq) return; // response cũ hơn đã được áp dụng, bỏ qua
             if (!response.startsWith("SUCCESS;")) return;
             String data = response.length() > 8 ? response.substring(8) : "";
             if (!data.isEmpty() && data.equals(lastAuctionData)) return;
