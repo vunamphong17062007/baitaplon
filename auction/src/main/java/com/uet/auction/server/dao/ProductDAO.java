@@ -758,6 +758,9 @@ public class ProductDAO {
 
                 for (int round = 0; round < MAX_ROUNDS; round++) {
                     if (!processSingleAutoBidRound(productId, price, winner)) break;
+                    // Delay 500ms giữa các round: đảm bảo mỗi auto-bid có timestamp riêng
+                    // và giá DB kịp đồng bộ trước round tiếp theo.
+                    try { Thread.sleep(500); } catch (InterruptedException e) { break; }
                     try (Connection c = DatabaseConnection.getConnection()) {
                         if (c == null) break;
                         try (PreparedStatement ps = c.prepareStatement(
