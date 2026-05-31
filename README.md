@@ -655,5 +655,5 @@ classDiagram
 
 ## 9. Báo cáo & Demo
 
-- **Báo cáo PDF:** _https://github.com/vunamphong17062007/baitaplon.git_
+- **Báo cáo PDF:** _https://drive.google.com/file/d/1vAQb7QBcGiW53ZGdCMTCOv83MXZW0APQ/view?usp=drive_link_
 - **Video demo:** _https://drive.google.com/file/d/1czZ6GpHeqKjj_el-HWkXVUpmreCMp4n0/view?usp=drive_link_
