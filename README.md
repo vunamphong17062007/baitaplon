@@ -196,147 +196,310 @@ mvn exec:java@client
 ```mermaid
 classDiagram
     %% ==========================================
-    %% THƯ VIỆN & KHUÔN MẪU HỆ THỐNG
+    %% TẦNG KHỞI ĐỘNG (Entry Points)
     %% ==========================================
     class Application {
         <<JavaFX Core>>
-        +start(Stage primaryStage)* void
-    }
-    class Thread {
-        <<Java Core>>
-        +run()* void
-        +start() void
+        +start(Stage)* void
     }
 
-    %% ==========================================
-    %% TẦNG GIAO DIỆN & LUỒNG MẠNG PHÍA CLIENT (Presentation)
-    %% ==========================================
     class RunClient {
         +main(String[] args)$ void
     }
-    
     class ClientApp {
         +start(Stage primaryStage) void
         +main(String[] args)$ void
     }
-    
+    class Launcher {
+        -Process serverProcess
+        -boolean serverDetectedAlive
+        -TextArea logArea
+        -Label lblServerStatus
+        -Timeline statusChecker
+        +start(Stage stage) void
+        -startServer() void
+        -stopServer() void
+        -startClient() void
+        -rebuildProject() void
+        -pingServer() void
+        -isPortOpen(String host, int port) boolean
+        -findClientJar() File
+        -findMaven() String
+        -appendLog(String msg) void
+    }
+    class ServerConfig {
+        <<utility>>
+        +String IP$
+        +int PORT$
+        +int TIMEOUT$
+        +payload(String response)$ String
+        +connect()$ Socket
+    }
+
+    %% ==========================================
+    %% TẦNG SESSION & TRẠNG THÁI CLIENT
+    %% ==========================================
     class UserSession {
-        <<Singleton / State Holder>>
+        <<Singleton>>
         +String currentUser$
         +String role$
     }
-    
+
+    %% ==========================================
+    %% TẦNG CONTROLLER - BASE
+    %% ==========================================
+    class BaseController {
+        <<abstract>>
+        #getRootStackPane()* StackPane
+        #stopAllTimers()* void
+        #doLogout(Node source) void
+        #openPublicProfile(String targetUsername) void
+        #showOverlay(Parent overlayRoot) void
+        #removeOverlay(Parent overlayRoot) void
+        #sendToServer(String command)$ String
+    }
+
+    %% ==========================================
+    %% TẦNG CONTROLLER - SCREENS
+    %% ==========================================
     class LoginController {
-        -RadioButton rbBidder
-        -RadioButton rbSeller
-        -ToggleGroup roleGroup
         -TextField txtUsername
         -PasswordField txtPassword
-        -Button btnLogin
-        -Label lblMessage
-        -TextField txtRegEmail
-        -PasswordField txtRegPassword
-        -PasswordField txtRegConfirm
-        +handleLogin(ActionEvent event) void
-        +handleRegister(ActionEvent event) void
+        -RadioButton rbBidder, rbSeller
+        -Label lblMessage, lblRegMessage
+        +handleLogin(ActionEvent) void
+        +handleRegister(ActionEvent) void
     }
-
     class DashboardController {
         -BorderPane mainBorderPane
-        +initialize(URL location, ResourceBundle resources) void
+        +initialize(URL, ResourceBundle) void
         -loadView(String fxmlFileName) void
-        ~showHome(ActionEvent event) void
-        ~showProductManagement(ActionEvent event) void
-        ~showSettings(ActionEvent event) void
-        ~handleLogout(ActionEvent event) void
+        ~showHome(ActionEvent) void
+        ~showProductManagement(ActionEvent) void
+        ~showSettings(ActionEvent) void
+        ~handleLogout(ActionEvent) void
     }
-    
     class HomeController {
-        -Label lblActiveCount
-        -Label lblSaved
-        -Label lblEndingSoon
         -StackPane rootStackPane
-        -VBox vboxAuctionList
-        -VBox vboxBidHistory
-        -TextField txtBidAmount
-        +initialize(URL location, ResourceBundle resources) void
-        +handlePlaceBid(ActionEvent event) void
+        -VBox vboxAuctionList, vboxBidHistory
+        -TextField txtBidAmount, txtChatInput
+        -Label lblBalance, lblActiveCount, lblEndingSoon, lblSaved
+        -int selectedProductId
+        -String currentScreen
+        -Set~Integer~ savedProductIds
+        -Timeline balanceTimer, auctionTimer, chatRefreshTimer
+        +initialize(URL, ResourceBundle) void
+        +getRootStackPane() StackPane
+        +stopAllTimers() void
+        +handlePlaceBid(ActionEvent) void
+        -loadLiveAuctions() void
+        -loadBalance() void
+        -loadBidHistory(int productId) void
+        -handleAutoBid(ActionEvent) void
+        -openAutoBidSetupPopup() void
+        -openFinancePopup(String type) void
+        -loadParticipatedHistory() void
+        -loadChatMessages() void
+        -handleSendChatMessage(ActionEvent) void
     }
-
     class SellerController {
-        -Button btnCatVehicle
-        -Button btnCatElec
-        -Button btnCatArt
-        -Button btnCatAntique
-        -Label lblBalance
-        +initialize(URL location, ResourceBundle resources) void
-        -sendFinanceRequest(String type, String amount) void
-        +handleLogout() void
+        -StackPane rootStackPane
+        -VBox mainContentPane, historyPane, statsPane
+        -TextField txtProductName, txtStartPrice, txtDuration
+        -Label lblSellerName, lblSellerBalance
+        -File selectedImageFile
+        -Timeline autoUpdateTimeline, chatRefreshTimer
+        +initialize(URL, ResourceBundle) void
+        +getRootStackPane() StackPane
+        +stopAllTimers() void
+        -handlePostItem(ActionEvent) void
+        -loadMyItems() void
+        -loadSellerHistory() void
+        -loadStatsData() void
+        -handleRequestWithdraw(ActionEvent) void
+        -showEndAuctionConfirm(int productId) void
     }
-    
-    class ProductController {
-        -TextField txtName
-        -TextField txtStartPrice
-        -TextField txtDuration
-        -Label lblMessage
-        -VBox paneUploadImage
-        -TextArea txtDescription
-        +initialize(URL location, ResourceBundle resources) void
-        +handleSaveProduct(ActionEvent event) void
-        +handleUploadImageClick() void
-    }
-
     class AdminController {
         -StackPane adminRootStackPane
-        -VBox panelOverview
-        -VBox panelAuctions
-        -VBox panelPayments
-        +initialize(URL location, ResourceBundle resources) void
-        ~handleLogout(ActionEvent event) void
-        -showAlert(AlertType type, String title, String content) void
+        -VBox panelOverview, panelAuctions, panelPayments
+        -HBox panelChat
+        -String currentChatUser, activePanel
+        -Timeline autoRefreshTimer, chatAdminTimer
+        +initialize(URL, ResourceBundle) void
+        +getRootStackPane() StackPane
+        +stopAllTimers() void
+        -loadAllUsers() void
+        -loadSystemRevenue() void
+        -loadPendingProducts() void
+        -loadEndingProducts() void
+        -loadPendingRequests() void
+        -handleReviewProduct(int id, boolean approve) void
+        -handleProcessFinance(String type, int id, boolean ok) void
+        -loadChatUserList() void
+        -handleSendAdminReply(ActionEvent) void
     }
-
+    class ProductController {
+        -TextField txtName, txtStartPrice, txtDuration
+        -TextArea txtDescription
+        -ComboBox~String~ cbCategory
+        -Label lblMessage
+        +initialize(URL, ResourceBundle) void
+        +handleAddProduct(ActionEvent) void
+        -handleUploadImageAction() void
+    }
+    class ProfileController {
+        -StackPane rootStackPane
+        -ImageView imgAvatar
+        -Label lblDisplayName, lblRoleBadge
+        -TextField txtFullName, txtPhone, txtCity
+        -VBox vboxActivity
+        -boolean editMode
+        +initialize(URL, ResourceBundle) void
+        +openAs(String targetUsername, Runnable onClose) void
+        -loadProfile(String username) void
+        -loadStats(String username, String role) void
+        -loadAvatar(String username) void
+        -loadActivity(String username, String role) void
+        -handleEditToggle(ActionEvent) void
+        -handleSaveProfile(ActionEvent) void
+        -handleChangeAvatar() void
+        -showCropPopup(File originalFile, Image original) void
+    }
+    class PublicProfileController {
+        -StackPane rootPane
+        -ImageView imgAvatar
+        -Label lblDisplayName, lblUsername, lblRoleBadge, lblCity
+        -VBox vboxPublicInfo, vboxActivity
+        -String targetUsername, viewerRole
+        +initialize(URL, ResourceBundle) void
+        +setTarget(String targetUsername, String viewerRole, Runnable onClose) void
+        -loadPublicProfile() void
+        -loadProfileData() void
+        -buildActivityPanel(String role, String actData) void
+        -handleReport(ActionEvent) void
+    }
     class SettingsController {
         <<Controller>>
     }
 
     %% ==========================================
-    %% TẦNG MẠNG ĐA LUỒNG & ĐIỀU PHỐI PHÍA SERVER (Core Server)
+    %% TẦNG TIỆN ÍCH CLIENT
+    %% ==========================================
+    class ServerTask {
+        <<utility>>
+        +run(String command, Consumer~String~ onResult)$ void
+        +run(String command)$ void
+    }
+    class UIHelper {
+        <<utility>>
+        +createLoadingNode()$ VBox
+        +createEmptyState(String message)$ VBox
+        +formatPrice(long price)$ String
+        +formatVND(long price)$ String
+        +createDimmer(Node popup, double opacity)$ StackPane
+        +setNavActive(Button active, Button... inactives)$ void
+        +buildChatBubble(String sender, String msg, String time, boolean isSelf)$ VBox
+        +loadAvatarAsync(String username, ImageView img, Label lbl, Runnable onFail)$ void
+        +showNotificationPopup(StackPane root, boolean success, String message)$ void
+    }
+    class CategoryUtils {
+        <<utility>>
+        +getDisplayName(String code)$ String
+        +getDetailLabels(String code)$ String[]
+        +buildDetailText(String category, String d1, String d2)$ String
+    }
+    class ReportUtils {
+        <<utility>>
+        +reportProduct(StackPane root, int productId, String name)$ void
+        +reportUser(StackPane root, String targetUsername, String role)$ void
+        -showDialog(StackPane root, String title, String[] reasons, Consumer~String~ onSend)$ void
+        -sendReport(String message, StackPane root)$ void
+    }
+
+    %% ==========================================
+    %% TẦNG SERVER CORE
     %% ==========================================
     class ServerMain {
+        -ExecutorService pool
+        -UserDAO userDAO
+        -ProductDAO productDAO
+        -ChatDAO chatDAO
         +main(String[] args)$ void
     }
 
     %% ==========================================
-    %% TẦNG TIỆN ÍCH & TRUY XUẤT CƠ SỞ DỮ LIỆU (DAO)
+    %% TẦNG DAO
+    %% ==========================================
+    class UserDAO {
+        +login(String username, String password) User
+        +register(String username, String password, String role) boolean
+        +getProfile(String username) String
+        +getPublicProfile(String targetUsername, String viewerRole) String
+        +updateProfile(String username, String fullName, String phone, String city) boolean
+        +saveAvatar(String username, String base64Data) boolean
+        +getAvatarBase64(String username) String
+        +getUserStats(String username) String
+        +getAllUsers() String
+        +deleteUser(String username) boolean
+        +getBalance(String username) long
+        +requestDeposit(String username, long amount) boolean
+        +getPendingDeposits() String
+        +processDeposit(int requestId, boolean isApproved) boolean
+        +requestWithdraw(String username, long amount) String
+        +processWithdraw(int requestId, boolean isApproved) boolean
+        +getSystemRevenue() long
+        +settleExpiredAuctions() void
+    }
+    class ProductDAO {
+        +addProduct(Product product, int durationHours, String imageName) String
+        +getMyProducts(String username) String
+        +getPublicActivity(String target, String targetRole, String viewerRole) String
+        +getPendingProducts() String
+        +requestEndAuction(int productId, String seller) boolean
+        +getEndingRequestedProducts() String
+        +approveEndAuction(int productId) boolean
+        +rejectEndRequest(int productId) boolean
+        +reviewProduct(int id, boolean approve) boolean
+        +getAllActiveProducts() String
+        +deleteProduct(int productId) boolean
+        +updateImage(int productId, String path) boolean
+        +placeBid(int productId, String bidderUsername, long bidAmount) String
+        +getProductDetail(int productId) String
+        +getBidHistory(int productId) String
+        +getSellerHistory(String username) String
+        +getParticipatedAuctions(String username) String
+        +setAutoBid(int productId, String username, long maxBid, long increment) String
+        +cancelAutoBid(int productId, String username) String
+        +getAutoBid(int productId, String username) String
+        -triggerAutoBids(int productId, long currentPrice, String currentWinner) void
+    }
+    class ChatDAO {
+        +sendMessage(String sender, String receiver, String message) boolean
+        +getMessagesForUser(String username) String
+        +getChatUserList() String
+    }
+
+    %% ==========================================
+    %% TẦNG TIỆN ÍCH SERVER
     %% ==========================================
     class DatabaseConnection {
+        <<utility>>
         -String URL$
         -String USER$
         -String PASS$
-        +getConnection() Connection$
+        -HikariDataSource dataSource$
+        +getConnection()$ Connection
     }
-
-    class UserDAO {
-        +login(String username, String password) User
-        +settleExpiredAuctions() void
-    }
-
-    class ProductDAO {
-        +addProduct(Product product, int durationHours, String imageName) String
-        +getProductsByCategory(String category) List~Product~
-        +getParticipatedAuctions(String username) String
-        +getProductDetail(int productId) String
-    }
-
-    class ChatDAO {
-        <<DAO>>
-        +saveMessage(int productId, String sender, String content) boolean
-        +getChatHistory(int productId) String
+    class PasswordUtil {
+        <<utility>>
+        -String PEPPER$
+        +hash(String password)$ String
+        +verify(String input, String storedHash)$ boolean
+        +isHashed(String password)$ boolean
     }
 
     %% ==========================================
-    %% TẦNG MÔ HÌNH DỮ LIỆU (MODELS)
+    %% TẦNG MODEL
     %% ==========================================
     class User {
         <<abstract>>
@@ -344,68 +507,60 @@ classDiagram
         #String username
         #String password
         #String role
-        #long balance
-        +User(int id, String username, String password, String role)
         +getId() int
         +getUsername() String
         +getRole() String
-        +getBalance() long
+        +getPermissions()* String
     }
-    
     class Admin {
         +Admin(int id, String username, String password)
+        +getPermissions() String
     }
-    
     class Seller {
         +Seller(int id, String username, String password)
+        +getPermissions() String
     }
-    
     class Bidder {
         +Bidder(int id, String username, String password)
+        +getPermissions() String
     }
-
     class Product {
         <<abstract>>
         #int id
         #String name
         #long startPrice
         #long currentPrice
+        #Timestamp endTime
         #String sellerUsername
         #String highestBidder
         #String status
         #String category
-        +Product(String name, long startPrice, String sellerUsername, String category)
-        +getSpecificDetails()* String
-        +getId() int
         +getName() String
         +getStartPrice() long
+        +getSellerUsername() String
         +getCategory() String
+        +getSpecificDetails()* String
     }
-    
     class Antique {
         -String era
         -String material
         +getSpecificDetails() String
     }
-    
     class Electronics {
         -String brand
         -int warrantyMonths
         +getSpecificDetails() String
     }
-    
     class FineArt {
         -String artist
         -int creationYear
         +getSpecificDetails() String
     }
-    
     class GeneralProduct {
         -String description
         -String condition
         +getSpecificDetails() String
     }
-    
     class Vehicle {
         -String engineType
         -int mileage
@@ -413,53 +568,87 @@ classDiagram
     }
 
     %% ==========================================
-    %% ĐỊNH NGHĨA QUAN HỆ TOÀN HỆ THỐNG
+    %% QUAN HỆ - ENTRY POINTS
     %% ==========================================
-    
-    Application <|-- ClientApp : Kế thừa
-    
-    User <|-- Admin : IS-A
-    User <|-- Seller : IS-A
-    User <|-- Bidder : IS-A
-    
-    Product <|-- Antique : IS-A
-    Product <|-- Electronics : IS-A
-    Product <|-- FineArt : IS-A
-    Product <|-- GeneralProduct : IS-A
-    Product <|-- Vehicle : IS-A
+    Application <|-- ClientApp
+    Application <|-- Launcher
+    RunClient ..> ClientApp : khởi chạy
+    ClientApp ..> LoginController : load màn hình đầu tiên
 
-    RunClient ..> ClientApp : Khởi chạy
-    ClientApp ..> LoginController : ĐIỀU HƯỚNG MÀN HÌNH CHÍNH
-    
-    DashboardController ..> HomeController : Load View Con
-    DashboardController ..> ProductController : Load View Con
-    DashboardController ..> SettingsController : Load View Con
-    
-    LoginController ..> UserSession : Ghi nhận User đăng nhập
-    HomeController ..> UserSession : Đọc thông tin phiên
-    SellerController ..> UserSession : Đọc thông tin phiên
-    ProductController ..> UserSession : Đọc thông tin phiên
-    AdminController ..> UserSession : Đọc thông tin phiên
-    
-    %% Mối quan hệ Socket từ Client lên Server
-    LoginController ..> ServerMain : Giao tiếp qua mạng TCP
-    SellerController ..> ServerMain : Giao tiếp qua mạng TCP
-    ProductController ..> ServerMain : Giao tiếp qua mạng TCP
-    HomeController ..> ServerMain : Giao tiếp qua mạng TCP
-    AdminController ..> ServerMain : Giao tiếp qua mạng TCP
-    
-    %% Server phụ thuộc vào DAO để điều phối CSDL
-    ServerMain ..> DatabaseConnection : Thiết lập cổng kết nối chung
-    ServerMain ..> UserDAO : Gọi quyết toán ngầm / Xác thực
-    ServerMain ..> ProductDAO : Gọi xử lý đặt giá / Thêm sản phẩm
-    ServerMain ..> ChatDAO : Điều phối phòng chat real-time
-    
-    UserDAO ..> DatabaseConnection : Xin mở Connection vật lý
-    ProductDAO ..> DatabaseConnection : Xin mở Connection vật lý
-    ChatDAO ..> DatabaseConnection : Xin mở Connection vật lý
-    
-    UserDAO ..> User : Thực thể hóa từ DB
-    ProductDAO ..> Product : Thực thể hóa từ DB
+    %% ==========================================
+    %% QUAN HỆ - CONTROLLERS
+    %% ==========================================
+    BaseController <|-- HomeController
+    BaseController <|-- SellerController
+    BaseController <|-- AdminController
+
+    DashboardController ..> HomeController : load view
+    DashboardController ..> ProductController : load view
+    DashboardController ..> SettingsController : load view
+
+    LoginController ..> UserSession : ghi session
+    HomeController ..> UserSession : đọc session
+    SellerController ..> UserSession : đọc session
+    AdminController ..> UserSession : đọc session
+    ProductController ..> UserSession : đọc session
+
+    HomeController ..> ProfileController : mở overlay profile cá nhân
+    HomeController ..> PublicProfileController : mở overlay profile người khác
+    SellerController ..> ProfileController : mở overlay profile cá nhân
+    AdminController ..> PublicProfileController : mở overlay profile người khác
+
+    HomeController ..> ReportUtils : báo cáo sản phẩm/user
+    PublicProfileController ..> ReportUtils : báo cáo user
+
+    HomeController ..> CategoryUtils : lấy tên/label danh mục
+    SellerController ..> CategoryUtils : lấy tên/label danh mục
+    AdminController ..> CategoryUtils : lấy tên/label danh mục
+
+    HomeController ..> UIHelper : format, UI components
+    SellerController ..> UIHelper : format, UI components
+    AdminController ..> UIHelper : format, UI components
+    ProfileController ..> UIHelper : load avatar async
+    PublicProfileController ..> UIHelper : load avatar async
+
+    %% ==========================================
+    %% QUAN HỆ - GIAO TIẾP MẠNG (Client → Server)
+    %% ==========================================
+    HomeController ..> ServerTask : async TCP call
+    SellerController ..> ServerTask : async TCP call
+    AdminController ..> ServerTask : async TCP call
+    ProfileController ..> ServerTask : async TCP call
+    PublicProfileController ..> ServerTask : async TCP call
+    ServerTask ..> ServerConfig : lấy IP/PORT, tạo Socket
+    LoginController ..> ServerConfig : kết nối trực tiếp
+
+    %% ==========================================
+    %% QUAN HỆ - SERVER CORE → DAO
+    %% ==========================================
+    ServerMain ..> UserDAO : xác thực, quản lý user
+    ServerMain ..> ProductDAO : đặt giá, quản lý sản phẩm
+    ServerMain ..> ChatDAO : chat real-time
+
+    %% ==========================================
+    %% QUAN HỆ - DAO → DB & MODEL
+    %% ==========================================
+    UserDAO ..> DatabaseConnection : lấy Connection
+    ProductDAO ..> DatabaseConnection : lấy Connection
+    ChatDAO ..> DatabaseConnection : lấy Connection
+    UserDAO ..> PasswordUtil : hash/verify mật khẩu
+    UserDAO ..> User : tạo đối tượng từ DB
+    ProductDAO ..> Product : tạo đối tượng từ DB
+
+    %% ==========================================
+    %% QUAN HỆ - MODEL INHERITANCE
+    %% ==========================================
+    User <|-- Admin
+    User <|-- Seller
+    User <|-- Bidder
+    Product <|-- Antique
+    Product <|-- Electronics
+    Product <|-- FineArt
+    Product <|-- GeneralProduct
+    Product <|-- Vehicle
 ```
 
 ---
