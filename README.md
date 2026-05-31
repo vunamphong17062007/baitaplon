@@ -37,46 +37,78 @@ baitaplon12/
 ├── README.md
 └── auction/                          # Module Maven chính
     ├── pom.xml
-    ├── server.properties             # Cấu hình IP/port server
     └── src/
-        └── main/
-            ├── java/com/uet/auction/
-            │   ├── server/
-            │   │   ├── ServerMain.java           # Điểm khởi động Server
-            │   │   ├── dao/
-            │   │   │   ├── UserDAO.java
-            │   │   │   ├── ProductDAO.java
-            │   │   │   └── ChatDAO.java
-            │   │   ├── model/
-            │   │   │   ├── User.java / Admin.java / Seller.java / Bidder.java
-            │   │   │   └── Product.java / Antique.java / Electronics.java / ...
-            │   │   └── util/
-            │   │       ├── DatabaseConnection.java
-            │   │       └── PasswordUtil.java
-            │   └── client/
-            │       ├── RunClient.java            # Điểm khởi động Client
-            │       ├── ClientApp.java            # Cấu hình JavaFX
-            │       ├── Launcher.java
-            │       ├── ServerConfig.java
-            │       ├── controller/               # Xử lý logic giao diện
-            │       │   ├── LoginController.java
-            │       │   ├── DashboardController.java
-            │       │   ├── HomeController.java
-            │       │   ├── SellerController.java
-            │       │   ├── ProductController.java
-            │       │   ├── AdminController.java
-            │       │   ├── ProfileController.java
-            │       │   └── SettingsController.java
-            │       └── view/                     # Giao diện FXML + CSS
-            │           ├── Login.fxml
-            │           ├── Dashboard.fxml
-            │           ├── Home.fxml
-            │           ├── SellerDashboard.fxml
-            │           ├── AdminDashboard.fxml
-            │           ├── ProductManagement.fxml
-            │           └── style.css
-            └── resources/
-                └── server.properties
+        ├── main/
+        │   ├── java/com/uet/auction/
+        │   │   ├── server/
+        │   │   │   ├── ServerMain.java           # Điểm khởi động Server
+        │   │   │   ├── dao/
+        │   │   │   │   ├── UserDAO.java
+        │   │   │   │   ├── ProductDAO.java
+        │   │   │   │   └── ChatDAO.java
+        │   │   │   ├── model/
+        │   │   │   │   ├── User.java
+        │   │   │   │   ├── Admin.java
+        │   │   │   │   ├── Seller.java
+        │   │   │   │   ├── Bidder.java
+        │   │   │   │   ├── Product.java
+        │   │   │   │   ├── Antique.java
+        │   │   │   │   ├── Electronics.java
+        │   │   │   │   ├── FineArt.java
+        │   │   │   │   ├── GeneralProduct.java
+        │   │   │   │   └── Vehicle.java
+        │   │   │   └── util/
+        │   │   │       ├── DatabaseConnection.java
+        │   │   │       └── PasswordUtil.java
+        │   │   └── client/
+        │   │       ├── RunClient.java            # Điểm khởi động Client
+        │   │       ├── ClientApp.java            # Cấu hình JavaFX
+        │   │       ├── Launcher.java             # Launcher GUI tích hợp
+        │   │       ├── ServerConfig.java
+        │   │       ├── controller/               # Xử lý logic giao diện
+        │   │       │   ├── BaseController.java   # Abstract base cho các controller
+        │   │       │   ├── LoginController.java
+        │   │       │   ├── DashboardController.java
+        │   │       │   ├── HomeController.java
+        │   │       │   ├── SellerController.java
+        │   │       │   ├── ProductController.java
+        │   │       │   ├── AdminController.java
+        │   │       │   ├── ProfileController.java
+        │   │       │   ├── PublicProfileController.java
+        │   │       │   ├── SettingsController.java
+        │   │       │   ├── UserSession.java      # Singleton lưu trạng thái đăng nhập
+        │   │       │   ├── ServerTask.java       # Async TCP helper
+        │   │       │   ├── UIHelper.java         # Tiện ích UI dùng chung
+        │   │       │   ├── CategoryUtils.java    # Tiện ích danh mục sản phẩm
+        │   │       │   └── ReportUtils.java      # Tiện ích báo cáo vi phạm
+        │   │       └── view/                     # Giao diện FXML + CSS
+        │   │           ├── Login.fxml
+        │   │           ├── Dashboard.fxml
+        │   │           ├── Home.fxml
+        │   │           ├── SellerDashboard.fxml
+        │   │           ├── SellerHistory.fxml
+        │   │           ├── AdminDashboard.fxml
+        │   │           ├── ProductManagement.fxml
+        │   │           ├── ProfilePage.fxml
+        │   │           ├── PublicProfilePage.fxml
+        │   │           ├── AuctionResultPopup.fxml
+        │   │           ├── FinancePopup.fxml
+        │   │           ├── Settings.fxml
+        │   │           └── style.css
+        │   └── resources/
+        │       └── server.properties             # Cấu hình IP/port server
+        └── test/
+            └── java/com/uet/auction/
+                ├── client/
+                │   └── ServerConfigPayloadTest.java
+                └── server/
+                    ├── dao/
+                    │   ├── PlaceBidLogicTest.java
+                    │   └── UserAuthTest.java
+                    ├── model/
+                    │   └── ProductModelTest.java
+                    └── util/
+                        └── PasswordUtilTest.java
 ```
 
 ---
