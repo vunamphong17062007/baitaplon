@@ -33,7 +33,7 @@
 ## 3. Cấu trúc thư mục
 
 ```
-baitaplon12/
+baitaplon/
 ├── README.md
 └── auction/                          # Module Maven chính
     ├── pom.xml
