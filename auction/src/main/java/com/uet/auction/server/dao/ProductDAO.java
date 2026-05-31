@@ -553,7 +553,7 @@ public class ProductDAO {
     public String getBidHistory(int productId) {
         StringBuilder sb = new StringBuilder();
         String sql = "SELECT bidder_username, bid_amount, bid_time FROM bid_history " +
-                     "WHERE product_id = ? ORDER BY bid_time DESC LIMIT 20";
+                     "WHERE product_id = ? ORDER BY bid_time DESC, bid_amount DESC LIMIT 20";
 
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
